@@ -14,7 +14,7 @@ export default async function handler(req, res) {
       return send(res, 503, { success: false, error: "Premium checkout is not configured yet. Add PAYSTACK_SECRET_KEY and PREMIUM_PRICE_KOBO in Vercel before accepting payments." });
     }
     if (!user.email) return send(res, 400, { success: false, error: "Your signed-in account does not include an email address for checkout." });
-    const origin = process.env.APP_URL || (req.headers.origin || "");
+    const origin = process.env.APP_URL || "";
     if (!/^https:\/\//i.test(origin)) return send(res, 503, { success: false, error: "Set APP_URL to your verified HTTPS NexaGPT domain." });
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
