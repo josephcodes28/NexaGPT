@@ -84,7 +84,7 @@
       try {
         if(!actions.getToken) throw new Error("Account session helper is unavailable.");
         const token=await actions.getToken();
-        const response=await fetch("/api/autopilot-tasks",{headers:{Authorization:"Bearer "+token}});
+        const response=await fetch("/api/projects?resource=tasks",{headers:{Authorization:"Bearer "+token}});
         const data=await response.json().catch(()=>({}));
         if(!response.ok) throw new Error(data.error||"Could not load Autopilot tasks.");
         if(!Array.isArray(data.tasks)||!data.tasks.length) {
@@ -97,7 +97,7 @@
             action.disabled=true;
             try {
               const token=await actions.getToken();
-              const update=await fetch("/api/autopilot-tasks",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({taskId,status})});
+              const update=await fetch("/api/projects?resource=tasks",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({taskId,status})});
               const result=await update.json().catch(()=>({}));
               if(!update.ok) throw new Error(result.error||"Could not update task.");
               await loadAutopilotTasks();
@@ -121,7 +121,7 @@
       submit.disabled=true; submit.textContent="Saving task…";
       try {
         const token=await actions.getToken();
-        const response=await fetch("/api/autopilot-tasks",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({title:values.get("title"),description:values.get("description"),actionType:"user_task",approvalRequired:true})});
+        const response=await fetch("/api/projects?resource=tasks",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({title:values.get("title"),description:values.get("description"),actionType:"user_task",approvalRequired:true})});
         const data=await response.json().catch(()=>({}));
         if(!response.ok) throw new Error(data.error||"Could not save task.");
         taskForm.reset();
