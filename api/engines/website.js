@@ -30,6 +30,7 @@ function normalizeConcept(concept, index) {
 
 export async function handleWebsite(ctx) {
   const brief = clean(ctx.message, 9000);
+  const projectContext = JSON.stringify(ctx.projectContext || null);
   const chosen = ctx.selection;
   const websiteType = ctx.task?.websiteType || "website";
   if (websiteType === "backend" || websiteType === "fullstack") {
@@ -40,7 +41,7 @@ export async function handleWebsite(ctx) {
 
   if (!chosen) {
     const stylePreference = requestedStyle(brief);
-    const prompt = `You are NexaGPT's senior website strategist, UX architect and art director.
+    const prompt = `Saved project context (continue the same project and preserve previous decisions): ${projectContext}\nYou are NexaGPT's senior website strategist, UX architect and art director.
 Understand the exact request and design for that specific industry. Never force every business into the same template.
 
 USER REQUEST:
