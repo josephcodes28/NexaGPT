@@ -441,9 +441,17 @@
     } else {
       $("#chatView").hidden = true;
       $("#workspaceView").hidden = false;
-      $("#workspaceContent").innerHTML = `
-        <h1>${esc(panel.charAt(0).toUpperCase() + panel.slice(1))}</h1>
-        <div class="workspace-card">This workspace is being connected. Use the main chat to ask NexaGPT to create or find something.</div>`;
+      if (window.NexaWorkspace?.render) {
+        window.NexaWorkspace.render(panel, $("#workspaceContent"), {
+          ask: prompt => {
+            input.value = prompt;
+            navigateTo("assistant", "assistant");
+            sendMessage();
+          }
+        });
+      } else {
+        $("#workspaceContent").innerHTML = "<p>The workspace interface could not load. Refresh and try again.</p>";
+      }
     }
     closeSidebar();
   }
@@ -462,7 +470,11 @@
       $("#chatView").hidden = previous.view !== "assistant";
       $("#workspaceView").hidden = previous.view !== "workspace";
       if (previous.view === "workspace") {
-        $("#workspaceContent").innerHTML = `<h1>${esc(previous.panel)}</h1><div class="workspace-card">Workspace</div>`;
+        if (window.NexaWorkspace?.render) {
+          window.NexaWorkspace.render(previous.panel, $("#workspaceContent"), {
+            ask: prompt => { input.value = prompt; navigateTo("assistant", "assistant"); sendMessage(); }
+          });
+        }
       }
       render();
       return;
