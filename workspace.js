@@ -1,0 +1,79 @@
+(() => {
+  "use strict";
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const catalog = {
+    dashboard:["Dashboard","Your work at a glance","Start a project, continue a task, or open a specialist workspace."],
+    autopilot:["AI Autopilot","Your AI work planner","Autopilot is being connected to verified opportunity search, task planning and approval-controlled execution. It will never apply, publish, message or spend money without your approval."],
+    website:["Website Builder","Create professional websites","Describe your business website. NexaGPT will plan five design concepts before generating the selected frontend."],
+    app:["App Builder","Plan and build applications","Describe the app, its users and target device. Browser prototypes are available; native packaging and production backends require their own implementation."],
+    game:["Game Builder","Build 2D and 3D games","Tell NexaGPT whether you want a 2D or 3D game. It must preserve the requested dimension."],
+    content:["Content Studio","Create useful content","Plan scripts, captions, articles and content campaigns. Review facts and rights before publishing."],
+    customer:["Customer Service","Support your customers","Draft support replies, FAQs and customer workflows. Sending messages requires an approved connected channel."],
+    client:["Client Workspace","Organise client work","Prepare proposals, project briefs, quotes and delivery checklists."],
+    media:["Images & Video","Create and transform media","Media provider connection is required for actual image or video rendering. NexaGPT must not pretend a text idea is a finished media file."],
+    jobs:["Remote Work","Find real work opportunities","Search current opportunities and verify eligibility on the employer's official application page."],
+    business:["Internet Business","Research business opportunities","Research audiences, competitors, service ideas and practical business plans."],
+    projects:["Projects","Your project workspace","Project listing and persistent project memory will become available after the database memory integration is completed."],
+    memory:["Project Memory","Continue where you stopped","Persistent memory storage exists in the repository, but Brain retrieval and automatic saving still need to be connected and tested."],
+    plans:["Free & Premium","Choose your workspace plan","Plan comparison is shown here. Paid checkout and usage enforcement must be connected to a real billing provider before subscriptions can be sold."],
+    payments:["Payments","Billing and transactions","No payment provider is connected yet. Do not enter payment details until a verified checkout is available."],
+    settings:["Settings","Manage your NexaGPT workspace","Account sign-in is available through the account control in the top bar. Production-domain authentication settings should remain stable."]
+  };
+  function button(label, prompt, cls="secondary-btn") { return '<button class="'+cls+'" type="button" data-ask="'+esc(prompt)+'">'+esc(label)+'</button>'; }
+  function card(title, desc, action, prompt) { return '<article class="hub-card"><div class="hub-card-mark">✦</div><h3>'+esc(title)+'</h3><p>'+esc(desc)+'</p>'+button(action,prompt)+'</article>'; }
+  function render(panel, host, actions={}) {
+    const item=catalog[panel]||catalog.dashboard;
+    let body="";
+    if(panel==="dashboard"){
+      body='<div class="hub-hero"><span class="eyebrow">NEXAGPT WORKSPACE</span><h1>Build, create and get work done.</h1><p>One AI assistant. Specialist tools. A single place to manage your projects.</p>'+button("Start a project","I want to start a new project. Help me understand the goal and plan the right specialist workflow.","primary-btn")+'</div><div class="hub-section"><h2>Creation tools</h2><div class="hub-grid">'+
+      card("Website Builder","Create responsive business websites.","Build a website","Build a professional website. First give me five distinct design concepts.")+
+      card("App Builder","Plan apps for web and mobile devices.","Build an app","I want to build an app. Ask me the essential questions about its purpose and target device.")+
+      card("Game Builder","Choose genuine 2D or 3D gameplay.","Build a game","I want to build a game. Ask whether I want 2D or 3D and help me plan it.")+
+      card("Images & Video","Media creation and transformation workflows.","Open media","I want to create or edit an image or video. Tell me what inputs and provider connections are required.")+
+      '</div></div><div class="hub-section"><h2>Work and business</h2><div class="hub-grid">'+
+      card("AI Autopilot","Rank opportunities and plan approved work.","Open Autopilot","Open my Autopilot workspace and show which real opportunity and execution capabilities are currently available.")+
+      card("Remote Work","Search for genuine remote opportunities.","Find opportunities","Find current remote work opportunities that accept applicants in Nigeria. Verify each employer and eligibility.")+
+      card("Internet Business","Research practical business opportunities.","Research ideas","Research realistic online business opportunities I can start with little or no investment.")+
+      card("Client Workspace","Prepare proposals and manage delivery.","Prepare proposal","Help me prepare a professional proposal for a new website client.")+
+      '</div></div><div class="hub-section"><h2>Your workspace</h2><div class="hub-grid">'+
+      card("Projects & Memory","Project history and continuity.","Open projects","Show my existing projects and what is known about their current progress.")+
+      card("Free & Premium","Plan features and account limits.","View plans","Explain my NexaGPT Free and Premium plan options and current account status.")+
+      card("Customer Service","Prepare customer support workflows.","Open support","Help me create a customer support workflow.")+
+      card("Content Studio","Create content and campaigns.","Create content","Help me plan a professional content campaign.")+'</div></div>';
+    } else if(panel==="autopilot") {
+      body='<div class="hub-notice"><strong>Autopilot capability status</strong><p>The dashboard is now reserved for Autopilot, but the autonomous planner, scheduled monitoring and approval queue are not yet implemented. This screen does not invent jobs or claim actions have happened.</p></div><div class="hub-grid">'+
+      card("Find verified opportunities","Search real roles and check Nigeria eligibility.","Search opportunities","Find real online work opportunities that accept applicants from Nigeria. Give me source links and eligibility details.")+
+      card("Plan my next work","Turn a chosen opportunity into a step-by-step plan.","Create work plan","Help me create a ranked work plan based on my skills, phone-only setup and zero-investment constraint.")+
+      card("Approval rules","Applications, messages, publishing and payments require your approval.","Review safety rules","Explain which actions NexaGPT can prepare and which actions must wait for my explicit approval.")+'</div>';
+    } else if(panel==="plans") {
+      body='<div class="hub-notice"><strong>Billing status: not connected</strong><p>These are planned product tiers, not active subscriptions. Checkout, paid plan activation, usage metering and enforcement must be integrated and tested before money is collected.</p></div><div class="hub-grid"><article class="hub-card plan-card"><span class="plan-label">STARTER</span><h2>Free</h2><p>Explore NexaGPT with limited usage.</p><ul><li>AI assistant access</li><li>Limited project creation</li><li>Basic website, app and game planning</li><li>Basic opportunity research</li></ul><p class="muted">Free tier limits are not yet enforced by the server.</p></article><article class="hub-card plan-card premium"><span class="plan-label">ADVANCED</span><h2>Premium</h2><p>For users who need more capacity.</p><ul><li>Higher usage limits</li><li>Expanded project workspace</li><li>Advanced builder workflows</li><li>Priority task planning</li><li>Autopilot features as they become available</li></ul><p class="muted">Premium checkout and entitlements are not yet active.</p></article></div>';
+    } else if(panel==="media") {
+      body='<div class="hub-notice"><strong>Provider connection required</strong><p>Image and video recognition can be planned, but actual generation, editing and image-to-video rendering require a working media provider.</p></div><div class="hub-grid">'+
+      card("Generate an image","Describe the image you need.","Prepare image request","Help me write a precise image-generation brief and tell me whether image generation is connected.")+
+      card("Edit an image","Upload an image and describe the changes.","Prepare edit request","I want to edit an image. Explain the supported workflow and required provider.")+
+      card("Image to video","Turn a still image into motion.","Prepare video request","I want to turn an image into a video. Explain the provider and inputs required.")+
+      card("Video editing","Plan cuts, captions and visual transformations.","Plan video edit","Help me plan a video edit and identify which editing capabilities are actually available.")+'</div>';
+    } else if(panel==="website"||panel==="app"||panel==="game"||panel==="jobs"||panel==="content"||panel==="customer"||panel==="client"||panel==="business"||panel==="payments"||panel==="projects"||panel==="memory"||panel==="settings") {
+      const prompts={
+        website:"Build a professional website for my business. First present five different design concepts.",
+        app:"I want to build an application. Ask about its purpose, users, required features and target device, then present five concepts.",
+        game:"I want to build a game. Ask whether it should be 2D or 3D, then present five concepts in that dimension.",
+        jobs:"Find current remote jobs that accept applicants in Nigeria. Include official source links and eligibility.",
+        content:"Help me create a professional content plan for my business.",
+        customer:"Help me design a customer service workflow with FAQs and response templates.",
+        client:"Help me prepare a professional client proposal and project delivery plan.",
+        business:"Research realistic internet business opportunities with little or no startup investment.",
+        payments:"Explain which payment and billing integrations are currently connected to this workspace.",
+        projects:"List my saved projects and their progress. Be honest if persistent memory is not connected.",
+        memory:"Check the status of project memory and explain what is currently saved and retrievable.",
+        settings:"Show my account and workspace configuration status."
+      };
+      body='<div class="hub-notice"><strong>Use the central NexaGPT Brain</strong><p>This workspace starts the task in the main assistant. The assistant must report provider or backend limitations instead of presenting an unimplemented feature as complete.</p>'+button("Start in assistant",prompts[panel],"primary-btn")+'</div>';
+    } else {
+      body='<div class="hub-grid">'+card("Start with NexaGPT","Describe what you want to achieve.","Start task","Help me choose the right NexaGPT tool for my task.")+'</div>';
+    }
+    host.innerHTML='<div class="workspace-heading"><span class="eyebrow">WORKSPACE</span><h1>'+esc(item[0])+'</h1><p>'+esc(item[1])+'</p></div>'+body;
+    host.querySelectorAll("[data-ask]").forEach(el=>el.addEventListener("click",()=>actions.ask?.(el.getAttribute("data-ask"))));
+  }
+  window.NexaWorkspace={render,catalog};
+})();
