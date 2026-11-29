@@ -91,7 +91,7 @@ For previewHtml, provide a small visual mockup fragment with inline CSS, no Java
   }
 
   const selected = normalizeConcept(chosen, 0);
-  const prompt = `You are a senior frontend engineer, accessibility-minded UX designer and conversion specialist.
+  const prompt = `Saved project context (continue the same project and preserve previous decisions): ${projectContext}\nYou are a senior frontend engineer, accessibility-minded UX designer and conversion specialist.
 Build a complete, polished, production-quality FRONTEND website. Generate all three files in full.
 
 ORIGINAL USER REQUEST:
