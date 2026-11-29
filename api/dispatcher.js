@@ -10,6 +10,7 @@ function fallbackIntent(text = "") {
   if (/\b(website|web site|webpage|web page|landing page|online store|e-?commerce|business site|portfolio site|barber|salon|restaurant|hotel|church website|real estate site|booking site|frontend|front[- ]end|backend|back[- ]end|full[- ]stack)\b/.test(value)) return "website";
   if (/\b(build|create|make|design|develop)\b[\s\S]{0,70}\b(app|application|mobile app|web app)\b|\b(app|application)\b[\s\S]{0,70}\b(build|create|make|design|develop)\b/.test(value)) return "app";
   if (/\b(game|driving game|racing game|platformer|3d game|2d game|playable game)\b/.test(value)) return "game";
+  if (/\b(autopilot|automatic work planner|find and rank opportunities)\b/.test(value)) return "autopilot";
   if (/\b(remote job|remote work|job opening|find.{0,20}job|jobs hiring|job application|work from home job)\b/.test(value)) return "jobs";
   if (/\b(video|clip|footage|image.to.video|edit.{0,30}video|video idea|animate this|3d style)\b/.test(value)) return "video";
   if (/\b(image|picture|photo|illustration|character reference|draw|generate an image|edit this photo)\b/.test(value)) return "image";
