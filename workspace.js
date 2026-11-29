@@ -45,6 +45,8 @@
       card("Find verified opportunities","Search real roles and check Nigeria eligibility.","Search opportunities","Find real online work opportunities that accept applicants from Nigeria. Give me source links and eligibility details.")+
       card("Plan my next work","Turn a chosen opportunity into a step-by-step plan.","Create work plan","Help me create a ranked work plan based on my skills, phone-only setup and zero-investment constraint.")+
       card("Approval rules","Applications, messages, publishing and payments require your approval.","Review safety rules","Explain which actions NexaGPT can prepare and which actions must wait for my explicit approval.")+'</div>';
+    } else if(panel==="projects" || panel==="memory") {
+      body='<div class="hub-notice"><strong>Your private project memory</strong><p>Load projects saved to your signed-in NexaGPT account. Each project is private to your account.</p><button class="primary-btn" type="button" data-load-projects>Load my saved projects</button></div><div id="savedProjectList" class="hub-grid" aria-live="polite"></div>';
     } else if(panel==="plans") {
       body='<div class="hub-notice"><strong>Billing status: not connected</strong><p>These are planned product tiers, not active subscriptions. Checkout, paid plan activation, usage metering and enforcement must be integrated and tested before money is collected.</p></div><div class="hub-grid"><article class="hub-card plan-card"><span class="plan-label">STARTER</span><h2>Free</h2><p>Explore NexaGPT with limited usage.</p><ul><li>AI assistant access</li><li>Limited project creation</li><li>Basic website, app and game planning</li><li>Basic opportunity research</li></ul><p class="muted">Free tier limits are not yet enforced by the server.</p></article><article class="hub-card plan-card premium"><span class="plan-label">ADVANCED</span><h2>Premium</h2><p>For users who need more capacity.</p><ul><li>Higher usage limits</li><li>Expanded project workspace</li><li>Advanced builder workflows</li><li>Priority task planning</li><li>Autopilot features as they become available</li></ul><p class="muted">Premium checkout and entitlements are not yet active.</p></article></div>';
     } else if(panel==="media") {
@@ -74,6 +76,32 @@
     }
     host.innerHTML='<div class="workspace-heading"><span class="eyebrow">WORKSPACE</span><h1>'+esc(item[0])+'</h1><p>'+esc(item[1])+'</p></div>'+body;
     host.querySelectorAll("[data-ask]").forEach(el=>el.addEventListener("click",()=>actions.ask?.(el.getAttribute("data-ask"))));
+    const loadButton=host.querySelector("[data-load-projects]");
+    if(loadButton) loadButton.addEventListener("click", async ()=>{
+      const list=host.querySelector("#savedProjectList");
+      loadButton.disabled=true;
+      loadButton.textContent="Loading projects…";
+      try {
+        if(!actions.getToken) throw new Error("Account session helper is unavailable. Refresh and try again.");
+        const token=await actions.getToken();
+        const response=await fetch("/api/projects",{headers:{Authorization:"Bearer "+token}});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok) throw new Error(data.error||"Could not load saved projects.");
+        if(!Array.isArray(data.projects)||!data.projects.length) {
+          list.innerHTML='<article class="hub-card"><h3>No saved projects yet</h3><p>When NexaGPT creates a project artifact and the database is connected, its summary and progress will appear here.</p></article>';
+        } else {
+          list.innerHTML=data.projects.map(project=>'<article class="hub-card"><h3>'+esc(project.name)+'</h3><p>'+esc(project.summary||project.description||"No progress summary saved yet.")+'</p><p class="muted">Status: '+esc(project.status||"active")+'</p><button class="secondary-btn" type="button" data-project-name="'+esc(project.name)+'">Continue this project</button></article>').join("");
+          list.querySelectorAll("[data-project-name]").forEach(button=>button.addEventListener("click",()=>{
+            const name=button.getAttribute("data-project-name");
+            actions.ask?.("Continue my existing project named "+name+". Read its saved project memory first, tell me where we stopped, and continue without creating a duplicate.");
+          }));
+        }
+        loadButton.textContent="Refresh saved projects";
+      } catch(error) {
+        list.innerHTML='<article class="hub-card"><p>'+esc(error.message||"Could not load projects.")+'</p></article>';
+        loadButton.textContent="Try again";
+      } finally { loadButton.disabled=false; }
+    });
   }
   window.NexaWorkspace={render,catalog};
 })();
