@@ -34,3 +34,29 @@ The dashboard navigation and workspace shell are being restored in the existing 
 
 ## Safety
 NexaGPT must not claim that a job application, email, message, upload, payment, deployment or publication happened unless the relevant provider confirms success. External actions require user approval.
+
+
+## Account plans, usage limits and Premium payments
+
+The current server-side plan limits are:
+- Free: 25 AI requests per calendar month.
+- Premium: 1,000 AI requests per calendar month.
+- The Brain checks and consumes usage on the server. Changing browser storage does not bypass the limit.
+- Premium is granted only after Paystack reports a successful NGN payment and the server verifies its reference and exact configured amount. A successful one-time payment currently grants 30 days; recurring subscription billing and automatic renewals are not implemented.
+
+### Required database migration
+
+Run `database/nexagpt-plans-billing.sql` in the Neon SQL Editor. Keep the existing project-memory migration too.
+
+### Optional Paystack configuration
+
+Add these environment variables in Vercel (Production and Preview only if you intend to test both):
+- `PAYSTACK_SECRET_KEY` — secret key from your Paystack account; never put it in browser code.
+- `PREMIUM_PRICE_KOBO` — Premium price in kobo (for example, NGN 5,000 is 500000). Choose your own price before enabling checkout.
+- `APP_URL` — canonical HTTPS NexaGPT domain used as the payment callback URL.
+
+If these values are missing, Premium checkout intentionally remains unavailable. Do not collect payments until the Paystack account and price have been configured and tested.
+
+### Autopilot status
+
+Autopilot can search and rank sourced opportunities (requires `TAVILY_API_KEY`) and store tasks in the approval queue. Approving a task records the user's approval; it does not yet execute applications, messages, publishing, purchases or other external actions. Those require separate connected providers, explicit per-action approval, and execution-result verification.
