@@ -117,14 +117,14 @@ ${JSON.stringify(ctx.projectContext || null)}
   return normalizeTask({ route: fallbackIntent(ctx.message) }, ctx.message);
 }
 
-import { handleWebsite } from "./engines/website.js";
-import { handleApp } from "./engines/app.js";
-import { handleGame } from "./engines/game.js";
-import { handleJobs } from "./engines/jobs.js";
-import { handleAutopilot } from "./engines/autopilot.js";
-import { handleMedia } from "./engines/media.js";
-import { handleIdeas } from "./engines/ideas.js";
-import { handleChat } from "./engines/chat.js";
+import { handleWebsite } from "../engines/website.js";
+import { handleApp } from "../engines/app.js";
+import { handleGame } from "../engines/game.js";
+import { handleJobs } from "../engines/jobs.js";
+import { handleAutopilot } from "../engines/autopilot.js";
+import { handleMedia } from "../engines/media.js";
+import { handleIdeas } from "../engines/ideas.js";
+import { handleChat } from "../engines/chat.js";
 
 export function detectIntent(text, selection) {
   if (selection?.kind && ROUTES.has(selection.kind)) return selection.kind;
