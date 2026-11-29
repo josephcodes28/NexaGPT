@@ -54,7 +54,7 @@ export async function understandRequest(ctx) {
   }));
 
   const prompt = `You are the intent-understanding and task-planning layer for NexaGPT, an AI digital worker.
-Interpret meaning, not isolated keywords. Use conversation context to resolve "make it 3D", "edit that", "continue the project", and references to prior work.
+Interpret meaning, not isolated keywords. Use conversation context to resolve "make it 3D", "edit that", "continue the project", and references to prior work. If a saved project context is supplied, treat it as the current source of truth for that project; preserve its name, requirements, decisions and progress, and do not start a duplicate project.
 Do not claim actions have been performed. Select exactly one route: website, app, game, jobs, autopilot, image, video, ideas, chat. Use autopilot when the user explicitly asks to run or open the autonomous work planner; use jobs for a simple job search.
 websiteType must distinguish frontend (HTML/CSS/browser UI), backend (server/API/database/auth/business logic), fullstack (both), website (general/unspecified).
 gameType must distinguish 2d (flat 2D gameplay), 3d (spatial 3D scenes/camera/models), 2d_and_3d, game. A 3D-styled website is not a 3D game.
