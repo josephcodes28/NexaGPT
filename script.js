@@ -443,6 +443,8 @@
       $("#workspaceView").hidden = false;
       if (window.NexaWorkspace?.render) {
         window.NexaWorkspace.render(panel, $("#workspaceContent"), {
+          getToken: accessToken,
+          getToken: accessToken,
           ask: prompt => {
             input.value = prompt;
             navigateTo("assistant", "assistant");
