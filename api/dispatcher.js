@@ -72,6 +72,10 @@ Current request:
 ${clean(ctx.message, 12000)}
 Attachments:
 ${JSON.stringify(attachmentSummary)}
+Saved projects available to this account:
+${JSON.stringify((ctx.projects || []).slice(0, 20))}
+Active project context:
+${JSON.stringify(ctx.projectContext || null)}
 `;
 
   try {
