@@ -2,6 +2,7 @@ import { dispatch } from "./dispatcher.js";
 import { clean, normalizeHistory, send } from "./_shared.js";
 import { requireUser } from "./_auth.js";
 import { listProjects, loadProjectContext, saveProject, addProjectMemory } from "./memory-store.js";
+import { consumeAiRequest } from "./usage-store.js";
 
 function projectSlug(value) {
   return String(value || "project").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "project";
@@ -29,6 +30,16 @@ export default async function handler(req, res) {
 
     if (!message && !attachments.length) {
       return send(res, 400, { success: false, error: "Please describe what you want NexaGPT to do." });
+    }
+
+    const usage = await consumeAiRequest(user.id);
+    if (!usage.allowed) {
+      return send(res, 429, {
+        success: false,
+        code: "MONTHLY_LIMIT_REACHED",
+        error: `You have used all ${usage.limit} AI requests included in your ${usage.plan} plan this month. Upgrade to Premium for a higher limit.`,
+        account: usage
+      });
     }
 
     let projectList = [];
@@ -130,6 +141,7 @@ export default async function handler(req, res) {
         name: savedProject.name,
         updatedAt: savedProject.updated_at
       } : undefined,
+      account: { plan: usage.plan, used: usage.used, limit: usage.limit, remaining: usage.remaining, period: usage.period },
       memory: {
         available: memoryAvailable,
         loadedProject: projectContext?.project?.name || null,
