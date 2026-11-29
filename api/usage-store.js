@@ -34,8 +34,9 @@ export async function accountSnapshot(ownerKey) {
     LIMIT 1
   `;
   const row = rows[0] || { plan: "free", status: "active", used: 0, monthly_limit: FREE_MONTHLY_LIMIT };
+  const premiumActive = row.plan === "premium" && row.status === "active" && (!row.current_period_end || new Date(row.current_period_end).getTime() > Date.now());
   return {
-    plan: row.plan === "premium" && row.status === "active" ? "premium" : "free",
+    plan: premiumActive ? "premium" : "free",
     status: row.status,
     used: Number(row.used || 0),
     limit: Number(row.monthly_limit || FREE_MONTHLY_LIMIT),
