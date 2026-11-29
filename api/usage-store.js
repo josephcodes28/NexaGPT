@@ -60,8 +60,8 @@ export async function consumeAiRequest(ownerKey) {
       NOW()
     WHERE 1 <= CASE
       WHEN (SELECT plan FROM nexagpt_account_plans WHERE owner_key = ${ownerKey} AND status = 'active' AND (current_period_end IS NULL OR current_period_end > NOW())) = 'premium'
-      THEN ${PREMIUM_MONTHLY_LIMIT}
-      ELSE ${FREE_MONTHLY_LIMIT}
+      THEN ${PREMIUM_MONTHLY_LIMIT}::int
+      ELSE ${FREE_MONTHLY_LIMIT}::int
     END
     ON CONFLICT (owner_key, month_key)
     DO UPDATE SET
@@ -69,8 +69,8 @@ export async function consumeAiRequest(ownerKey) {
       updated_at = NOW()
     WHERE nexagpt_usage_monthly.request_count < CASE
       WHEN (SELECT plan FROM nexagpt_account_plans WHERE owner_key = ${ownerKey} AND status = 'active' AND (current_period_end IS NULL OR current_period_end > NOW())) = 'premium'
-      THEN ${PREMIUM_MONTHLY_LIMIT}
-      ELSE ${FREE_MONTHLY_LIMIT}
+      THEN ${PREMIUM_MONTHLY_LIMIT}::int
+      ELSE ${FREE_MONTHLY_LIMIT}::int
     END
     RETURNING request_count
   `;
