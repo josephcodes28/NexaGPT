@@ -37,3 +37,25 @@ CREATE INDEX IF NOT EXISTS idx_nexagpt_projects_owner_updated
 
 CREATE INDEX IF NOT EXISTS idx_nexagpt_memories_project_rank
   ON nexagpt_project_memories (owner_key, project_id, importance DESC, updated_at DESC);
+
+
+-- Persistent Autopilot task planner and explicit approval queue.
+CREATE TABLE IF NOT EXISTS nexagpt_autopilot_tasks (
+  id BIGSERIAL PRIMARY KEY,
+  owner_key TEXT NOT NULL,
+  task_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  action_type TEXT NOT NULL DEFAULT 'task',
+  status TEXT NOT NULL DEFAULT 'planned'
+    CHECK (status IN ('planned', 'pending_approval', 'approved', 'cancelled', 'completed', 'failed')),
+  approval_required BOOLEAN NOT NULL DEFAULT TRUE,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  approved_at TIMESTAMPTZ,
+  UNIQUE (owner_key, task_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_nexagpt_autopilot_owner_updated
+  ON nexagpt_autopilot_tasks (owner_key, updated_at DESC);
