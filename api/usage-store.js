@@ -67,7 +67,7 @@ export async function consumeAiRequest(ownerKey) {
       request_count = nexagpt_usage_monthly.request_count + 1,
       updated_at = NOW()
     WHERE nexagpt_usage_monthly.request_count < CASE
-      WHEN (SELECT plan FROM nexagpt_account_plans WHERE owner_key = ${ownerKey} AND status = 'active') = 'premium'
+      WHEN (SELECT plan FROM nexagpt_account_plans WHERE owner_key = ${ownerKey} AND status = 'active' AND (current_period_end IS NULL OR current_period_end > NOW())) = 'premium'
       THEN ${PREMIUM_MONTHLY_LIMIT}
       ELSE ${FREE_MONTHLY_LIMIT}
     END
