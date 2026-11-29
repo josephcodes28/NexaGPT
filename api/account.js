@@ -10,7 +10,8 @@ export default async function handler(req, res) {
   try {
     const user = await requireUser(req);
     const account = await accountSnapshot(user.id);
-    return send(res, 200, { success: true, account });
+    const premiumPriceKobo = Number(process.env.PREMIUM_PRICE_KOBO);
+    return send(res, 200, { success: true, account, premiumPriceNgn: Number.isSafeInteger(premiumPriceKobo) && premiumPriceKobo > 0 ? premiumPriceKobo / 100 : null });
   } catch (error) {
     console.error("NexaGPT account API:", error);
     return send(res, error.status || 500, { success: false, error: error.message || "Could not load account plan." });
