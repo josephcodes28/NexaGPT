@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { requireUser } from "./_auth.js";
 import { createAutopilotTask, listAutopilotTasks, updateAutopilotTask } from "./memory-store.js";
 import { send, clean } from "./_shared.js";
@@ -19,7 +18,7 @@ export default async function handler(req, res) {
       const approvalRequired = body.approvalRequired !== false;
       const task = await createAutopilotTask({
         ownerKey: user.id,
-        taskId: randomUUID(),
+        taskId: `task-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
         title,
         description: clean(body.description, 3000),
         actionType: clean(body.actionType, 60) || "task",
