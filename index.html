@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
   <script src="/project-renderer.js" defer></script>
+  <script src="/workspace.js" defer></script>
   <script src="/auth-client.bundle.js" defer></script>
   <script src="/script.js" defer></script>
 </head>
@@ -25,11 +26,26 @@
     <button class="new-chat" id="newChat"><span>＋</span> New chat</button>
     <div class="search-box"><span>⌕</span><input id="searchChats" placeholder="Search conversations"></div>
     <div class="sidebar-scroll">
-      <div class="nav-label">WORKSPACE</div>
+      <div class="nav-label">HOME</div>
       <button class="nav-item active" data-panel="assistant"><span class="nav-icon">✦</span> Assistant</button>
+      <button class="nav-item" data-panel="dashboard"><span class="nav-icon">⌂</span> Dashboard</button>
+      <div class="nav-label">BUILD & CREATE</div>
+      <button class="nav-item" data-panel="website"><span class="nav-icon">▤</span> Website Builder</button>
+      <button class="nav-item" data-panel="app"><span class="nav-icon">▣</span> App Builder</button>
+      <button class="nav-item" data-panel="game"><span class="nav-icon">◈</span> Game Builder</button>
+      <button class="nav-item" data-panel="content"><span class="nav-icon">✎</span> Content Studio</button>
+      <button class="nav-item" data-panel="media"><span class="nav-icon">▧</span> Images & Video</button>
+      <div class="nav-label">WORK & EARN</div>
+      <button class="nav-item" data-panel="autopilot"><span class="nav-icon">⚡</span> AI Autopilot</button>
+      <button class="nav-item" data-panel="jobs"><span class="nav-icon">⌕</span> Remote Work</button>
+      <button class="nav-item" data-panel="business"><span class="nav-icon">◉</span> Internet Business</button>
+      <button class="nav-item" data-panel="client"><span class="nav-icon">♧</span> Client Workspace</button>
+      <button class="nav-item" data-panel="customer"><span class="nav-icon">♡</span> Customer Service</button>
+      <div class="nav-label">MANAGE</div>
       <button class="nav-item" data-panel="projects"><span class="nav-icon">▣</span> Projects</button>
-      <button class="nav-item" data-panel="media"><span class="nav-icon">▧</span> Images & media</button>
-      <button class="nav-item" data-panel="jobs"><span class="nav-icon">⌕</span> Remote jobs</button>
+      <button class="nav-item" data-panel="memory"><span class="nav-icon">◌</span> Project Memory</button>
+      <button class="nav-item" data-panel="plans"><span class="nav-icon">◇</span> Free & Premium</button>
+      <button class="nav-item" data-panel="payments"><span class="nav-icon">＄</span> Payments</button>
       <button class="nav-item" data-panel="settings"><span class="nav-icon">⚙</span> Settings</button>
       <div class="history-heading"><span class="nav-label">RECENT CHATS</span><span class="count" id="chatCount">0</span></div>
       <div class="history-list" id="historyList"></div>
