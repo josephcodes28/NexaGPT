@@ -48,7 +48,7 @@
     } else if(panel==="projects" || panel==="memory") {
       body='<div class="hub-notice"><strong>Your private project memory</strong><p>Load projects saved to your signed-in NexaGPT account. Each project is private to your account.</p><button class="primary-btn" type="button" data-load-projects>Load my saved projects</button></div><div id="savedProjectList" class="hub-grid" aria-live="polite"></div>';
     } else if(panel==="plans") {
-      body='<div class="hub-notice"><strong>Billing status: not connected</strong><p>These are planned product tiers, not active subscriptions. Checkout, paid plan activation, usage metering and enforcement must be integrated and tested before money is collected.</p></div><div class="hub-grid"><article class="hub-card plan-card"><span class="plan-label">STARTER</span><h2>Free</h2><p>Explore NexaGPT with limited usage.</p><ul><li>AI assistant access</li><li>Limited project creation</li><li>Basic website, app and game planning</li><li>Basic opportunity research</li></ul><p class="muted">Free tier limits are not yet enforced by the server.</p></article><article class="hub-card plan-card premium"><span class="plan-label">ADVANCED</span><h2>Premium</h2><p>For users who need more capacity.</p><ul><li>Higher usage limits</li><li>Expanded project workspace</li><li>Advanced builder workflows</li><li>Priority task planning</li><li>Autopilot features as they become available</li></ul><p class="muted">Premium checkout and entitlements are not yet active.</p></article></div>';
+      body='<div class="hub-notice" id="planStatus"><strong>Loading your account plan…</strong><p>Your plan and monthly usage are checked by the server.</p></div><div class="hub-grid"><article class="hub-card plan-card"><span class="plan-label">STARTER</span><h2>Free</h2><p>Get started without paying.</p><ul><li>25 AI requests each month</li><li>Core AI assistant</li><li>Project memory</li><li>Website, app and game workflows</li><li>Verified opportunity research</li></ul><p class="muted">Usage limits are enforced by the server.</p></article><article class="hub-card plan-card premium"><span class="plan-label">ADVANCED</span><h2>Premium</h2><p>More room for serious projects.</p><ul><li>1,000 AI requests each month</li><li>Expanded project workflows</li><li>Premium account status after verified payment</li><li>Priority capacity where providers support it</li></ul><p class="muted" id="premiumPrice">Price is configured by the NexaGPT owner.</p><button class="primary-btn" id="buyPremium" type="button">Upgrade to Premium</button></article></div><div class="hub-notice"><strong>Secure payment</strong><p>Payments are processed by Paystack. NexaGPT activates Premium only after the server verifies a successful payment. Checkout stays unavailable until Paystack settings are configured.</p></div>';
     } else if(panel==="media") {
       body='<div class="hub-notice"><strong>Provider connection required</strong><p>Image and video recognition can be planned, but actual generation, editing and image-to-video rendering require a working media provider.</p></div><div class="hub-grid">'+
       card("Generate an image","Describe the image you need.","Prepare image request","Help me write a precise image-generation brief and tell me whether image generation is connected.")+
@@ -76,6 +76,54 @@
     }
     host.innerHTML='<div class="workspace-heading"><span class="eyebrow">WORKSPACE</span><h1>'+esc(item[0])+'</h1><p>'+esc(item[1])+'</p></div>'+body;
     host.querySelectorAll("[data-ask]").forEach(el=>el.addEventListener("click",()=>actions.ask?.(el.getAttribute("data-ask"))));
+    if(panel==="plans") {
+      const status=host.querySelector("#planStatus");
+      const buy=host.querySelector("#buyPremium");
+      const params=new URLSearchParams(window.location.search);
+      async function loadPlan() {
+        try {
+          const token=await actions.getToken();
+          const response=await fetch("/api/account",{headers:{Authorization:"Bearer "+token}});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok) throw new Error(data.error||"Could not load your plan.");
+          const a=data.account;
+          status.innerHTML='<strong>Current plan: '+esc(a.plan.toUpperCase())+'</strong><p>'+esc(a.used)+' of '+esc(a.limit)+' AI requests used this month. '+esc(a.remaining)+' remaining.</p>';
+          if(a.plan==="premium") { buy.disabled=true; buy.textContent="Premium is active"; }
+          else { buy.disabled=false; buy.textContent="Upgrade to Premium"; }
+        } catch(error) {
+          status.innerHTML='<strong>Account plan unavailable</strong><p>'+esc(error.message||"Sign in and try again.")+'</p>';
+        }
+      }
+      if(buy) buy.addEventListener("click",async()=>{
+        buy.disabled=true; buy.textContent="Opening secure checkout…";
+        try {
+          const token=await actions.getToken();
+          const response=await fetch("/api/billing/initialize",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:"{}"});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok) throw new Error(data.error||"Could not start payment.");
+          window.location.assign(data.authorizationUrl);
+        } catch(error) {
+          status.innerHTML='<strong>Checkout unavailable</strong><p>'+esc(error.message||"Please try again later.")+'</p>';
+          buy.disabled=false; buy.textContent="Upgrade to Premium";
+        }
+      });
+      if(params.get("billing")==="verify" && params.get("reference")) {
+        status.innerHTML='<strong>Verifying your payment…</strong><p>Please keep this page open.</p>';
+        (async()=>{
+          try {
+            const token=await actions.getToken();
+            const response=await fetch("/api/billing/verify",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({reference:params.get("reference")})});
+            const data=await response.json().catch(()=>({}));
+            if(!response.ok) throw new Error(data.error||"Payment verification failed.");
+            status.innerHTML='<strong>Premium activated</strong><p>'+esc(data.message||"Your payment was verified.")+'</p>';
+            window.history.replaceState({},document.title,window.location.pathname);
+          } catch(error) {
+            status.innerHTML='<strong>Payment not verified</strong><p>'+esc(error.message||"Please contact support with your payment reference.")+'</p>';
+          }
+          await loadPlan();
+        })();
+      } else loadPlan();
+    }
     const taskList=host.querySelector("#autopilotTaskList");
     async function loadAutopilotTasks() {
       if(!taskList) return;
