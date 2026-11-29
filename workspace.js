@@ -3,7 +3,7 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const catalog = {
     dashboard:["Dashboard","Your work at a glance","Start a project, continue a task, or open a specialist workspace."],
-    autopilot:["AI Autopilot","Your AI work planner","Autopilot is being connected to verified opportunity search, task planning and approval-controlled execution. It will never apply, publish, message or spend money without your approval."],
+    autopilot:["AI Autopilot","Your AI work planner","Autopilot can search verified opportunities and save approval-controlled tasks. Automatic execution and scheduled monitoring still need connected, tested providers. It will never apply, publish, message or spend money without your approval."],
     website:["Website Builder","Create professional websites","Describe your business website. NexaGPT will plan five design concepts before generating the selected frontend."],
     app:["App Builder","Plan and build applications","Describe the app, its users and target device. Browser prototypes are available; native packaging and production backends require their own implementation."],
     game:["Game Builder","Build 2D and 3D games","Tell NexaGPT whether you want a 2D or 3D game. It must preserve the requested dimension."],
@@ -13,8 +13,8 @@
     media:["Images & Video","Create and transform media","Media provider connection is required for actual image or video rendering. NexaGPT must not pretend a text idea is a finished media file."],
     jobs:["Remote Work","Find real work opportunities","Search current opportunities and verify eligibility on the employer's official application page."],
     business:["Internet Business","Research business opportunities","Research audiences, competitors, service ideas and practical business plans."],
-    projects:["Projects","Your project workspace","Project listing and persistent project memory will become available after the database memory integration is completed."],
-    memory:["Project Memory","Continue where you stopped","Persistent memory storage exists in the repository, but Brain retrieval and automatic saving still need to be connected and tested."],
+    projects:["Projects","Your project workspace","Load your saved projects and continue their recorded progress. Database setup is required."],
+    memory:["Project Memory","Continue where you stopped","Project retrieval and automatic saving are connected to the Brain. Database setup and end-to-end testing are required."],
     plans:["Free & Premium","Choose your workspace plan","Plan comparison is shown here. Paid checkout and usage enforcement must be connected to a real billing provider before subscriptions can be sold."],
     payments:["Payments","Billing and transactions","No payment provider is connected yet. Do not enter payment details until a verified checkout is available."],
     settings:["Settings","Manage your NexaGPT workspace","Account sign-in is available through the account control in the top bar. Production-domain authentication settings should remain stable."]
@@ -88,6 +88,8 @@
           if(!response.ok) throw new Error(data.error||"Could not load your plan.");
           const a=data.account;
           status.innerHTML='<strong>Current plan: '+esc(a.plan.toUpperCase())+'</strong><p>'+esc(a.used)+' of '+esc(a.limit)+' AI requests used this month. '+esc(a.remaining)+' remaining.</p>';
+          const price=host.querySelector("#premiumPrice");
+          if(price) price.textContent=data.premiumPriceNgn ? "₦"+Number(data.premiumPriceNgn).toLocaleString("en-NG")+" per 30 days" : "Premium price is not configured yet.";
           if(a.plan==="premium") { buy.disabled=true; buy.textContent="Premium is active"; }
           else { buy.disabled=false; buy.textContent="Upgrade to Premium"; }
         } catch(error) {
