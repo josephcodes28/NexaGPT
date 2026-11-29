@@ -444,7 +444,6 @@
       if (window.NexaWorkspace?.render) {
         window.NexaWorkspace.render(panel, $("#workspaceContent"), {
           getToken: accessToken,
-          getToken: accessToken,
           ask: prompt => {
             input.value = prompt;
             navigateTo("assistant", "assistant");
@@ -474,6 +473,7 @@
       if (previous.view === "workspace") {
         if (window.NexaWorkspace?.render) {
           window.NexaWorkspace.render(previous.panel, $("#workspaceContent"), {
+            getToken: accessToken,
             ask: prompt => { input.value = prompt; navigateTo("assistant", "assistant"); sendMessage(); }
           });
         }
