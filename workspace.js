@@ -44,7 +44,7 @@
       body='<div class="hub-notice"><strong>Autopilot capability status</strong><p>The dashboard is now reserved for Autopilot, but the autonomous planner, scheduled monitoring and approval queue are not yet implemented. This screen does not invent jobs or claim actions have happened.</p></div><div class="hub-grid">'+
       card("Find verified opportunities","Search real roles and check Nigeria eligibility.","Search opportunities","Find real online work opportunities that accept applicants from Nigeria. Give me source links and eligibility details.")+
       card("Plan my next work","Turn a chosen opportunity into a step-by-step plan.","Create work plan","Help me create a ranked work plan based on my skills, phone-only setup and zero-investment constraint.")+
-      card("Approval rules","Applications, messages, publishing and payments require your approval.","Review safety rules","Explain which actions NexaGPT can prepare and which actions must wait for my explicit approval.")+'</div>';
+      card("Approval rules","Applications, messages, publishing and payments require your approval.","Review safety rules","Explain which actions NexaGPT can prepare and which actions must wait for my explicit approval.")+'</div><div class="hub-section"><h2>Autopilot task queue</h2><p class="muted">Save tasks here and approve or cancel them. Approval is recorded only; it does not run an external action.</p><form id="autopilotTaskForm" class="hub-card"><label>Task title<input name="title" maxlength="240" required placeholder="Example: Prepare my website client proposal"></label><label>Task details<textarea name="description" maxlength="3000" rows="3" placeholder="What needs to be done?"></textarea></label><button class="primary-btn" type="submit">Save task for approval</button></form><button class="secondary-btn" type="button" data-load-autopilot>Load task queue</button><div id="autopilotTaskList" class="hub-grid" aria-live="polite"></div></div>';
     } else if(panel==="projects" || panel==="memory") {
       body='<div class="hub-notice"><strong>Your private project memory</strong><p>Load projects saved to your signed-in NexaGPT account. Each project is private to your account.</p><button class="primary-btn" type="button" data-load-projects>Load my saved projects</button></div><div id="savedProjectList" class="hub-grid" aria-live="polite"></div>';
     } else if(panel==="plans") {
@@ -76,6 +76,60 @@
     }
     host.innerHTML='<div class="workspace-heading"><span class="eyebrow">WORKSPACE</span><h1>'+esc(item[0])+'</h1><p>'+esc(item[1])+'</p></div>'+body;
     host.querySelectorAll("[data-ask]").forEach(el=>el.addEventListener("click",()=>actions.ask?.(el.getAttribute("data-ask"))));
+    const taskList=host.querySelector("#autopilotTaskList");
+    async function loadAutopilotTasks() {
+      if(!taskList) return;
+      const button=host.querySelector("[data-load-autopilot]");
+      if(button){button.disabled=true;button.textContent="Loading task queue…";}
+      try {
+        if(!actions.getToken) throw new Error("Account session helper is unavailable.");
+        const token=await actions.getToken();
+        const response=await fetch("/api/autopilot-tasks",{headers:{Authorization:"Bearer "+token}});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok) throw new Error(data.error||"Could not load Autopilot tasks.");
+        if(!Array.isArray(data.tasks)||!data.tasks.length) {
+          taskList.innerHTML='<article class="hub-card"><p>No saved Autopilot tasks yet.</p></article>';
+        } else {
+          taskList.innerHTML=data.tasks.map(task=>'<article class="hub-card"><h3>'+esc(task.title)+'</h3><p>'+esc(task.description||"No additional details.")+'</p><p class="muted">Status: '+esc(task.status)+' · Action: '+esc(task.action_type)+'</p><p class="muted">Approval recorded here does not execute this task.</p>'+(task.status==="pending_approval"?'<button class="secondary-btn" type="button" data-approve-task="'+esc(task.task_id)+'">Approve</button> <button class="secondary-btn" type="button" data-cancel-task="'+esc(task.task_id)+'">Cancel</button>':"")+'</article>').join("");
+          taskList.querySelectorAll("[data-approve-task],[data-cancel-task]").forEach(action=>action.addEventListener("click",async()=>{
+            const taskId=action.getAttribute("data-approve-task")||action.getAttribute("data-cancel-task");
+            const status=action.hasAttribute("data-approve-task")?"approved":"cancelled";
+            action.disabled=true;
+            try {
+              const token=await actions.getToken();
+              const update=await fetch("/api/autopilot-tasks",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({taskId,status})});
+              const result=await update.json().catch(()=>({}));
+              if(!update.ok) throw new Error(result.error||"Could not update task.");
+              await loadAutopilotTasks();
+              if(status==="approved") taskList.insertAdjacentHTML("afterbegin",'<p class="muted">Approval recorded. A connected task executor is still required before work can run.</p>');
+            } catch(error) { action.disabled=false; action.textContent=error.message||"Try again"; }
+          }));
+        }
+        if(button) button.textContent="Refresh task queue";
+      } catch(error) {
+        taskList.innerHTML='<article class="hub-card"><p>'+esc(error.message||"Could not load tasks.")+'</p></article>';
+        if(button) button.textContent="Try again";
+      } finally { if(button) button.disabled=false; }
+    }
+    const loadTasksButton=host.querySelector("[data-load-autopilot]");
+    if(loadTasksButton) loadTasksButton.addEventListener("click",loadAutopilotTasks);
+    const taskForm=host.querySelector("#autopilotTaskForm");
+    if(taskForm) taskForm.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const submit=taskForm.querySelector('button[type="submit"]');
+      const values=new FormData(taskForm);
+      submit.disabled=true; submit.textContent="Saving task…";
+      try {
+        const token=await actions.getToken();
+        const response=await fetch("/api/autopilot-tasks",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({title:values.get("title"),description:values.get("description"),actionType:"user_task",approvalRequired:true})});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok) throw new Error(data.error||"Could not save task.");
+        taskForm.reset();
+        await loadAutopilotTasks();
+      } catch(error) {
+        taskList.innerHTML='<article class="hub-card"><p>'+esc(error.message||"Could not save task.")+'</p></article>';
+      } finally { submit.disabled=false; submit.textContent="Save task for approval"; }
+    });
     const loadButton=host.querySelector("[data-load-projects]");
     if(loadButton) loadButton.addEventListener("click", async ()=>{
       const list=host.querySelector("#savedProjectList");
