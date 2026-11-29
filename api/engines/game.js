@@ -1,10 +1,11 @@
 import {callGemini,parseJson,clean} from "../_shared.js";
 export async function handleGame(ctx){
  const brief=clean(ctx.message,9000);
+ const projectContext=JSON.stringify(ctx.projectContext||null);
  const requestedDimension=ctx.task?.gameType||"game";
  const dimensionRule=requestedDimension==="2d"?"STRICT DIMENSION: This must be a genuine 2D game. Use a 2D camera and flat 2D sprites/shapes; do not create a 3D scene.":requestedDimension==="3d"?"STRICT DIMENSION: This must be a genuine 3D game with a 3D world, perspective camera, depth, and 3D objects. Do not deliver a 2D game or merely a 3D-styled interface.":"Choose the dimension that best fits the request, and clearly state whether it is 2D or 3D.";
  if(!ctx.selection){
-  const p=`You are a game concept designer. Game request: ${brief}\n${dimensionRule}\nAll five concepts must obey the requested dimension when it is specified. Return JSON {"concepts":[{"id":"game-1","title":"...","description":"...","designBrief":"...","dimension":"2D or 3D","mechanics":["..."],"controls":["..."]}]} exactly five distinct game concepts relevant to the requested genre. Include a mix of suitable 2D/3D approaches where appropriate.`;
+  const p=`Saved project context (continue the same game): ${projectContext}\\nYou are a game concept designer. Game request: ${brief}\n${dimensionRule}\nAll five concepts must obey the requested dimension when it is specified. Return JSON {"concepts":[{"id":"game-1","title":"...","description":"...","designBrief":"...","dimension":"2D or 3D","mechanics":["..."],"controls":["..."]}]} exactly five distinct game concepts relevant to the requested genre. Include a mix of suitable 2D/3D approaches where appropriate.`;
   const d=parseJson(await callGemini(p,{json:true}),null);if(!d?.concepts?.length)throw new Error("Could not create game concepts.");
   return {reply:"Here are five game directions tailored to your idea. Choose one; I'll generate a playable browser prototype with keyboard and touch controls where suitable.",concepts:d.concepts.slice(0,5).map((x,i)=>({...x,id:x.id||`game-${i+1}`,kind:"game"}))};
  }
