@@ -32,7 +32,16 @@ export default async function handler(req, res) {
       return send(res, 400, { success: false, error: "Please describe what you want NexaGPT to do." });
     }
 
-    const usage = await consumeAiRequest(user.id);
+    let usage;
+    try {
+      usage = await consumeAiRequest(user.id);
+    } catch (usageError) {
+      console.error("NexaGPT usage metering is not ready:", usageError);
+      return send(res, 503, {
+        success: false,
+        error: "Account usage storage is not ready. Run database/nexagpt-plans-billing.sql in Neon, then retry."
+      });
+    }
     if (!usage.allowed) {
       return send(res, 429, {
         success: false,
