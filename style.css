@@ -120,3 +120,37 @@ button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
 .auth-switch{margin:18px 0 0;text-align:center}
 .auth-switch button{border:0;background:none;color:#d8aa56;font:700 13px inherit;cursor:pointer}
 @media(max-width:480px){.auth-dialog{padding:24px 20px;border-radius:18px}.account-btn{padding:7px 10px}}
+
+
+/* NexaGPT unified workspace dashboard */
+.sidebar-scroll{padding-bottom:18px}
+.nav-label{display:block;margin:18px 12px 7px;color:var(--muted,#8e909b);font-size:10px;font-weight:800;letter-spacing:.14em}
+.workspace-view{overflow-y:auto}
+.workspace-inner{width:min(1120px,100%);margin:0 auto;padding:34px clamp(18px,4vw,52px) 60px}
+.workspace-heading{margin-bottom:28px}
+.workspace-heading h1,.hub-hero h1{font-family:"Space Grotesk",sans-serif;font-size:clamp(28px,5vw,42px);line-height:1.12;letter-spacing:-.04em;margin:8px 0 10px}
+.workspace-heading>p,.hub-hero>p{max-width:680px;color:var(--muted,#a1a2aa);line-height:1.7;margin:0}
+.hub-hero{padding:clamp(22px,4vw,38px);border:1px solid var(--border,#2b2d35);border-radius:22px;background:radial-gradient(ellipse at 85% 10%,rgba(200,146,46,.16),transparent 42%),var(--panel,#171920);margin-bottom:34px}
+.hub-hero .primary-btn{margin-top:22px}
+.hub-section{margin:30px 0}
+.hub-section h2{font-family:"Space Grotesk",sans-serif;font-size:20px;margin:0 0 15px}
+.hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.hub-card{min-width:0;padding:20px;border:1px solid var(--border,#2b2d35);border-radius:17px;background:var(--panel,#171920)}
+.hub-card h3{font-family:"Space Grotesk",sans-serif;font-size:17px;margin:10px 0 7px}
+.hub-card h2{font-family:"Space Grotesk",sans-serif;font-size:30px;margin:12px 0}
+.hub-card p{color:var(--muted,#a1a2aa);font-size:13px;line-height:1.65}
+.hub-card-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(200,146,46,.14);color:#d9a94d}
+.hub-card .secondary-btn,.hub-card .primary-btn{margin-top:10px}
+.hub-notice{padding:19px 20px;margin:0 0 22px;border:1px solid rgba(200,146,46,.35);border-radius:15px;background:rgba(200,146,46,.07);line-height:1.6}
+.hub-notice strong{color:var(--text,#f5f5f6)}
+.hub-notice p{color:var(--muted,#a1a2aa);font-size:13px;margin:7px 0 0}
+.plan-card ul{padding-left:19px;color:var(--text,#ececf0);font-size:13px;line-height:2}
+.plan-label{font-size:10px;font-weight:800;letter-spacing:.15em;color:#d9a94d}
+.plan-card.premium{border-color:rgba(200,146,46,.55);background:linear-gradient(145deg,rgba(200,146,46,.09),var(--panel,#171920) 65%)}
+.plan-card .muted{font-size:11px;color:var(--muted,#92949e)}
+@media(max-width:640px){
+ .workspace-inner{padding:24px 15px 42px}
+ .hub-grid{grid-template-columns:1fr;gap:11px}
+ .hub-card{padding:17px}
+ .hub-hero{border-radius:17px}
+}
