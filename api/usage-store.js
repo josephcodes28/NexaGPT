@@ -26,7 +26,7 @@ export async function accountSnapshot(ownerKey) {
       COALESCE(p.status, 'active') AS status,
       p.current_period_end,
       COALESCE(u.request_count, 0)::int AS used,
-      CASE WHEN COALESCE(p.plan, 'free') = 'premium' THEN ${PREMIUM_MONTHLY_LIMIT} ELSE ${FREE_MONTHLY_LIMIT} END::int AS monthly_limit
+      CASE WHEN COALESCE(p.plan, 'free') = 'premium' AND COALESCE(p.status, 'active') = 'active' AND (p.current_period_end IS NULL OR p.current_period_end > NOW()) THEN ${PREMIUM_MONTHLY_LIMIT} ELSE ${FREE_MONTHLY_LIMIT} END::int AS monthly_limit
     FROM (SELECT ${ownerKey}::text AS owner_key) account
     LEFT JOIN nexagpt_account_plans p ON p.owner_key = account.owner_key
     LEFT JOIN nexagpt_usage_monthly u
@@ -58,7 +58,7 @@ export async function consumeAiRequest(ownerKey) {
       1,
       NOW()
     WHERE 1 <= CASE
-      WHEN (SELECT plan FROM nexagpt_account_plans WHERE owner_key = ${ownerKey} AND status = 'active') = 'premium'
+      WHEN (SELECT plan FROM nexagpt_account_plans WHERE owner_key = ${ownerKey} AND status = 'active' AND (current_period_end IS NULL OR current_period_end > NOW())) = 'premium'
       THEN ${PREMIUM_MONTHLY_LIMIT}
       ELSE ${FREE_MONTHLY_LIMIT}
     END
@@ -99,6 +99,7 @@ export async function activatePremium({ ownerKey, reference, amount, currency = 
       error.status = 409;
       throw error;
     }
+    return accountSnapshot(ownerKey);
   }
   await sql`
     INSERT INTO nexagpt_account_plans (owner_key, plan, status, current_period_end, updated_at)
