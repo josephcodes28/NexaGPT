@@ -1,6 +1,6 @@
 import { callGemini, parseJson, clean } from "./_shared.js";
 
-const ROUTES = new Set(["website", "app", "game", "jobs", "image", "video", "ideas", "chat"]);
+const ROUTES = new Set(["website", "app", "game", "jobs", "autopilot", "image", "video", "ideas", "chat"]);
 const WEBSITE_TYPES = new Set(["frontend", "backend", "fullstack", "website"]);
 const GAME_TYPES = new Set(["2d", "3d", "2d_and_3d", "game"]);
 const MEDIA_ACTIONS = new Set(["image_generation", "image_edit", "image_to_video", "video_generation", "video_edit", "video_style_transfer", "video_idea", "media"]);
@@ -54,7 +54,7 @@ export async function understandRequest(ctx) {
 
   const prompt = `You are the intent-understanding and task-planning layer for NexaGPT, an AI digital worker.
 Interpret meaning, not isolated keywords. Use conversation context to resolve "make it 3D", "edit that", "continue the project", and references to prior work.
-Do not claim actions have been performed. Select exactly one route: website, app, game, jobs, image, video, ideas, chat.
+Do not claim actions have been performed. Select exactly one route: website, app, game, jobs, autopilot, image, video, ideas, chat. Use autopilot when the user explicitly asks to run or open the autonomous work planner; use jobs for a simple job search.
 websiteType must distinguish frontend (HTML/CSS/browser UI), backend (server/API/database/auth/business logic), fullstack (both), website (general/unspecified).
 gameType must distinguish 2d (flat 2D gameplay), 3d (spatial 3D scenes/camera/models), 2d_and_3d, game. A 3D-styled website is not a 3D game.
 mediaAction: image_generation, image_edit, image_to_video, video_generation, video_edit, video_style_transfer, video_idea, media. "Turn this image into a video" means image_to_video. "Make this video 3D style" means video_style_transfer.
@@ -87,6 +87,7 @@ import { handleWebsite } from "./engines/website.js";
 import { handleApp } from "./engines/app.js";
 import { handleGame } from "./engines/game.js";
 import { handleJobs } from "./engines/jobs.js";
+import { handleAutopilot } from "./engines/autopilot.js";
 import { handleMedia } from "./engines/media.js";
 import { handleIdeas } from "./engines/ideas.js";
 import { handleChat } from "./engines/chat.js";
@@ -106,6 +107,7 @@ export async function dispatch(ctx) {
     app: handleApp,
     game: handleGame,
     jobs: handleJobs,
+    autopilot: handleAutopilot,
     image: handleMedia,
     video: handleMedia,
     ideas: handleIdeas,
