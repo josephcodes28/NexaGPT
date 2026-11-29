@@ -47,7 +47,7 @@ function inferMediaAction(message = "", route = "image") {
   return route === "video" ? "video_idea" : "media";
 }
 
-function normalizeTask(task, message) {
+export function normalizeTask(task, message) {
   const route = ROUTES.has(task?.route) ? task.route : fallbackIntent(message);
   return {
     route,
