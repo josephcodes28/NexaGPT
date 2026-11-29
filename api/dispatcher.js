@@ -20,16 +20,16 @@ function fallbackIntent(text = "") {
 
 function inferWebsiteType(message = "") {
   const value = String(message).toLowerCase();
-  if (/\\b(full[- ]stack|frontend and backend|front[- ]end and back[- ]end|both frontend and backend|complete website with client and server)\\b/.test(value)) return "fullstack";
-  if (/\\b(backend|back[- ]end|server[- ]side|api development|database|authentication|auth system|business logic)\\b/.test(value)) return "backend";
-  if (/\\b(frontend|front[- ]end|user interface|\\bui\\b|html and css|responsive interface|browser interface)\\b/.test(value)) return "frontend";
+  if (/\b(full[- ]stack|frontend and backend|front[- ]end and back[- ]end|both frontend and backend|complete website with client and server)\b/.test(value)) return "fullstack";
+  if (/\b(backend|back[- ]end|server[- ]side|api development|database|authentication|auth system|business logic)\b/.test(value)) return "backend";
+  if (/\b(frontend|front[- ]end|user interface|\bui\b|html and css|responsive interface|browser interface)\b/.test(value)) return "frontend";
   return "website";
 }
 
 function inferGameType(message = "") {
   const value = String(message).toLowerCase();
-  const wants2d = /\\b(2d|two[- ]dimensional)\\b/.test(value);
-  const wants3d = /\\b(3d|three[- ]dimensional)\\b/.test(value);
+  const wants2d = /\b(2d|two[- ]dimensional)\b/.test(value);
+  const wants3d = /\b(3d|three[- ]dimensional)\b/.test(value);
   if (wants2d && wants3d) return "2d_and_3d";
   if (wants3d) return "3d";
   if (wants2d) return "2d";
@@ -38,12 +38,12 @@ function inferGameType(message = "") {
 
 function inferMediaAction(message = "", route = "image") {
   const value = String(message).toLowerCase();
-  if (/(turn|convert|transform|animate).{0,45}(image|picture|photo).{0,35}(video|motion)|\\bimage[- ]to[- ]video\\b/.test(value)) return "image_to_video";
-  if (/\\b(video style transfer|video.{0,20}3d style|make.{0,20}video.{0,20}3d|change.{0,20}video style)\\b/.test(value)) return "video_style_transfer";
-  if (/\\b(edit|trim|cut|subtitle|caption).{0,35}(video|clip)\\b/.test(value)) return "video_edit";
-  if (/\\b(generate|create|make).{0,35}(video|clip|animation)\\b/.test(value)) return "video_generation";
-  if (/\\b(edit|retouch|remove|change).{0,35}(image|photo|picture)\\b/.test(value)) return "image_edit";
-  if (/\\b(generate|create|draw).{0,35}(image|photo|picture|illustration)\\b/.test(value)) return "image_generation";
+  if (/(turn|convert|transform|animate).{0,45}(image|picture|photo).{0,35}(video|motion)|\bimage[- ]to[- ]video\b/.test(value)) return "image_to_video";
+  if (/\b(video style transfer|video.{0,20}3d style|make.{0,20}video.{0,20}3d|change.{0,20}video style)\b/.test(value)) return "video_style_transfer";
+  if (/\b(edit|trim|cut|subtitle|caption).{0,35}(video|clip)\b/.test(value)) return "video_edit";
+  if (/\b(generate|create|make).{0,35}(video|clip|animation)\b/.test(value)) return "video_generation";
+  if (/\b(edit|retouch|remove|change).{0,35}(image|photo|picture)\b/.test(value)) return "image_edit";
+  if (/\b(generate|create|draw).{0,35}(image|photo|picture|illustration)\b/.test(value)) return "image_generation";
   return route === "video" ? "video_idea" : "media";
 }
 
