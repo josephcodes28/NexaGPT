@@ -1,8 +1,9 @@
 import {callGemini,parseJson,clean} from "../_shared.js";
 export async function handleApp(ctx){
  const brief=clean(ctx.message,9000);
+ const projectContext=JSON.stringify(ctx.projectContext||null);
  if(!ctx.selection){
-  const p=`Act as a senior product designer. App request: ${brief}\nReturn JSON {"concepts":[{"id":"app-1","title":"...","description":"...","designBrief":"...","screens":["..."],"features":["..."]}]} exactly five genuinely different app product/design directions tailored to the request.`;
+  const p=`Saved project context (continue the same project): ${projectContext}\\nAct as a senior product designer. App request: ${brief}\nReturn JSON {"concepts":[{"id":"app-1","title":"...","description":"...","designBrief":"...","screens":["..."],"features":["..."]}]} exactly five genuinely different app product/design directions tailored to the request.`;
   const d=parseJson(await callGemini(p,{json:true}),null);if(!d?.concepts?.length)throw new Error("Could not create app concepts.");
   return {reply:"I understand the app you want. Choose one of these five product and interface directions. I'll build the selected frontend app.",concepts:d.concepts.slice(0,5).map((x,i)=>({...x,id:x.id||`app-${i+1}`,kind:"app"}))};
  }
