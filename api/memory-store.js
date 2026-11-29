@@ -184,3 +184,73 @@ export async function deleteProject({ ownerKey, projectId }) {
   `;
   return { deleted: rows.length > 0, projectId: id };
 }
+
+
+/** Create a persistent Autopilot task for the authenticated account. */
+export async function createAutopilotTask({
+  ownerKey,
+  taskId,
+  title,
+  description = "",
+  actionType = "task",
+  status = "planned",
+  approvalRequired = true,
+  metadata = {}
+}) {
+  const sql = getSql();
+  const owner = requiredString(ownerKey, "ownerKey", 200);
+  const id = requiredString(taskId, "taskId", 120);
+  const taskTitle = requiredString(title, "title", 240);
+  const taskDescription = optionalString(description, 3000);
+  const type = requiredString(actionType, "actionType", 60);
+  const taskStatus = requiredString(status, "status", 40);
+  const taskMetadata = safeJson(metadata);
+  const rows = await sql`
+    INSERT INTO nexagpt_autopilot_tasks
+      (owner_key, task_id, title, description, action_type, status, approval_required, metadata, created_at, updated_at)
+    VALUES
+      (${owner}, ${id}, ${taskTitle}, ${taskDescription}, ${type}, ${taskStatus}, ${Boolean(approvalRequired)}, ${JSON.stringify(taskMetadata)}::jsonb, NOW(), NOW())
+    ON CONFLICT (owner_key, task_id)
+    DO UPDATE SET
+      title = EXCLUDED.title,
+      description = EXCLUDED.description,
+      action_type = EXCLUDED.action_type,
+      metadata = EXCLUDED.metadata,
+      updated_at = NOW()
+    RETURNING task_id, title, description, action_type, status, approval_required, metadata, created_at, updated_at, approved_at
+  `;
+  return rows[0] ?? null;
+}
+
+/** List only the authenticated owner's Autopilot tasks. */
+export async function listAutopilotTasks({ ownerKey, limit = 50 }) {
+  const sql = getSql();
+  const owner = requiredString(ownerKey, "ownerKey", 200);
+  const safeLimit = Math.max(1, Math.min(100, Number(limit) || 50));
+  return sql`
+    SELECT task_id, title, description, action_type, status, approval_required, metadata, created_at, updated_at, approved_at
+    FROM nexagpt_autopilot_tasks
+    WHERE owner_key = ${owner}
+    ORDER BY updated_at DESC
+    LIMIT ${safeLimit}
+  `;
+}
+
+/** Record explicit approval/cancellation. This does not execute the task. */
+export async function updateAutopilotTask({ ownerKey, taskId, status }) {
+  const sql = getSql();
+  const owner = requiredString(ownerKey, "ownerKey", 200);
+  const id = requiredString(taskId, "taskId", 120);
+  if (!["approved", "cancelled"].includes(status)) {
+    throw new TypeError("Task status must be approved or cancelled.");
+  }
+  const rows = await sql`
+    UPDATE nexagpt_autopilot_tasks
+    SET status = ${status},
+        approved_at = CASE WHEN ${status} = 'approved' THEN NOW() ELSE approved_at END,
+        updated_at = NOW()
+    WHERE owner_key = ${owner} AND task_id = ${id}
+    RETURNING task_id, title, description, action_type, status, approval_required, metadata, created_at, updated_at, approved_at
+  `;
+  return rows[0] ?? null;
+}

@@ -28,6 +28,175 @@
   const send = $("#sendBtn");
   const sidebar = $("#sidebar");
   const scrim = $("#sidebarScrim");
+  let authMode = "signup";
+  let authStep = "credentials";
+  let currentUser = null;
+  let pendingPassword = "";
+
+  function authClient() {
+    if (!window.NexaAuth?.adapter) throw new Error("The sign-in service has not loaded. Refresh and try again.");
+    return window.NexaAuth.adapter;
+  }
+
+  function ensureOtpField() {
+    let wrap = $("#authOtpWrap");
+    if (wrap) return wrap;
+    wrap = document.createElement("label");
+    wrap.id = "authOtpWrap";
+    wrap.hidden = true;
+    wrap.textContent = "Email verification code";
+    const input = document.createElement("input");
+    input.id = "authOtp";
+    input.name = "otp";
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.autocomplete = "one-time-code";
+    input.pattern = "[0-9]{6}";
+    input.maxLength = 6;
+    input.placeholder = "Enter the 6-digit code";
+    input.required = true;
+    wrap.appendChild(input);
+    $("#authPassword").closest("label").after(wrap);
+    return wrap;
+  }
+
+  function showAuth(mode = "signup") {
+    authMode = mode;
+    authStep = "credentials";
+    const backdrop = $("#authBackdrop");
+    if (!backdrop) return;
+    backdrop.hidden = false;
+    ensureOtpField().hidden = true;
+    $("#authOtp").required = false;
+    $("#authNameWrap").hidden = mode !== "signup";
+    $("#authEmail").readOnly = false;
+    $("#authPassword").closest("label").hidden = false;
+    $("#authTitle").textContent = mode === "signup" ? "Create your account" : "Welcome back";
+    $("#authCopy").textContent = mode === "signup" ? "Create a NexaGPT account to keep your workspace private." : "Sign in to continue to your NexaGPT workspace.";
+    $("#authPassword").autocomplete = mode === "signup" ? "new-password" : "current-password";
+    $("#authSubmit").textContent = mode === "signup" ? "Create account" : "Sign in";
+    $("#authSwitchText").textContent = mode === "signup" ? "Already have an account?" : "New to NexaGPT?";
+    $("#authSwitch").textContent = mode === "signup" ? "Sign in" : "Create account";
+    $("#authSwitch").hidden = false;
+    $("#authSwitchText").hidden = false;
+    $("#authError").textContent = "";
+  }
+
+  function showVerificationStep(email) {
+    authStep = "verify";
+    $("#authTitle").textContent = "Verify your email";
+    $("#authCopy").textContent = "We sent a 6-digit verification code to " + email + ". Enter it below to activate your NexaGPT account.";
+    $("#authNameWrap").hidden = true;
+    $("#authPassword").closest("label").hidden = true;
+    $("#authEmail").readOnly = true;
+    $("#authOtpWrap").hidden = false;
+    $("#authOtp").required = true;
+    $("#authOtp").value = "";
+    $("#authSubmit").textContent = "Verify email";
+    $("#authSwitch").hidden = true;
+    $("#authSwitchText").hidden = true;
+    $("#authError").textContent = "";
+    $("#authOtp").focus();
+  }
+
+  function hideAuth() { $("#authBackdrop").hidden = true; }
+
+  async function refreshAuthState() {
+    try {
+      const session = await authClient().getSession();
+      currentUser = session?.data?.user || session?.data?.session?.user || null;
+    } catch (error) {
+      console.warn("Could not restore NexaGPT session:", error);
+      currentUser = null;
+    }
+    $("#accountButton").textContent = currentUser ? "Account · Sign out" : "Sign in";
+  }
+
+  async function accessToken() {
+    if (!currentUser) await refreshAuthState();
+    if (!currentUser) { showAuth("signup"); throw new Error("Please sign in or create an account first."); }
+    const token = await window.NexaAuth.getJWTToken();
+    if (!token) { currentUser = null; $("#accountButton").textContent = "Sign in"; showAuth("signin"); throw new Error("Your session has expired. Please sign in again."); }
+    return token;
+  }
+
+  $("#authSwitch").addEventListener("click", () => showAuth(authMode === "signup" ? "signin" : "signup"));
+  $("#authClose").addEventListener("click", hideAuth);
+  $("#authBackdrop").addEventListener("click", event => { if (event.target.id === "authBackdrop") hideAuth(); });
+  $("#accountButton").addEventListener("click", async () => {
+    await refreshAuthState();
+    if (!currentUser) return showAuth("signin");
+    try { await authClient().signOut(); currentUser = null; $("#accountButton").textContent = "Sign in"; toast("You have signed out."); }
+    catch (error) { toast(error.message || "Could not sign out."); }
+  });
+  $("#authForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = $("#authSubmit");
+    const email = $("#authEmail").value.trim();
+    const password = $("#authPassword").value;
+    const name = $("#authName").value.trim();
+    $("#authError").textContent = "";
+    button.disabled = true;
+    button.textContent = authStep === "verify" ? "Verifying…" : (authMode === "signup" ? "Creating account…" : "Signing in…");
+    try {
+      const client = authClient();
+      if (authStep === "verify") {
+        const otp = $("#authOtp").value.trim();
+        if (!/^[0-9]{6}$/.test(otp)) throw new Error("Enter the 6-digit code from your Neon Auth email.");
+        const verification = await client.emailOtp.verifyEmail({ email, otp });
+        if (verification?.error) throw new Error(verification.error.message || "The verification code could not be accepted.");
+        await refreshAuthState();
+        if (!currentUser && pendingPassword) {
+          const login = await client.signIn.email({ email, password: pendingPassword });
+          if (login?.error) throw new Error(login.error.message || "Your email is verified. Please sign in with your password.");
+          await refreshAuthState();
+        }
+        if (!currentUser) throw new Error("Your email was verified, but no active session was returned. Please sign in.");
+        pendingPassword = "";
+        hideAuth();
+        toast("Your email is verified. Welcome to NexaGPT!");
+        return;
+      }
+
+      let result;
+      if (authMode === "signup") {
+        pendingPassword = password;
+        result = await client.signUp.email({ email, password, name: name || email.split("@")[0] });
+        if (result?.error) throw new Error(result.error.message || "Account creation failed.");
+        await refreshAuthState();
+        if (currentUser) {
+          pendingPassword = "";
+          hideAuth();
+          toast("Your NexaGPT account is ready.");
+          return;
+        }
+        showVerificationStep(email);
+        return;
+      }
+
+      result = await client.signIn.email({ email, password });
+      if (result?.error) {
+        const message = result.error.message || "Sign-in failed.";
+        if (/email.*not verified|verify.*email/i.test(message) && client.emailOtp?.sendVerificationOtp) {
+          pendingPassword = password;
+          const sent = await client.emailOtp.sendVerificationOtp({ email, type: "email-verification" });
+          if (sent?.error) throw new Error(sent.error.message || message);
+          showVerificationStep(email);
+          return;
+        }
+        throw new Error(message);
+      }
+      await refreshAuthState();
+      if (!currentUser) throw new Error("Sign-in did not return an active session. Please try again.");
+      hideAuth();
+      toast("You are signed in.");
+    } catch (error) {
+      $("#authError").textContent = error?.message || "Could not complete authentication.";
+    } finally {
+      button.disabled = false;
+      button.textContent = authStep === "verify" ? "Verify email" : (authMode === "signup" ? "Create account" : "Sign in");
+    }
+  });
 
   function persist() {
     localStorage.setItem(STORE, JSON.stringify(conversations));
@@ -172,9 +341,13 @@
   }
 
   async function callBrain(payload) {
+    const token = await accessToken();
     const response = await fetch("/api/brain", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
       body: JSON.stringify(payload)
     });
 
@@ -268,9 +441,18 @@
     } else {
       $("#chatView").hidden = true;
       $("#workspaceView").hidden = false;
-      $("#workspaceContent").innerHTML = `
-        <h1>${esc(panel.charAt(0).toUpperCase() + panel.slice(1))}</h1>
-        <div class="workspace-card">This workspace is being connected. Use the main chat to ask NexaGPT to create or find something.</div>`;
+      if (window.NexaWorkspace?.render) {
+        window.NexaWorkspace.render(panel, $("#workspaceContent"), {
+          getToken: accessToken,
+          ask: prompt => {
+            input.value = prompt;
+            navigateTo("assistant", "assistant");
+            sendMessage();
+          }
+        });
+      } else {
+        $("#workspaceContent").innerHTML = "<p>The workspace interface could not load. Refresh and try again.</p>";
+      }
     }
     closeSidebar();
   }
@@ -289,7 +471,12 @@
       $("#chatView").hidden = previous.view !== "assistant";
       $("#workspaceView").hidden = previous.view !== "workspace";
       if (previous.view === "workspace") {
-        $("#workspaceContent").innerHTML = `<h1>${esc(previous.panel)}</h1><div class="workspace-card">Workspace</div>`;
+        if (window.NexaWorkspace?.render) {
+          window.NexaWorkspace.render(previous.panel, $("#workspaceContent"), {
+            getToken: accessToken,
+            ask: prompt => { input.value = prompt; navigateTo("assistant", "assistant"); sendMessage(); }
+          });
+        }
       }
       render();
       return;
@@ -430,4 +617,5 @@
   });
 
   render();
+  refreshAuthState();
 })();

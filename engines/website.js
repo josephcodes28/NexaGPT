@@ -1,0 +1,41 @@
+import { callGemini, parseJson, clean } from "../api/_shared.js";
+function fallbackDomain(message) { const match=String(message||"").match(/\b(barber|salon|fashion|restaurant|hotel|church|real estate|portfolio|school|education|healthcare|travel|e-?commerce|construction|architecture|gym|clinic|law firm|automotive)\b/i);return match?match[0]:"the business or project described"; }
+function requestedStyle(message) { const text=String(message||"").toLowerCase();if(/\b(3d|three[- ]dimensional|immersive| WebGL|three\.js)\b/i.test(text))return "3D / immersive";if(/\b(photo|photography|picture|image|gallery|portfolio gallery)\b/i.test(text))return "photo-led / gallery";if(/\b(minimal|clean|minimalist)\b/i.test(text))return "minimal / clean";if(/\b(luxury|premium|elegant)\b/i.test(text))return "luxury / premium";return "choose the most suitable visual style; include varied colour palettes across the five concepts";}
+function normalizeConcept(concept,index){return {...concept,id:concept?.id||`concept-${index+1}`,kind:"website",title:clean(concept?.title,100)||`Design direction ${index+1}`,description:clean(concept?.description,700),designBrief:clean(concept?.designBrief||concept?.description,1600),structure:Array.isArray(concept?.structure)?concept.structure.slice(0,16):[],features:Array.isArray(concept?.features)?concept.features.slice(0,16):[],previewHtml:clean(concept?.previewHtml,9000)};}
+export async function handleWebsite(ctx){
+ const brief=clean(ctx.message,9000),projectContext=JSON.stringify(ctx.projectContext||null),chosen=ctx.selection,websiteType=ctx.task?.websiteType||"website";
+ if(websiteType==="backend"||websiteType==="fullstack")return {reply:websiteType==="backend"?"I understood that you want a BACKEND-only system (server/API, database and business logic), not a frontend website. The current website engine does not yet generate or test backend-only projects, so I will not give you a frontend and pretend it is a backend. This capability still needs to be implemented.":"I understood that you want a FULL-STACK website (frontend plus a real backend, database and business logic). The current website engine currently generates frontend files only, so I will not claim that a frontend prototype is a complete full-stack system. Full-stack generation still needs to be implemented."};
+ if(!chosen){
+  const stylePreference=requestedStyle(brief);
+  const prompt=`Saved project context (continue the same project and preserve previous decisions): ${projectContext}
+You are NexaGPT's senior website strategist, UX architect and art director. Understand the exact request and design for that specific industry. Never force every business into the same template.
+USER REQUEST:
+${brief}
+WEBSITE SCOPE: ${websiteType.toUpperCase()} (this engine currently proceeds only with frontend generation).
+STYLE REQUEST DETECTED: ${stylePreference}
+Return JSON only: {"domain":"specific business/domain","audience":"target audience","purpose":"main conversion goal","concepts":[{"id":"concept-1","title":"distinct concept name","description":"short explanation of customer experience","designBrief":"specific visual identity, palette, typography, layout, imagery and interactions","structure":["navigation/menu items and sections"],"features":["domain-specific features"],"previewHtml":"small self-contained visual website mockup fragment"}]}
+Provide EXACTLY five genuinely different concepts. Make their layouts, visual identities, colour palettes, typography, imagery and customer journeys noticeably different. Do not merely recolour one template. Use suitable combinations of light, dark, vivid, muted, warm, cool, neutral or bold palettes as appropriate. If the user asks for 3D, all five concepts should clearly use an immersive 3D direction; if they ask for normal photos/gallery, use a polished photo-led design and do not force 3D. If no style is specified, include a sensible range of visual approaches, with at least one photo-led concept and one distinctive immersive/3D-inspired concept where appropriate for the business.
+EVERY concept must include a real, visible, business-specific navigation/menu in its design preview and planned structure. Include Home, About, and Contact where suitable, then industry-specific links. Adapt menus to the actual business, not generic templates. For previewHtml, provide a small visual mockup fragment with inline CSS, no JavaScript, no external assets, no external URLs and no forms. Show the navigation visually. Keep it under 1300 characters. Do not invent real company facts, contact details, addresses, prices or testimonials.`;
+  const raw=await callGemini(prompt,{json:true,maxOutputTokens:12000}),data=parseJson(raw,null);
+  if(!Array.isArray(data?.concepts)||data.concepts.length<5)throw new Error("The website art director did not return five complete design concepts. Please try again.");
+  const concepts=data.concepts.slice(0,5).map(normalizeConcept);
+  return {reply:`I understand your ${clean(data.domain,120)||fallbackDomain(brief)} website request. I've prepared five different design directions with their own colours, layouts and business-specific menus. Compare the previews and choose one. Before I finish the website, I'll make sure the contact method and any WhatsApp ordering details are configured.`,domain:clean(data.domain,120)||fallbackDomain(brief),audience:clean(data.audience,500),purpose:clean(data.purpose,500),concepts};
+ }
+ const selected=normalizeConcept(chosen,0);
+ const prompt=`Saved project context (continue the same project and preserve previous decisions): ${projectContext}
+You are a senior frontend engineer, accessibility-minded UX designer and conversion specialist. Build a complete, polished, production-quality FRONTEND website. Generate all three files in full.
+ORIGINAL USER REQUEST:
+${brief}
+USER'S SELECTED DESIGN:
+${selected.title}
+${selected.designBrief}
+Structure: ${JSON.stringify(selected.structure)}
+Features: ${JSON.stringify(selected.features)}
+Return JSON only with exactly these keys: {"projectName":"...","summary":"...","indexHtml":"complete HTML document","styleCss":"complete CSS stylesheet","scriptJs":"complete JavaScript file","features":["..."],"ownerSetupNeeded":["details the owner must supply before launch"]}
+Requirements: honour the selected style and industry; build working responsive navigation with real section links; implement appropriate real frontend interactions such as product/cart/order summary, food ordering, booking enquiry, or quote form as applicable; all buttons must work; accessible labels and keyboard support; no dead links; never invent real contact details, prices, reviews or business facts. If WhatsApp is requested, use a clearly editable placeholder number and do not open a broken chat until configured. Contact/booking forms must validate and clearly disclose when they are only prepared locally rather than submitted to a backend. Do not claim payments, booking, database, authentication or backend integrations exist. Use mobile-first responsive layout and preserve normal page scrolling. Link HTML to style.css and script.js. No external JS libraries. All files must be complete with no TODOs or omissions.`;
+ const raw=await callGemini(prompt,{json:true,maxOutputTokens:20000}),data=parseJson(raw,null);
+ const html=clean(data?.indexHtml,120000),css=clean(data?.styleCss,120000),js=clean(data?.scriptJs,120000);
+ if(!html||!css||!js)throw new Error("The website model did not return all three complete files. Try again; your selected concept has not been lost.");
+ const setup=Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,10):[];
+ return {reply:`I've created ${clean(data.projectName,120)||"your website"} using the selected design. Test the menu, product/order or booking actions, and contact buttons. Before publishing, provide any owner details listed below so WhatsApp/contact actions use the correct destination.`,artifact:{type:"website",title:clean(data.projectName,120)||"Website",summary:clean(data.summary,1200),files:{html,css,js},features:Array.isArray(data.features)?data.features.slice(0,24):[],ownerSetupNeeded:setup,selectedConcept:selected.title}};
+}
