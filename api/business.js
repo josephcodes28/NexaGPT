@@ -1,0 +1,57 @@
+import { requireUser } from "./_auth.js";
+import { send, clean } from "./_shared.js";
+import { loadProjectContext, saveProject, addProjectMemory } from "./memory-store.js";
+
+const PROJECT_ID = "nexagpt-businessos-profile";
+
+function normalizeProfile(body = {}) {
+  const fields = {
+    businessName: clean(body.businessName, 160),
+    businessType: clean(body.businessType, 160),
+    country: clean(body.country, 100),
+    currency: clean(body.currency, 12),
+    description: clean(body.description, 1200),
+    productsServices: clean(body.productsServices, 1600),
+    targetCustomers: clean(body.targetCustomers, 1000),
+    mainGoal: clean(body.mainGoal, 1000),
+    mainChallenge: clean(body.mainChallenge, 1200)
+  };
+  return fields;
+}
+
+export default async function handler(req, res) {
+  if (!["GET", "POST"].includes(req.method)) return send(res, 405, { success: false, error: "Use GET or POST." });
+  try {
+    const user = await requireUser(req);
+    if (req.method === "GET") {
+      const context = await loadProjectContext({ ownerKey: user.id, projectId: PROJECT_ID, limit: 20 });
+      return send(res, 200, { success: true, profile: context.project?.metadata?.businessProfile || null, updatedAt: context.project?.updated_at || null });
+    }
+    const profile = normalizeProfile(req.body || {});
+    if (!profile.businessType || !profile.country) {
+      return send(res, 400, { success: false, error: "Business type and country are required to save your profile." });
+    }
+    const saved = await saveProject({
+      ownerKey: user.id,
+      projectId: PROJECT_ID,
+      name: profile.businessName || "My Business",
+      description: profile.description || profile.businessType,
+      status: "active",
+      summary: "BusinessOS profile for " + profile.businessType + " in " + profile.country,
+      metadata: { businessProfile: profile }
+    });
+    await addProjectMemory({
+      ownerKey: user.id,
+      projectId: PROJECT_ID,
+      memoryType: "business_profile",
+      content: JSON.stringify(profile),
+      source: "user",
+      importance: 5,
+      metadata: { version: 1 }
+    });
+    return send(res, 200, { success: true, profile, updatedAt: saved?.updated_at || null });
+  } catch (error) {
+    console.error("BusinessOS profile error:", error);
+    return send(res, Number.isInteger(error?.status) ? error.status : 500, { success: false, error: error?.message || "Business profile request failed." });
+  }
+}
