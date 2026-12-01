@@ -12,7 +12,7 @@
     client:["Client Workspace","Organise client work","Prepare proposals, project briefs, quotes and delivery checklists."],
     media:["Images & Video","Create and transform media","Media provider connection is required for actual image or video rendering. NexaGPT must not pretend a text idea is a finished media file."],
     jobs:["Remote Work","Find real work opportunities","Search current opportunities and verify eligibility on the employer's official application page."],
-    business:["Internet Business","Research business opportunities","Research audiences, competitors, service ideas and practical business plans."],
+    business:["BusinessOS","Your AI business operations partner","Manage business knowledge, diagnose problems, understand sales and expenses, plan growth and prepare approved business tasks."],
     projects:["Projects","Your project workspace","Load your saved projects and continue their recorded progress. Database setup is required."],
     memory:["Project Memory","Continue where you stopped","Project retrieval and automatic saving are connected to the Brain. Database setup and end-to-end testing are required."],
     plans:["Free & Premium","Choose your workspace plan","Plan comparison is shown here. Paid checkout and usage enforcement must be connected to a real billing provider before subscriptions can be sold."],
@@ -33,7 +33,7 @@
       '</div></div><div class="hub-section"><h2>Work and business</h2><div class="hub-grid">'+
       card("AI Autopilot","Rank opportunities and plan approved work.","Open Autopilot","Open my Autopilot workspace and show which real opportunity and execution capabilities are currently available.")+
       card("Remote Work","Search for genuine remote opportunities.","Find opportunities","Find current remote work opportunities that accept applicants in Nigeria. Verify each employer and eligibility.")+
-      card("Internet Business","Research practical business opportunities.","Research ideas","Research realistic online business opportunities I can start with little or no investment.")+
+      card("BusinessOS","An AI business partner for businesses of every kind.","Open BusinessOS","Open BusinessOS inside NexaGPT. Help me set up my business profile and identify the most important problems to solve.")+
       card("Client Workspace","Prepare proposals and manage delivery.","Prepare proposal","Help me prepare a professional proposal for a new website client.")+
       '</div></div><div class="hub-section"><h2>Your workspace</h2><div class="hub-grid">'+
       card("Projects & Memory","Project history and continuity.","Open projects","Show my existing projects and what is known about their current progress.")+
@@ -64,7 +64,7 @@
         content:"Help me create a professional content plan for my business.",
         customer:"Help me design a customer service workflow with FAQs and response templates.",
         client:"Help me prepare a professional client proposal and project delivery plan.",
-        business:"Research realistic internet business opportunities with little or no startup investment.",
+        business:"Open BusinessOS inside NexaGPT. Help me set up my business profile, understand my operations and identify the most important problems to solve.",
         payments:"Explain which payment and billing integrations are currently connected to this workspace.",
         projects:"List my saved projects and their progress. Be honest if persistent memory is not connected.",
         memory:"Check the status of project memory and explain what is currently saved and retrievable.",
