@@ -66,7 +66,7 @@ export default async function handler(req, res) {
         usage.plan === "free"
           ? "Your Free plan includes 25 AI requests per month."
           : "Your Premium plan includes 1,000 AI requests per month."
-      ].join("\\n\\n");
+      ].join("\n\n");
       return send(res, 200, {
         success: true,
         reply,
