@@ -24,7 +24,7 @@ test("routes remote work and Autopilot requests separately", () => {
   assert.equal(detectIntent("Open my AI Autopilot and rank opportunities"), "autopilot");
 });
 
-\ntest("routes business operations to the integrated BusinessOS engine", () => {
+test("routes business operations to the integrated BusinessOS engine", () => {
   assert.equal(detectIntent("Help me manage my business and improve operations"), "business");
   assert.equal(detectIntent("My sales are down and expenses are increasing"), "business");
   assert.equal(detectIntent("Build a restaurant website"), "website");
