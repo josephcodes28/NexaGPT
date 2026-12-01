@@ -12,7 +12,7 @@
     client:["Client Workspace","Organise client work","Prepare proposals, project briefs, quotes and delivery checklists."],
     media:["Images & Video","Create and transform media","Media provider connection is required for actual image or video rendering. NexaGPT must not pretend a text idea is a finished media file."],
     jobs:["Remote Work","Find real work opportunities","Search current opportunities and verify eligibility on the employer's official application page."],
-    business:["Internet Business","Research business opportunities","Research audiences, competitors, service ideas and practical business plans."],
+    business:["BusinessOS","Your AI business partner for every industry","Set up your private business profile, understand your operations and work with the NexaGPT Brain to solve business problems."],
     projects:["Projects","Your project workspace","Load your saved projects and continue their recorded progress. Database setup is required."],
     memory:["Project Memory","Continue where you stopped","Project retrieval and automatic saving are connected to the Brain. Database setup and end-to-end testing are required."],
     plans:["Free & Premium","Choose your workspace plan","Plan comparison is shown here. Paid checkout and usage enforcement must be connected to a real billing provider before subscriptions can be sold."],
@@ -33,7 +33,7 @@
       '</div></div><div class="hub-section"><h2>Work and business</h2><div class="hub-grid">'+
       card("AI Autopilot","Rank opportunities and plan approved work.","Open Autopilot","Open my Autopilot workspace and show which real opportunity and execution capabilities are currently available.")+
       card("Remote Work","Search for genuine remote opportunities.","Find opportunities","Find current remote work opportunities that accept applicants in Nigeria. Verify each employer and eligibility.")+
-      card("Internet Business","Research practical business opportunities.","Research ideas","Research realistic online business opportunities I can start with little or no investment.")+
+      card("BusinessOS","An AI business partner for businesses of every kind.","Open BusinessOS","Open BusinessOS. Help me set up my business profile and identify the most important business problem to solve.")+
       card("Client Workspace","Prepare proposals and manage delivery.","Prepare proposal","Help me prepare a professional proposal for a new website client.")+
       '</div></div><div class="hub-section"><h2>Your workspace</h2><div class="hub-grid">'+
       card("Projects & Memory","Project history and continuity.","Open projects","Show my existing projects and what is known about their current progress.")+
@@ -55,6 +55,8 @@
       card("Edit an image","Upload an image and describe the changes.","Prepare edit request","I want to edit an image. Explain the supported workflow and required provider.")+
       card("Image to video","Turn a still image into motion.","Prepare video request","I want to turn an image into a video. Explain the provider and inputs required.")+
       card("Video editing","Plan cuts, captions and visual transformations.","Plan video edit","Help me plan a video edit and identify which editing capabilities are actually available.")+'</div>';
+    } else if(panel==="business") {
+      body='<div class="hub-hero businessos-hero"><span class="eyebrow">NEXAGPT BUSINESSOS</span><h2>Your AI business partner</h2><p>One NexaGPT Brain that adapts to your industry. Save your business profile privately, then ask for help with operations, customers, sales, expenses, marketing and growth.</p>'+button("Ask BusinessOS","Open BusinessOS using my saved business profile. Help me identify and solve my most important business problem.","primary-btn")+'</div><div class="hub-section"><h2>Your business profile</h2><p class="muted">This profile is saved privately to your signed-in NexaGPT account and supplied to BusinessOS when you ask business questions.</p><form id="businessProfileForm" class="hub-card"><label>Business name (optional)<input name="businessName" maxlength="160" placeholder="Your business name"></label><label>Business type / industry<input name="businessType" maxlength="160" required placeholder="e.g. restaurant, retail shop, construction, software"></label><label>Country<input name="country" maxlength="100" required placeholder="Country where your business operates"></label><label>Currency (optional)<input name="currency" maxlength="12" placeholder="e.g. NGN, USD, GBP"></label><label>What does your business do?<textarea name="description" maxlength="1200" rows="2" placeholder="Briefly describe the business"></textarea></label><label>Products or services<textarea name="productsServices" maxlength="1600" rows="2" placeholder="What do you sell or provide?"></textarea></label><label>Who are your target customers?<textarea name="targetCustomers" maxlength="1000" rows="2" placeholder="Describe the people or organisations you serve"></textarea></label><label>Your main business goal<textarea name="mainGoal" maxlength="1000" rows="2" placeholder="What would you most like to achieve?"></textarea></label><label>Your biggest current challenge<textarea name="mainChallenge" maxlength="1200" rows="2" placeholder="What problem should BusinessOS help solve first?"></textarea></label><button class="primary-btn" type="submit">Save my business profile</button><p id="businessProfileStatus" class="muted" role="status">Sign in to load and save your private profile.</p></form></div><div class="hub-section"><h2>What BusinessOS can help with</h2><div class="hub-grid">'+card("Business analysis","Understand operations, risks and growth opportunities.","Analyse my business","Using my saved business profile, assess my business and identify the three most important improvements.")+card("Sales and finance","Analyse supplied sales, costs, revenue and profit figures.","Review my numbers","Help me set up accurate sales, expense and profit tracking. Do not invent financial figures.")+card("Customers and marketing","Plan customer retention, campaigns and service improvements.","Find customers","Create a practical customer acquisition and retention plan for my business.")+card("People and operations","Organise processes, responsibilities and service quality.","Improve operations","Help me improve my business operations with a practical step-by-step plan.")+'</div></div>';
     } else if(panel==="website"||panel==="app"||panel==="game"||panel==="jobs"||panel==="content"||panel==="customer"||panel==="client"||panel==="business"||panel==="payments"||panel==="projects"||panel==="memory"||panel==="settings") {
       const prompts={
         website:"Build a professional website for my business. First present five different design concepts.",
@@ -160,6 +162,43 @@
         taskList.innerHTML='<article class="hub-card"><p>'+esc(error.message||"Could not load tasks.")+'</p></article>';
         if(button) button.textContent="Try again";
       } finally { if(button) button.disabled=false; }
+    }
+    if(panel==="business") {
+      const form=host.querySelector("#businessProfileForm");
+      const status=host.querySelector("#businessProfileStatus");
+      const setForm=profile=>{
+        if(!profile) return;
+        for(const [key,value] of Object.entries(profile)){
+          const field=form.elements.namedItem(key);
+          if(field) field.value=value||"";
+        }
+      };
+      (async()=>{
+        try {
+          const token=await actions.getToken();
+          const response=await fetch("/api/business",{headers:{Authorization:"Bearer "+token}});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok) throw new Error(data.error||"Could not load your business profile.");
+          setForm(data.profile);
+          status.textContent=data.profile?"Your saved business profile is loaded.":"No business profile saved yet. Complete the fields and save.";
+        } catch(error) { status.textContent=error.message||"Sign in to load your profile."; }
+      })();
+      form.addEventListener("submit",async event=>{
+        event.preventDefault();
+        const submit=form.querySelector('button[type="submit"]');
+        submit.disabled=true; submit.textContent="Saving profile…";
+        status.textContent="";
+        try {
+          const token=await actions.getToken();
+          const profile=Object.fromEntries(new FormData(form).entries());
+          const response=await fetch("/api/business",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(profile)});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok) throw new Error(data.error||"Could not save your business profile.");
+          setForm(data.profile);
+          status.textContent="Your business profile has been saved to your private NexaGPT account.";
+        } catch(error) { status.textContent=error.message||"Could not save your profile."; }
+        finally { submit.disabled=false; submit.textContent="Save my business profile"; }
+      });
     }
     const loadTasksButton=host.querySelector("[data-load-autopilot]");
     if(loadTasksButton) loadTasksButton.addEventListener("click",loadAutopilotTasks);
