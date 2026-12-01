@@ -4,10 +4,11 @@ NexaGPT is a unified AI assistant and digital-work workspace. The main applicati
 
 ## Main workspaces
 - Assistant and Brain
+- BusinessOS: integrated specialist capability inside the NexaGPT Brain, with a private per-account business profile stored in existing Neon project memory.
 - Dashboard
 - Website Builder, App Builder and Game Builder
 - Content Studio, Images & Video
-- AI Autopilot, Remote Work, Internet Business
+- AI Autopilot, Remote Work, BusinessOS
 - Client Workspace and Customer Service
 - Projects and Project Memory
 - Free & Premium, Payments and Settings
@@ -21,13 +22,13 @@ The dashboard navigation and workspace shell are being restored in the existing 
 - Media: actual image/video rendering needs a connected provider.
 - Remote Work: live web search requires configured Tavily credentials; results must be verified.
 - Autopilot: dashboard workspace is present; autonomous planning, monitoring, approval queue and scheduled execution remain to be implemented.
-- Project Memory: PostgreSQL storage schema and data-access functions exist; Brain retrieval and automatic memory updates remain to be integrated.
+- Project Memory: PostgreSQL storage schema and data-access functions exist. BusinessOS saves a private business profile using the existing per-account project-memory tables. Sales, expenses, inventory, employee records and external business integrations are future implementation stages.
 - Free/Premium: plan interface is present; server-enforced quotas, entitlements and billing checkout remain to be implemented.
 - Payments: no live payment provider is assumed.
 
 ## Development
-- Work on `feature/auth-accounts-plans` until end-to-end tests pass.
-- Keep `main` unchanged until the rebuild is reviewed and approved.
+- Build and deploy the active NexaGPT application directly from `main`.
+- BusinessOS is part of this same application; do not create a separate project or Vercel application.
 - Configure environment variables in Vercel, never commit secrets.
 - `npm run check` validates JavaScript syntax.
 - `npm run build` builds the Neon Auth browser bundle and requires `NEON_AUTH_BASE_URL`.
