@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "check": "node --check api/brain.js && node --check api/usage-store.js && node --check api/account.js && node --check api/billing/initialize.js && node --check api/billing/verify.js && node --check api/billing/webhook.js && node --check api/projects.js &&  node --check api/memory-store.js && node --check api/_auth.js && node --check api/dispatcher.js && node --check engines/website.js && node --check engines/app.js && node --check engines/game.js && node --check engines/jobs.js && node --check engines/autopilot.js && node --check engines/media.js && node --check engines/ideas.js && node --check auth-client-entry.js && node --check scripts/build-auth.js && node --check script.js && node --check workspace.js && node --check tests/intent-routing.test.js",
+    "check": "node --check api/brain.js && node --check api/usage-store.js && node --check api/account.js && node --check api/billing/initialize.js && node --check api/billing/verify.js && node --check api/billing/webhook.js && node --check api/projects.js &&  node --check api/memory-store.js && node --check api/_auth.js && node --check api/dispatcher.js && node --check engines/website.js && node --check engines/app.js && node --check engines/game.js && node --check engines/jobs.js && node --check engines/autopilot.js && node --check engines/media.js && node --check engines/ideas.js && node --check engines/business.js && node --check auth-client-entry.js && node --check scripts/build-auth.js && node --check script.js && node --check workspace.js && node --check tests/intent-routing.test.js",
     "build": "npm run check && node scripts/build-auth.js",
     "test": "node --test tests/*.test.js"
   },
