@@ -23,3 +23,10 @@ test("routes remote work and Autopilot requests separately", () => {
   assert.equal(detectIntent("Find remote jobs that accept applicants in Nigeria"), "jobs");
   assert.equal(detectIntent("Open my AI Autopilot and rank opportunities"), "autopilot");
 });
+
+test("routes BusinessOS requests without confusing business websites", () => {
+  assert.equal(detectIntent("Open BusinessOS and help me manage my business"), "business");
+  assert.equal(detectIntent("My sales are down and expenses are increasing"), "business");
+  assert.equal(detectIntent("Build a restaurant website"), "website");
+  assert.equal(detectIntent("Create a business website for my shop"), "website");
+});
