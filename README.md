@@ -13,6 +13,7 @@ NexaGPT is a unified AI assistant and digital-work workspace. The main applicati
 - Free & Premium, Payments and Settings
 
 ## Current implementation status
+- BusinessOS: integrated as a specialist capability inside the existing NexaGPT Brain. The first advisory engine can understand general business operations and prepare evidence-aware plans. Persistent business profiles, customer/sales/expense records, dashboards and external business integrations are not yet implemented; do not imply that they are live.
 The dashboard navigation and workspace shell are being restored in the existing application. A visible workspace is not proof that its backend capability is complete. The UI must clearly identify integrations and features that are still being implemented.
 
 - Authentication: Neon Auth client and server token verification are present. Use one stable production domain for normal account testing.
