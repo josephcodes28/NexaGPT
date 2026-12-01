@@ -4,6 +4,11 @@ import { requireUser } from "./_auth.js";
 import { listProjects, loadProjectContext, saveProject, addProjectMemory } from "./memory-store.js";
 import { consumeAiRequest } from "./usage-store.js";
 
+
+function isAccountUsageQuestion(message) {
+  return /\b(?:what(?:'s| is)\s+my\s+(?:account|current\s+plan|plan|usage)|my\s+(?:account\s+)?(?:plan|usage|monthly\s+requests|request\s+limit|remaining\s+requests)|how\s+many\s+(?:ai\s+)?requests?\s+(?:have\s+i\s+used|do\s+i\s+have\s+remaining|are\s+left)|account\s+(?:status|usage|plan)|(?:free|premium)\s+plan\s+(?:limit|usage)|remaining\s+(?:ai\s+)?requests?)\b/i.test(String(message || ""));
+}
+
 function projectSlug(value) {
   return String(value || "project").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "project";
 }
@@ -48,6 +53,31 @@ export default async function handler(req, res) {
         code: "MONTHLY_LIMIT_REACHED",
         error: `You have used all ${usage.limit} AI requests included in your ${usage.plan} plan this month. Upgrade to Premium for a higher limit.`,
         account: usage
+      });
+    }
+
+    if (isAccountUsageQuestion(message)) {
+      const planName = usage.plan === "premium" ? "Premium" : "Free";
+      const reply = [
+        `Your current NexaGPT plan is **${planName}**.`,
+        `You have used **${usage.used} of ${usage.limit}** AI requests this month.`,
+        `You have **${usage.remaining} requests remaining** this month.`,
+        `Usage period: ${usage.period}.`,
+        usage.plan === "free"
+          ? "Your Free plan includes 25 AI requests per month."
+          : "Your Premium plan includes 1,000 AI requests per month."
+      ].join("\\n\\n");
+      return send(res, 200, {
+        success: true,
+        reply,
+        account: {
+          plan: usage.plan,
+          used: usage.used,
+          limit: usage.limit,
+          remaining: usage.remaining,
+          period: usage.period
+        },
+        memory: { available: true, saved: false, note: "Account details were retrieved directly from the authenticated account usage database." }
       });
     }
 
