@@ -1,12 +1,13 @@
 import { callGemini, parseJson, clean } from "./_shared.js";
 
-const ROUTES = new Set(["website", "app", "game", "jobs", "autopilot", "image", "video", "ideas", "chat"]);
+const ROUTES = new Set(["website", "app", "game", "jobs", "autopilot", "image", "video", "ideas", "business", "chat"]);
 const WEBSITE_TYPES = new Set(["frontend", "backend", "fullstack", "website"]);
 const GAME_TYPES = new Set(["2d", "3d", "2d_and_3d", "game"]);
 const MEDIA_ACTIONS = new Set(["image_generation", "image_edit", "image_to_video", "video_generation", "video_edit", "video_style_transfer", "video_idea", "media"]);
 
 function fallbackIntent(text = "") {
   const value = String(text).toLowerCase();
+  if (/\b(businessos|manage my business|run my business|business operations|business problem|business health|sales report|sales are down|declining sales|profit|losses|expenses|inventory|stock levels|customer records|customer retention|staff management|business growth|growth strategy|business plan|competitor analysis|marketing campaign|business owner)\b/.test(value)) return "business";
   if (/\b(website|web site|webpage|web page|landing page|online store|e-?commerce|business site|portfolio site|barber|salon|restaurant|hotel|church website|real estate site|booking site|frontend|front[- ]end|backend|back[- ]end|full[- ]stack)\b/.test(value)) return "website";
   if (/\b(build|create|make|design|develop)\b[\s\S]{0,70}\b(app|application|mobile app|web app)\b|\b(app|application)\b[\s\S]{0,70}\b(build|create|make|design|develop)\b/.test(value)) return "app";
   if (/\b(game|driving game|racing game|platformer|3d game|2d game|playable game)\b/.test(value)) return "game";
@@ -84,7 +85,7 @@ export async function understandRequest(ctx) {
 
   const prompt = `You are the intent-understanding and task-planning layer for NexaGPT, an AI digital worker.
 Interpret meaning, not isolated keywords. Use conversation context to resolve "make it 3D", "edit that", "continue the project", and references to prior work. If a saved project context is supplied, treat it as the current source of truth for that project; preserve its name, requirements, decisions and progress, and do not start a duplicate project.
-Do not claim actions have been performed. Select exactly one route: website, app, game, jobs, autopilot, image, video, ideas, chat. Use autopilot when the user explicitly asks to run or open the autonomous work planner; use jobs for a simple job search.
+Do not claim actions have been performed. Select exactly one route: website, app, game, jobs, autopilot, image, video, ideas, business, chat. Use business for business operations, sales, expenses, profit, customers, inventory, staff, marketing and business problem-solving. Use website/app for building digital products for a business. Use autopilot when the user explicitly asks to run or open the autonomous work planner; use jobs for a simple job search.
 websiteType must distinguish frontend (HTML/CSS/browser UI), backend (server/API/database/auth/business logic), fullstack (both), website (general/unspecified).
 gameType must distinguish 2d (flat 2D gameplay), 3d (spatial 3D scenes/camera/models), 2d_and_3d, game. A 3D-styled website is not a 3D game.
 mediaAction: image_generation, image_edit, image_to_video, video_generation, video_edit, video_style_transfer, video_idea, media. "Turn this image into a video" means image_to_video. "Make this video 3D style" means video_style_transfer.
@@ -124,6 +125,7 @@ import { handleJobs } from "../engines/jobs.js";
 import { handleAutopilot } from "../engines/autopilot.js";
 import { handleMedia } from "../engines/media.js";
 import { handleIdeas } from "../engines/ideas.js";
+import { handleBusiness } from "../engines/business.js";
 import { handleChat } from "../engines/chat.js";
 
 export function detectIntent(text, selection) {
@@ -145,6 +147,7 @@ export async function dispatch(ctx) {
     image: handleMedia,
     video: handleMedia,
     ideas: handleIdeas,
+    business: handleBusiness,
     chat: handleChat
   };
   const engine = engines[task.route] || handleChat;
