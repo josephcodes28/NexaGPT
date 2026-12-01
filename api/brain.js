@@ -113,6 +113,24 @@ export default async function handler(req, res) {
       console.warn("NexaGPT project memory retrieval unavailable:", error?.message || error);
     }
 
+    let businessContext = null;
+    try {
+      const savedBusiness = await loadProjectContext({
+        ownerKey: user.id,
+        projectId: "nexagpt-businessos-profile",
+        limit: 20
+      });
+      if (savedBusiness.project) {
+        businessContext = {
+          project: savedBusiness.project,
+          memories: savedBusiness.memories,
+          profile: savedBusiness.project.metadata?.businessProfile || null
+        };
+      }
+    } catch (error) {
+      console.warn("NexaGPT BusinessOS profile retrieval unavailable:", error?.message || error);
+    }
+
     const result = await dispatch({
       message,
       selection,
@@ -129,7 +147,8 @@ export default async function handler(req, res) {
       projectContext: projectContext?.project ? {
         project: projectContext.project,
         memories: projectContext.memories
-      } : null
+      } : null,
+      businessContext
     });
 
     let savedProject = null;
