@@ -30,3 +30,10 @@ test("routes BusinessOS requests without confusing business websites", () => {
   assert.equal(detectIntent("Build a restaurant website"), "website");
   assert.equal(detectIntent("Create a business website for my shop"), "website");
 });
+
+test("routes sales and expense bookkeeping to BusinessOS", () => {
+  assert.equal(detectIntent("Record a sale of 25000 NGN"), "business");
+  assert.equal(detectIntent("Add an expense for transport"), "business");
+  assert.equal(detectIntent("Show my business finance ledger"), "business");
+  assert.equal(detectIntent("Build a business website"), "website");
+});
