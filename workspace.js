@@ -203,7 +203,6 @@
         } catch(error) { financeStatus.textContent=error.message||"Could not save the record."; }
         finally { submit.disabled=false; submit.textContent="Save financial record"; }
       });
-    }
 
       const form=host.querySelector("#businessProfileForm");
       const status=host.querySelector("#businessProfileStatus");
