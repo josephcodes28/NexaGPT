@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
-import { requireUser } from "./_auth.js";
-import { send, clean } from "./_shared.js";
+import { requireUser } from "../lib/auth.js";
+import { send, clean } from "../lib/shared.js";
 
 let sqlClient;
 function db() {
