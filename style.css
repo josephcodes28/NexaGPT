@@ -263,3 +263,23 @@ button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
   .business-finance-row{align-items:flex-start;flex-direction:column;gap:5px}
   .business-finance-row>strong:last-child{text-align:left}
 }
+
+
+/* BusinessOS customer relationship management */
+.business-crm{display:grid;gap:15px;min-width:0}
+.business-crm>h2,.business-crm>p{margin-bottom:0}
+#businessCrmForm{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+#businessCrmForm,#businessCrmForm *{box-sizing:border-box}
+#businessCrmForm label{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;font-size:13px;font-weight:600;line-height:1.45}
+#businessCrmForm input,#businessCrmForm textarea,#businessCrmForm select{display:block;width:100%;max-width:100%;min-width:0;min-height:47px;margin:0;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--text);font:400 14px/1.5 "DM Sans",sans-serif}
+#businessCrmForm textarea{min-height:88px;resize:vertical}
+#businessCrmForm button{width:100%;min-height:48px}
+#businessCrmStatus{margin:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.business-crm-list{display:grid;gap:0}
+.business-crm-row{padding:14px 0;border-bottom:1px solid var(--line);min-width:0}
+.business-crm-row:last-child{border-bottom:0}
+.business-crm-row>div{min-width:0}
+.business-crm-row p{margin:5px 0 0;overflow-wrap:anywhere;font-size:13px}
+.business-crm-row small{display:block;margin-top:6px;color:var(--muted)}
+.crm-type{display:inline-block;margin-left:8px;padding:3px 8px;border-radius:20px;background:var(--surface,rgba(255,255,255,.08));font-size:11px;color:var(--muted)}
+@media(max-width:640px){#businessCrmForm{padding:17px}}
