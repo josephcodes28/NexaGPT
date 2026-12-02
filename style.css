@@ -238,3 +238,28 @@ button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
     font-size:14px;
   }
 }
+
+
+/* BusinessOS finance ledger */
+.business-finance{display:grid;gap:15px;min-width:0}
+.business-finance>h2,.business-finance>p{margin-bottom:0}
+#businessFinanceForm{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+#businessFinanceForm,#businessFinanceForm *{box-sizing:border-box}
+#businessFinanceForm label{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;font-size:13px;font-weight:600;line-height:1.45}
+#businessFinanceForm input,#businessFinanceForm textarea,#businessFinanceForm select{display:block;width:100%;max-width:100%;min-width:0;min-height:47px;margin:0;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--text);font:400 14px/1.5 "DM Sans",sans-serif}
+#businessFinanceForm textarea{min-height:82px;resize:vertical}
+#businessFinanceForm button{width:100%;min-height:48px}
+#businessFinanceStatus{margin:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.business-finance-list{display:grid;gap:0}
+.business-finance-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);min-width:0}
+.business-finance-row:last-child{border-bottom:0}
+.business-finance-row>div{min-width:0}
+.business-finance-row p{margin:4px 0 0;overflow-wrap:anywhere}
+.business-finance-row>strong:last-child{flex:0 0 auto;text-align:right;font-size:13px}
+.finance-sale{color:#55c99a}
+.finance-expense{color:#f08b82}
+@media(max-width:640px){
+  #businessFinanceForm{padding:17px}
+  .business-finance-row{align-items:flex-start;flex-direction:column;gap:5px}
+  .business-finance-row>strong:last-child{text-align:left}
+}
