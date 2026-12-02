@@ -66,3 +66,8 @@ Autopilot can search and rank sourced opportunities (requires `TAVILY_API_KEY`) 
 ## BusinessOS Finance Ledger
 
 The BusinessOS workspace includes a private sales and expense ledger. Before using it, run `database/businessos-finance.sql` once in the same Neon database configured by `DATABASE_URL`. Records are scoped by the authenticated NexaGPT account ID. The ledger shows the latest 100 entries and calculates sales, expenses and net recorded separately for each currency; it does not combine currencies or claim that net recorded is audited profit. BusinessOS can use the saved ledger figures when answering business questions. Bank, POS, inventory, payroll and accounting-provider integrations are not included in this first milestone.
+
+
+## BusinessOS Customer Management (CRM)
+
+The BusinessOS workspace includes a private customer directory for leads and existing customers. Before using it, run `database/businessos-crm.sql` once in the same Neon database configured by `DATABASE_URL`. Records are scoped to the authenticated NexaGPT account ID. The first CRM milestone supports adding and listing up to 300 contacts per account, with name, email, phone, company, relationship type and notes. It does not yet include editing, deleting, bulk import, automated messaging or external CRM integrations.
