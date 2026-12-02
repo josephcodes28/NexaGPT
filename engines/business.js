@@ -1,5 +1,5 @@
-import { callGemini, clean, normalizeHistory } from "../api/_shared.js";
-import { loadBusinessFinanceContext } from "../api/_business-data.js";
+import { callGemini, clean, normalizeHistory } from "../lib/shared.js";
+import { loadBusinessFinanceContext } from "../lib/business-data.js";
 
 export async function handleBusiness(ctx) {
   const history = normalizeHistory(ctx.history).map(item => item.role + ": " + item.content).join("\n");
