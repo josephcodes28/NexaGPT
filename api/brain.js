@@ -1,4 +1,4 @@
-import { dispatch } from "./dispatcher.js";
+import { dispatch } from "./_dispatcher.js";
 import { clean, normalizeHistory, send } from "./_shared.js";
 import { requireUser } from "./_auth.js";
 import { listProjects, loadProjectContext, saveProject, addProjectMemory } from "./memory-store.js";
