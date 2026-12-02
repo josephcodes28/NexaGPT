@@ -154,3 +154,87 @@ button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
  .hub-card{padding:17px}
  .hub-hero{border-radius:17px}
 }
+
+
+/* BusinessOS profile form: responsive, single-column controls */
+#businessProfileForm{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:18px;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  padding:clamp(17px,3vw,26px);
+}
+#businessProfileForm,
+#businessProfileForm *{
+  box-sizing:border-box;
+}
+#businessProfileForm label{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:start;
+  gap:8px;
+  width:100%;
+  min-width:0;
+  margin:0;
+  color:var(--text,#f4f4f5);
+  font-size:14px;
+  line-height:1.45;
+  font-weight:600;
+}
+#businessProfileForm input,
+#businessProfileForm textarea,
+#businessProfileForm select{
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-height:48px;
+  margin:0;
+  padding:13px 14px;
+  border:1px solid var(--line,#343640);
+  border-radius:12px;
+  background:var(--bg,#101116);
+  color:var(--text,#f4f4f5);
+  font:400 14px/1.5 "DM Sans",sans-serif;
+  box-shadow:none;
+}
+#businessProfileForm textarea{
+  min-height:96px;
+  resize:vertical;
+}
+#businessProfileForm input::placeholder,
+#businessProfileForm textarea::placeholder{
+  color:var(--muted,#92949e);
+  opacity:1;
+}
+#businessProfileForm input:focus,
+#businessProfileForm textarea:focus{
+  outline:2px solid rgba(217,169,77,.35);
+  border-color:#d9a94d;
+}
+#businessProfileForm button[type="submit"]{
+  width:100%;
+  min-height:50px;
+  margin:4px 0 0;
+}
+#businessProfileStatus{
+  min-width:0;
+  margin:0;
+  overflow-wrap:anywhere;
+  font-size:13px;
+  line-height:1.5;
+}
+@media(max-width:640px){
+  #businessProfileForm{
+    gap:16px;
+    padding:17px;
+    border-radius:15px;
+  }
+  #businessProfileForm label{font-size:13px}
+  #businessProfileForm input,
+  #businessProfileForm textarea{
+    font-size:14px;
+  }
+}
