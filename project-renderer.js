@@ -54,14 +54,14 @@
 
   function mount(container, artifact) {
     const wrap = document.createElement("section");
-    wrap.className = "artifact";
+    wrap.className = artifact.type === "game" ? "artifact game-artifact" : "artifact";
     const files = artifact.files || {};
     const html = files.html || artifact.indexHtml || "";
     const css = files.css || artifact.styleCss || "";
     const js = files.js || artifact.scriptJs || "";
     const doc = makePreviewDocument(html, css, js);
     const setup = Array.isArray(artifact.ownerSetupNeeded) ? artifact.ownerSetupNeeded : [];
-    wrap.innerHTML = `<h3>${esc(artifact.title || "Project preview")}</h3><p>${esc(artifact.summary || "Preview your project below.")}</p>${setup.length ? `<div class="owner-setup"><strong>Details to confirm before publishing</strong><ul>${setup.map(item => `<li>${esc(item)}</li>`).join("")}</ul></div>` : ""}<div class="preview-actions"><button class="secondary-btn" type="button" data-full>Full screen</button><button class="secondary-btn" type="button" data-download>Download files</button></div><iframe title="Generated project preview" class="project-preview" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe>`;
+    wrap.innerHTML = `<h3>${esc(artifact.title || "Project preview")}</h3><p>${esc(artifact.summary || "Preview your project below.")}</p>${artifact.type === "game" ? `<p class="game-preview-hint">Phone-ready game preview · use Full screen for a larger play area</p>` : ""}${setup.length ? `<div class="owner-setup"><strong>Details to confirm before publishing</strong><ul>${setup.map(item => `<li>${esc(item)}</li>`).join("")}</ul></div>` : ""}<div class="preview-actions"><button class="secondary-btn" type="button" data-full>Full screen</button><button class="secondary-btn" type="button" data-download>Download files</button></div><iframe title="Generated project preview" class="project-preview" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe>`;
     const frame = wrap.querySelector("iframe");
     frame.srcdoc = doc;
     container.appendChild(wrap);
