@@ -68,6 +68,19 @@ button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
 .artifact h3{margin:0 0 8px;font:600 15px "Space Grotesk"}.artifact p{color:var(--muted);font-size:12px}
 .preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .project-preview{display:block;width:100%;height:min(68vh,620px);min-height:350px;border:1px solid var(--line);border-radius:10px;background:white}
+
+/* Game previews: phone-sized play area, with an immersive fullscreen mode. */
+.game-preview-hint{font-size:11px!important;margin:4px 0;color:var(--gold2)!important}
+.game-artifact .project-preview{height:min(72dvh,760px);min-height:420px}
+.game-artifact:fullscreen,.game-artifact.preview-expanded{box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding: max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px;overflow:hidden;border:0;border-radius:0}
+.game-artifact:fullscreen h3,.game-artifact.preview-expanded h3{font-size:14px;margin:0;flex:0 0 auto}
+.game-artifact:fullscreen>p,.game-artifact.preview-expanded>p{display:none}
+.game-artifact:fullscreen .preview-actions,.game-artifact.preview-expanded .preview-actions{margin:0;flex:0 0 auto}
+.game-artifact:fullscreen .project-preview,.game-artifact.preview-expanded .project-preview{display:block;width:100%;height:auto;min-height:0;max-height:none;flex:1 1 auto;border:0;border-radius:8px;background:#080a0f}
+@media(max-width:760px){
+ .game-artifact .project-preview{height: min(74dvh,720px);min-height:360px}
+ .game-artifact:fullscreen,.game-artifact.preview-expanded{padding: max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+}
 .artifact:fullscreen{background:var(--bg);padding:18px;overflow:auto}
 .artifact:fullscreen .project-preview{height:calc(100vh - 130px);max-height:none}
 .artifact.preview-expanded{position:fixed;inset:0;z-index:100;background:var(--bg);padding:16px;overflow:auto;border-radius:0}
