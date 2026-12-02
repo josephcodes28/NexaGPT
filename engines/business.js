@@ -1,13 +1,20 @@
 import { callGemini, clean, normalizeHistory } from "../api/_shared.js";
+import { loadBusinessFinanceContext } from "../api/business-data.js";
 
 export async function handleBusiness(ctx) {
   const history = normalizeHistory(ctx.history).map(item => item.role + ": " + item.content).join("\n");
-  const profile = ctx.businessContext || null;
+  const businessContext = ctx.businessContext || {};
+  const profile = businessContext.profile || null;
+  let finance = { available: false, reason: "No finance records are connected yet.", records: [], totals: [] };
+  if (ctx.user?.id) {
+    try { finance = await loadBusinessFinanceContext(ctx.user.id); }
+    catch (error) { console.warn("BusinessOS finance context unavailable:", error?.message || error); finance.reason = "Finance ledger is not available yet. Do not assume or invent financial figures."; }
+  }
   const prompt = `You are BusinessOS, a specialist capability built into the existing NexaGPT Brain. You are not a separate AI product. You help owners of businesses in every industry and country understand, operate, improve and grow their businesses.
 
 BUSINESS PROFILE AND DATA
 The signed-in owner's saved profile and business records are supplied below. Use them as the source of truth. If a figure or record is absent, say it is not available. Never invent sales, costs, profits, stock, customers, employee activity, competitors or completed work.
-${JSON.stringify(profile).slice(0, 14000)}
+${JSON.stringify({ profile, finance }).slice(0, 18000)}
 
 RULES
 - Adapt your reasoning to the actual industry and country. A restaurant, shop, hotel, manufacturer, clinic, construction firm and online business have different workflows.
@@ -34,6 +41,6 @@ ${clean(ctx.message, 12000)}`;
 
   return {
     reply: await callGemini(prompt, { maxOutputTokens: 5000 }),
-    capability: { name: "BusinessOS", integrated: true, profileLoaded: Boolean(profile?.project), externalIntegrations: false }
+    capability: { name: "BusinessOS", integrated: true, profileLoaded: Boolean(profile), financeRecordsLoaded: Boolean(finance.available), externalIntegrations: false }
   };
 }
