@@ -448,6 +448,10 @@
             input.value = prompt;
             navigateTo("assistant", "assistant");
             sendMessage();
+          },
+          askBusiness: async (message, history) => {
+            const data = await callBrain({ message, selection: { kind: "business" }, history: Array.isArray(history) ? history.slice(-12) : [] });
+            return data.reply || "BusinessOS did not return a response.";
           }
         });
       } else {
