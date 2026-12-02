@@ -7,7 +7,7 @@ const MEDIA_ACTIONS = new Set(["image_generation", "image_edit", "image_to_video
 
 function fallbackIntent(text = "") {
   const value = String(text).toLowerCase();
-  if (/\b(businessos|manage my business|run my business|business operations|business problem|business health|sales report|sales are down|declining sales|profit|losses|expenses|inventory|stock levels|customer records|customer retention|staff management|business growth|growth strategy|business plan|competitor analysis|marketing campaign|business owner)\b/.test(value)) return "business";
+  if (/\b(businessos|manage my business|run my business|business operations|business problem|business health|sales report|sales are down|declining sales|sale|sales|revenue|income|expense|expenses|profit|loss|losses|cash flow|bookkeeping|financial records|finance ledger|record.{0,30}(sale|expense|income)|add.{0,20}expense|money (received|spent)|inventory|stock levels|customer records|customer retention|staff management|business growth|growth strategy|business plan|competitor analysis|marketing campaign|business owner)\b/.test(value)) return "business";
   if (/\b(website|web site|webpage|web page|landing page|online store|e-?commerce|business site|portfolio site|barber|salon|restaurant|hotel|church website|real estate site|booking site|frontend|front[- ]end|backend|back[- ]end|full[- ]stack)\b/.test(value)) return "website";
   if (/\b(build|create|make|design|develop)\b[\s\S]{0,70}\b(app|application|mobile app|web app)\b|\b(app|application)\b[\s\S]{0,70}\b(build|create|make|design|develop)\b/.test(value)) return "app";
   if (/\b(game|driving game|racing game|platformer|3d game|2d game|playable game)\b/.test(value)) return "game";
