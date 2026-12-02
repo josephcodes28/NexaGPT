@@ -1,5 +1,5 @@
-import { requireUser } from "./_auth.js";
-import { send } from "./_shared.js";
+import { requireUser } from "../lib/auth.js";
+import { send } from "../lib/shared.js";
 import { accountSnapshot } from "./usage-store.js";
 
 export default async function handler(req, res) {
