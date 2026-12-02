@@ -1,5 +1,5 @@
-import { requireUser } from "../_auth.js";
-import { clean, send } from "../_shared.js";
+import { requireUser } from "../../lib/auth.js";
+import { clean, send } from "../../lib/shared.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
