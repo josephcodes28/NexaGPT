@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detectIntent, normalizeTask } from "../api/dispatcher.js";
+import { detectIntent, normalizeTask } from "../api/_dispatcher.js";
 
 test("routes 2D and 3D game requests to the game engine", () => {
   assert.equal(detectIntent("Create a 2D platform game"), "game");
