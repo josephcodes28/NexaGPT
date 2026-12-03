@@ -246,7 +246,7 @@
       const showBrand=profile=>{
         const name=profile?.businessName||"BusinessOS";
         if(brandName) brandName.textContent=name;
-        if(brandMark){brandMark.textContent=name==="BusinessOS"?"B":name.trim().charAt(0).toUpperCase();}
+        if(brandMark){brandMark.replaceChildren();if(profile?.brandLogo){const image=document.createElement("img");image.src=profile.brandLogo;image.alt=name+" logo";brandMark.appendChild(image);}else{brandMark.textContent=name==="BusinessOS"?"B":name.trim().charAt(0).toUpperCase();}}
         if(logoPreview&&profile?.brandLogo){logoPreview.src=profile.brandLogo;logoPreview.hidden=false;}
       };
       if(logoInput) logoInput.addEventListener("change",()=>{
