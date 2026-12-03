@@ -377,3 +377,42 @@ button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
  .business-chat-welcome h2{font-size:27px}
  .business-chat-shell .business-ai-form{bottom:0}
 }
+
+/* Larger ChatGPT-style BusinessOS composer */
+.business-chat-shell .business-ai-form{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:10px;
+  padding:14px;
+  border-radius:28px;
+  min-height:174px;
+}
+.business-chat-shell .business-ai-form textarea{
+  display:block;
+  width:100%;
+  box-sizing:border-box;
+  min-height:118px;
+  height:118px;
+  max-height:220px;
+  padding:12px 10px;
+  font-size:17px;
+  line-height:1.5;
+  border:0;
+  background:transparent;
+  resize:vertical;
+}
+.business-chat-shell .business-ai-form button{
+  align-self:flex-end;
+  width:auto;
+  min-width:150px;
+  min-height:48px;
+  padding:0 22px;
+  border-radius:24px;
+  font-size:14px;
+}
+@media(max-width:760px){
+  .business-chat-shell .business-ai-form{min-height:170px;padding:13px;border-radius:27px}
+  .business-chat-shell .business-ai-form textarea{min-height:112px;height:112px;font-size:17px}
+  .business-chat-shell .business-ai-form button{min-height:48px}
+}
