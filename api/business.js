@@ -29,7 +29,7 @@ export default async function handler(req, res) {
       return send(res, 200, { success: true, profile: context.project?.metadata?.businessProfile || null, updatedAt: context.project?.updated_at || null });
     }
     const profile = normalizeProfile(req.body || {});
-    if (profile.brandLogo && !/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(profile.brandLogo)) {
+    if (profile.brandLogo && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(profile.brandLogo)) {
       return send(res, 400, { success: false, error: "The brand logo image is not in a supported format. Please upload a PNG, JPG or WebP image." });
     }
     if (profile.brandLogo.length > 1500000) {
