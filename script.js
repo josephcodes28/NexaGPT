@@ -424,6 +424,13 @@
     scrim.classList.remove("show");
   }
 
+  function setBusinessMode(enabled) {
+    const main = $(".main-area");
+    if (main) main.classList.toggle("business-mode", !!enabled);
+    const label = $("#modelLabel");
+    if (label) label.textContent = enabled ? "BusinessOS" : "NexaGPT Assistant";
+  }
+
   function navigateTo(view, panel = "assistant") {
     navigationStack.push({
       view: $("#workspaceView").hidden ? "assistant" : "workspace",
@@ -431,6 +438,7 @@
       activeId
     });
     history.pushState({ nexa: true, view, panel }, "");
+    setBusinessMode(view !== "assistant" && panel === "business");
     document.querySelectorAll("[data-panel]").forEach(button => {
       button.classList.toggle("active", button.dataset.panel === panel);
     });
@@ -474,11 +482,16 @@
       });
       $("#chatView").hidden = previous.view !== "assistant";
       $("#workspaceView").hidden = previous.view !== "workspace";
+      setBusinessMode(previous.view === "workspace" && previous.panel === "business");
       if (previous.view === "workspace") {
         if (window.NexaWorkspace?.render) {
           window.NexaWorkspace.render(previous.panel, $("#workspaceContent"), {
             getToken: accessToken,
-            ask: prompt => { input.value = prompt; navigateTo("assistant", "assistant"); sendMessage(); }
+            ask: prompt => { input.value = prompt; navigateTo("assistant", "assistant"); sendMessage(); },
+            askBusiness: async (message, history) => {
+              const data = await callBrain({ message, selection: { kind: "business" }, history: Array.isArray(history) ? history.slice(-12) : [] });
+              return data.reply || "BusinessOS did not return a response.";
+            }
           });
         }
       }
