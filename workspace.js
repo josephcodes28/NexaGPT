@@ -251,7 +251,7 @@
       };
       if(logoInput) logoInput.addEventListener("change",()=>{
         const file=logoInput.files?.[0]; if(!file)return;
-        if(!/^image\\/(png|jpeg|webp)$/.test(file.type)||file.size>8*1024*1024){status.textContent="Choose a PNG, JPG or WebP logo smaller than 8 MB.";logoInput.value="";return;}
+        if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>8*1024*1024){status.textContent="Choose a PNG, JPG or WebP logo smaller than 8 MB.";logoInput.value="";return;}
         const reader=new FileReader();
         reader.onload=()=>{
           const img=new Image();
