@@ -170,6 +170,10 @@ export default async function handler(req,res) {
     return send(res,200,{success:true,reply,message:assistant});
   } catch(error) {
     console.error("BusinessOS request failed:",error);
-    return send(res,errorStatus(error),{success:false,error:error?.message||"BusinessOS request failed."});
+    const missingTable=error?.code==="42P01" || /relation .* does not exist/i.test(error?.message||"");
+    const message=missingTable
+      ? "BusinessOS database tables are not ready. Run database/businessos-core.sql in your Neon SQL Editor, then try again."
+      : error?.message||"BusinessOS request failed.";
+    return send(res,missingTable?503:errorStatus(error),{success:false,error:message});
   }
 }
