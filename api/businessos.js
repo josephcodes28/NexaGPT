@@ -137,9 +137,15 @@ export default async function handler(req,res) {
     let reply="";
     const addCustomer=message.match(/^\s*(?:save|add|remember)\s+(?:a\s+)?customer(?:\s+name)?\s*[:\-]\s*(.{1,160})\s*$/i)
       || message.match(/^\s*(?:save|add|remember)\s+customer\s+(.{1,160})\s*$/i);
+    const previousAssistant=history.filter(item=>item.role==="assistant").slice(-1)[0]?.content||"";
+    const previousUser=history.filter(item=>item.role==="user").slice(-1)[0]?.content||"";
+    const customerNameFollowUp=!addCustomer && message.length<=160 && !/[.!?]/.test(message)
+      && /customer/i.test(previousUser) && /customer/i.test(previousAssistant)
+      && /name|called|named/i.test(previousAssistant);
+    const customerName=addCustomer?addCustomer[1]:(customerNameFollowUp?message:"");
     const addHistory=message.match(/^\s*(?:add|save)\s+customer\s+history\s+for\s+(.{1,160}?)\s*[:\-]\s*(.{1,3000})\s*$/i);
-    if(addCustomer) {
-      const name=clean(addCustomer[1],160);
+    if(customerName) {
+      const name=clean(customerName,160);
       const rows=await sql`INSERT INTO nexagpt_business_customers(owner_key,full_name,customer_type)
         VALUES(${user.id},${name},'customer') RETURNING customer_id,full_name`;
       reply="Saved "+rows[0].full_name+" to your private customer list. You can now ask me for this customer's history or add a note using: Add customer history for "+rows[0].full_name+": [your note].";
@@ -152,7 +158,6 @@ export default async function handler(req,res) {
         reply="Added this note to "+customer.full_name+"'s customer history (record "+rows[0].history_id+").";
       }
     } else {
-      await saveMessage(sql,user.id,"assistant",""); // temporary assistant slot keeps sequence if model call fails
       const profileContext=await loadProjectContext({ownerKey:user.id,projectId:"nexagpt-businessos-profile",limit:20}).catch(()=>null);
       const records=await getRecords(sql,user.id);
       const result=await handleBusiness({
@@ -160,7 +165,6 @@ export default async function handler(req,res) {
         businessContext:{profile:profileContext?.project?.metadata?.businessProfile||null,data:records}
       });
       reply=clean(result?.reply,16000)||"I couldn't prepare a response. Please try again.";
-      await sql`DELETE FROM nexagpt_businessos_messages WHERE owner_key=${user.id} AND conversation_key='main' AND role='assistant' AND content=''`;
     }
     const assistant=await saveMessage(sql,user.id,"assistant",reply);
     return send(res,200,{success:true,reply,message:assistant});
