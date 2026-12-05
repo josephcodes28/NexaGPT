@@ -233,6 +233,7 @@
       };
       host.querySelector("#businessOpenRecords").addEventListener("click",()=>openRecords("customers"));
       menu.querySelector("[data-os-open-records]").addEventListener("click",()=>openRecords("customers"));
+      menu.querySelectorAll("[data-os-open-tab]").forEach(button=>button.addEventListener("click",()=>openRecords(button.getAttribute("data-os-open-tab"))));
       host.querySelector("#businessOsCloseRecords").addEventListener("click",()=>{
         recordsPanel.hidden=true;app.classList.remove("business-os-records-open");
       });
