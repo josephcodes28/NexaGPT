@@ -14,7 +14,7 @@ function db() {
 }
 
 export default async function handler(req, res) {
-  if (!["GET", "POST"].includes(req.method)) return send(res, 405, { success: false, error: "Use GET or POST." });
+  if (!["GET", "POST", "DELETE"].includes(req.method)) return send(res, 405, { success: false, error: "Use GET, POST or DELETE." });
   try {
     const user = await requireUser(req);
     const sql = db();
@@ -34,6 +34,18 @@ export default async function handler(req, res) {
         GROUP BY customer_type
       `;
       return send(res, 200, { success: true, customers, counts, recordLimit: 300 });
+    }
+
+    if (req.method === "DELETE") {
+      const customerId = clean(req.body?.customerId, 80);
+      if (!customerId) return send(res, 400, { success: false, error: "Choose a customer record to delete." });
+      const deleted = await sql`
+        DELETE FROM nexagpt_business_customers
+        WHERE customer_id = ${customerId} AND owner_key = ${user.id}
+        RETURNING customer_id
+      `;
+      if (!deleted.length) return send(res, 404, { success: false, error: "That customer record was not found in your account." });
+      return send(res, 200, { success: true, deletedCustomerId: deleted[0].customer_id });
     }
 
     const body = req.body || {};
