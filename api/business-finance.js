@@ -20,7 +20,7 @@ function validDate(value) {
 }
 
 export default async function handler(req, res) {
-  if (!["GET", "POST"].includes(req.method)) return send(res, 405, { success: false, error: "Use GET or POST." });
+  if (!["GET", "POST", "DELETE"].includes(req.method)) return send(res, 405, { success: false, error: "Use GET, POST or DELETE." });
   try {
     const user = await requireUser(req);
     const sql = db();
@@ -44,6 +44,18 @@ export default async function handler(req, res) {
         GROUP BY currency ORDER BY currency
       `;
       return send(res, 200, { success: true, records, totals, recordLimit: 100 });
+    }
+
+    if (req.method === "DELETE") {
+      const recordId = clean(req.body?.recordId, 80);
+      if (!recordId) return send(res, 400, { success: false, error: "Choose a financial record to delete." });
+      const deleted = await sql`
+        DELETE FROM nexagpt_business_finance_records
+        WHERE record_id = ${recordId} AND owner_key = ${user.id}
+        RETURNING record_id
+      `;
+      if (!deleted.length) return send(res, 404, { success: false, error: "That financial record was not found in your account." });
+      return send(res, 200, { success: true, deletedRecordId: deleted[0].record_id });
     }
 
     const body = req.body || {};
