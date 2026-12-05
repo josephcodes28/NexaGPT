@@ -1,6 +1,6 @@
 import { requireUser } from "../lib/auth.js";
 import { send, clean } from "../lib/shared.js";
-import { loadProjectContext, saveProject, addProjectMemory } from "./memory-store.js";
+import { loadProjectContext, saveProject, addProjectMemory, deleteProject } from "./memory-store.js";
 
 const PROJECT_ID = "nexagpt-businessos-profile";
 
@@ -21,12 +21,16 @@ function normalizeProfile(body = {}) {
 }
 
 export default async function handler(req, res) {
-  if (!["GET", "POST"].includes(req.method)) return send(res, 405, { success: false, error: "Use GET or POST." });
+  if (!["GET", "POST", "DELETE"].includes(req.method)) return send(res, 405, { success: false, error: "Use GET, POST or DELETE." });
   try {
     const user = await requireUser(req);
     if (req.method === "GET") {
       const context = await loadProjectContext({ ownerKey: user.id, projectId: PROJECT_ID, limit: 20 });
       return send(res, 200, { success: true, profile: context.project?.metadata?.businessProfile || null, updatedAt: context.project?.updated_at || null });
+    }
+    if (req.method === "DELETE") {
+      const result = await deleteProject({ ownerKey: user.id, projectId: PROJECT_ID });
+      return send(res, 200, { success: true, deleted: result.deleted, message: result.deleted ? "Your saved business profile and its BusinessOS profile memories were deleted." : "No saved business profile was found." });
     }
     const profile = normalizeProfile(req.body || {});
     if (profile.brandLogo && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(profile.brandLogo)) {
