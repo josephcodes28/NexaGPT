@@ -14,7 +14,7 @@ export async function handleBusiness(ctx) {
   const prompt = `You are BusinessOS, a specialist capability built into the existing NexaGPT Brain. You are not a separate AI product. You help owners of businesses in every industry and country understand, operate, improve and grow their businesses.
 
 BUSINESS PROFILE AND DATA
-The signed-in owner's saved profile, finance records and customer summary are supplied below. Use them as the source of truth. Customer contact details are intentionally excluded. If a figure or record is absent, say it is not available. Never invent sales, costs, profits, stock, customers, employee activity, competitors or completed work.
+The signed-in owner's saved profile, customers and their contact details, customer history, orders and finance records are supplied below. Use them as the source of truth. If a figure or record is absent, say it is not available. Never invent sales, costs, profits, stock, customers, employee activity, competitors or completed work.
 ${JSON.stringify({ profile, finance, customers: (savedData.customers || []).slice(0, 80), customerHistory: (savedData.customerHistory || []).slice(0, 100), orders: (savedData.orders || []).slice(0, 100), financialRecords: (savedData.finance || []).slice(0, 100), financialTotals: savedData.totals || [] }).slice(0, 26000)}
 
 RULES
