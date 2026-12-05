@@ -214,6 +214,19 @@
         if(!response.ok) throw new Error(data.error||"Could not load finance records.");
         renderFinance(data);
       };
+      recordList.addEventListener("click",async event=>{
+        const button=event.target.closest("[data-delete-finance]");
+        if(!button||!window.confirm("Delete this financial record permanently?")) return;
+        button.disabled=true;
+        try{
+          const token=await actions.getToken();
+          const response=await fetch("/api/business-finance",{method:"DELETE",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({recordId:button.getAttribute("data-delete-finance")})});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok) throw new Error(data.error||"Could not delete this record.");
+          await loadFinance();
+          financeStatus.textContent="Financial record deleted.";
+        }catch(error){financeStatus.textContent=error.message||"Could not delete this record.";button.disabled=false;}
+      });
       financeForm.elements.namedItem("entryDate").value=new Date().toISOString().slice(0,10);
       financeForm.elements.namedItem("currency").value=host.querySelector('#businessProfileForm [name="currency"]')?.value||"";
       loadFinance().then(()=>{financeStatus.textContent="Your private finance ledger is ready.";}).catch(error=>{financeStatus.textContent=error.message||"Could not load finance records.";});
@@ -384,6 +397,19 @@
         if(!response.ok) throw new Error(data.error||"Could not load customer records.");
         renderCrm(data);
       };
+      crmRecords.addEventListener("click",async event=>{
+        const button=event.target.closest("[data-delete-customer]");
+        if(!button||!window.confirm("Delete this customer record permanently?")) return;
+        button.disabled=true;
+        try{
+          const token=await actions.getToken();
+          const response=await fetch("/api/business-customers",{method:"DELETE",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({customerId:button.getAttribute("data-delete-customer")})});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok) throw new Error(data.error||"Could not delete this customer.");
+          await loadCrm();
+          crmStatus.textContent="Customer record deleted.";
+        }catch(error){crmStatus.textContent=error.message||"Could not delete this customer.";button.disabled=false;}
+      });
       loadCrm().then(()=>{crmStatus.textContent="Your private customer list is ready.";}).catch(error=>{crmStatus.textContent=error.message||"Could not load customer records.";});
       crmForm.addEventListener("submit",async event=>{
         event.preventDefault();
