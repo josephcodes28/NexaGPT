@@ -164,286 +164,177 @@
       } finally { if(button) button.disabled=false; }
     }
     if(panel==="business") {
-      const aiForm=host.querySelector("#businessAiForm");
-      const aiMessages=host.querySelector("#businessAiMessages");
-      const aiStatus=host.querySelector("#businessAiStatus");
-      const aiHistory=[];
-      const renderAiMessages=()=>{
-        aiMessages.innerHTML=aiHistory.length?aiHistory.map(item=>'<div class="business-ai-message '+(item.role==="user"?"user":"assistant")+'"><strong>'+(item.role==="user"?"You":"BusinessOS")+'</strong><p>'+esc(item.content).replace(/\n/g,"<br>")+'</p></div>').join(""):'<div class="business-ai-message assistant"><strong>BusinessOS</strong><p>Hello! Tell me about your business problem, or ask me to analyse your saved business information.</p></div>';
-        aiMessages.scrollTop=aiMessages.scrollHeight;
-      };
-      aiForm.addEventListener("submit",async event=>{
-        event.preventDefault();
-        const field=aiForm.elements.namedItem("message");
-        const message=field.value.trim();
-        if(!message||aiForm.dataset.busy==="true") return;
-        aiForm.dataset.busy="true";
-        const submit=aiForm.querySelector('button[type="submit"]');
-        submit.disabled=true; submit.textContent="BusinessOS is thinking…";
-        aiHistory.push({role:"user",content:message});
-        field.value=""; renderAiMessages();
-        aiStatus.textContent="Analysing your request and available business records…";
-        try {
-          if(typeof actions.askBusiness!=="function") throw new Error("BusinessOS chat connection is not available. Refresh and try again.");
-          const reply=await actions.askBusiness(message,aiHistory.slice(0,-1));
-          aiHistory.push({role:"assistant",content:reply||"I could not prepare a response. Please try again."});
-          aiStatus.textContent="BusinessOS has replied using the information available to your account.";
-        } catch(error) {
-          aiHistory.push({role:"assistant",content:"I could not complete that request: "+(error.message||"Please try again.")});
-          aiStatus.textContent="The request could not be completed.";
-        } finally {
-          renderAiMessages(); aiForm.dataset.busy="false";
-          submit.disabled=false; submit.textContent="Send to BusinessOS";
-        }
-      });
-      const financeForm=host.querySelector("#businessFinanceForm");
-      const financeStatus=host.querySelector("#businessFinanceStatus");
-      const summary=host.querySelector("#businessFinanceSummary");
-      const recordList=host.querySelector("#businessFinanceRecords");
-      const money=value=>Number(value||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-      const renderFinance=data=>{
-        const totals=Array.isArray(data.totals)?data.totals:[];
-        summary.innerHTML=totals.length?totals.map(item=>'<article class="hub-card"><span class="eyebrow">'+esc(item.currency)+'</span><h3>Sales</h3><h2>'+esc(money(item.sales))+' '+esc(item.currency)+'</h2><p>Expenses: '+esc(money(item.expenses))+' '+esc(item.currency)+'</p><p><strong>Net recorded: '+esc(money(item.net))+' '+esc(item.currency)+'</strong></p></article>').join(""):'<article class="hub-card"><h3>No finance records yet</h3><p>Add your first sale or expense to start tracking your business finances.</p></article>';
-        const records=Array.isArray(data.records)?data.records:[];
-        recordList.innerHTML=records.length?'<div class="business-finance-list">'+records.map(item=>'<article class="business-finance-row"><div><strong>'+esc(item.category)+'</strong><p>'+esc(item.entry_date)+' · '+esc(item.description||item.entry_type)+'</p></div><strong class="'+(item.entry_type==="sale"?"finance-sale":"finance-expense")+'">'+(item.entry_type==="sale"?"+":"−")+esc(money(item.amount))+' '+esc(item.currency)+'</strong><button type="button" class="business-record-delete" data-delete-finance="'+esc(item.record_id)+'">Delete</button></article>').join("")+'</div>':'<p class="muted">No records saved yet.</p>';
-      };
-      const loadFinance=async()=>{
+      const app=host.querySelector(".business-os-app");
+      const chatForm=host.querySelector("#businessOsForm");
+      const messages=host.querySelector("#businessOsMessages");
+      const status=host.querySelector("#businessOsStatus");
+      const menu=host.querySelector("#businessOsMenu");
+      const recordsPanel=host.querySelector("#businessOsRecords");
+      let recordCache=null;
+      const request=async(method,body,resource)=>{
         const token=await actions.getToken();
-        const response=await fetch("/api/business-finance",{headers:{Authorization:"Bearer "+token}});
+        const url="/api/businessos"+(resource?"?resource="+encodeURIComponent(resource):"");
+        const response=await fetch(url,{method,headers:{Authorization:"Bearer "+token,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
         const data=await response.json().catch(()=>({}));
-        if(!response.ok) throw new Error(data.error||"Could not load finance records.");
-        renderFinance(data);
+        if(!response.ok) throw new Error(data.error||"BusinessOS request failed.");
+        return data;
       };
-      recordList.addEventListener("click",async event=>{
-        const button=event.target.closest("[data-delete-finance]");
-        if(!button||!window.confirm("Delete this financial record permanently?")) return;
-        button.disabled=true;
+      const showMessages=items=>{
+        const list=Array.isArray(items)?items:[];
+        messages.innerHTML=list.length?list.map(item=>'<article class="business-os-message '+(item.role==="user"?"user":"assistant")+'"><div class="business-os-message-label">'+(item.role==="user"?"You":"BusinessOS")+'</div><div class="business-os-message-text">'+esc(item.content).replace(/\n/g,"<br>")+'</div></article>').join(""):'<div class="business-os-empty"><h2>What can I help you with today?</h2><p>Your business assistant is ready.</p></div>';
+        messages.scrollTop=messages.scrollHeight;
+      };
+      const loadChat=async()=>{
+        const data=await request("GET",null,"chat");
+        showMessages(data.messages||[]);
+      };
+      const sendMessage=async message=>{
+        const text=String(message||"").trim();
+        if(!text||chatForm.dataset.busy==="true") return;
+        chatForm.dataset.busy="true";
+        const field=chatForm.elements.namedItem("message");
+        field.value="";
+        const pending=messages.querySelector(".business-os-empty");
+        if(pending) pending.remove();
+        messages.insertAdjacentHTML("beforeend",'<article class="business-os-message user"><div class="business-os-message-label">You</div><div class="business-os-message-text">'+esc(text)+'</div></article><article class="business-os-message assistant business-os-thinking"><div class="business-os-message-label">BusinessOS</div><div class="business-os-message-text">Thinking…</div></article>');
+        messages.scrollTop=messages.scrollHeight;
+        status.textContent="BusinessOS is working…";
+        const send=chatForm.querySelector("#businessOsSend");
+        send.disabled=true;
         try{
-          const token=await actions.getToken();
-          const response=await fetch("/api/business-finance",{method:"DELETE",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({recordId:button.getAttribute("data-delete-finance")})});
-          const data=await response.json().catch(()=>({}));
-          if(!response.ok) throw new Error(data.error||"Could not delete this record.");
-          await loadFinance();
-          financeStatus.textContent="Financial record deleted.";
-        }catch(error){financeStatus.textContent=error.message||"Could not delete this record.";button.disabled=false;}
+          const data=await request("POST",{action:"chat",message:text});
+          const thinking=messages.querySelector(".business-os-thinking");
+          if(thinking) thinking.remove();
+          messages.insertAdjacentHTML("beforeend",'<article class="business-os-message assistant"><div class="business-os-message-label">BusinessOS</div><div class="business-os-message-text">'+esc(data.reply||"I could not prepare a reply.") .replace(/\n/g,"<br>")+'</div></article>');
+          status.textContent="Saved to your private BusinessOS conversation.";
+          messages.scrollTop=messages.scrollHeight;
+        }catch(error){
+          const thinking=messages.querySelector(".business-os-thinking");
+          if(thinking) thinking.remove();
+          messages.insertAdjacentHTML("beforeend",'<article class="business-os-message assistant"><div class="business-os-message-label">BusinessOS</div><div class="business-os-message-text">'+esc(error.message||"Request failed. Please try again.")+'</div></article>');
+          status.textContent="BusinessOS could not complete that request.";
+        }finally{chatForm.dataset.busy="false";send.disabled=false;field.focus();}
+      };
+      chatForm.addEventListener("submit",event=>{event.preventDefault();sendMessage(chatForm.elements.namedItem("message").value);});
+      const plus=host.querySelector("#businessOsPlus");
+      plus.addEventListener("click",()=>{
+        menu.hidden=!menu.hidden;
+        plus.setAttribute("aria-expanded",String(!menu.hidden));
       });
-      financeForm.elements.namedItem("entryDate").value=new Date().toISOString().slice(0,10);
-      financeForm.elements.namedItem("currency").value=host.querySelector('#businessProfileForm [name="currency"]')?.value||"";
-      loadFinance().then(()=>{financeStatus.textContent="Your private finance ledger is ready.";}).catch(error=>{financeStatus.textContent=error.message||"Could not load finance records.";});
-      financeForm.addEventListener("submit",async event=>{
-        event.preventDefault();
-        const submit=financeForm.querySelector('button[type="submit"]');
-        submit.disabled=true; submit.textContent="Saving record…";
-        financeStatus.textContent="";
-        try {
-          const token=await actions.getToken();
-          const payload=Object.fromEntries(new FormData(financeForm).entries());
-          const response=await fetch("/api/business-finance",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
-          const data=await response.json().catch(()=>({}));
-          if(!response.ok) throw new Error(data.error||"Could not save the record.");
-          financeForm.elements.namedItem("amount").value="";
-          financeForm.elements.namedItem("description").value="";
-          financeStatus.textContent="Financial record saved.";
-          await loadFinance();
-        } catch(error) { financeStatus.textContent=error.message||"Could not save the record."; }
-        finally { submit.disabled=false; submit.textContent="Save financial record"; }
-      });
-
-      const form=host.querySelector("#businessProfileForm");
-      const status=host.querySelector("#businessProfileStatus");
-      const logoInput=host.querySelector("#businessLogoFile");
-      const logoField=form.elements.namedItem("brandLogo");
-      const logoPreview=host.querySelector("#businessLogoPreview");
-      const chatFileInput=host.querySelector("#businessChatFiles");
-      const chatAttach=host.querySelector("#businessChatAttach");
-      const uploadStatus=host.querySelector("#businessUploadStatus");
-      const chatField=aiForm.elements.namedItem("message");
-      const actionMenu=host.querySelector("#businessActionMenu");
-      if(chatAttach&&actionMenu) chatAttach.addEventListener("click",()=>{
-        actionMenu.hidden=!actionMenu.hidden;
-        chatAttach.setAttribute("aria-expanded",String(!actionMenu.hidden));
-      });
-      actionMenu?.querySelectorAll("[data-business-action]").forEach(item=>item.addEventListener("click",()=>{
-        actionMenu.hidden=true;chatAttach?.setAttribute("aria-expanded","false");
-        const field=aiForm?.elements.namedItem("message");
-        if(field){field.value=item.getAttribute("data-business-action");aiForm.requestSubmit();}
+      menu.querySelectorAll("[data-os-prompt]").forEach(button=>button.addEventListener("click",()=>{
+        menu.hidden=true;plus.setAttribute("aria-expanded","false");
+        sendMessage(button.getAttribute("data-os-prompt"));
       }));
-      actionMenu?.querySelector("[data-business-upload-logo]")?.addEventListener("click",()=>{
-        actionMenu.hidden=true;chatAttach?.setAttribute("aria-expanded","false");chatFileInput?.click();
+      const openRecords=async tab=>{
+        menu.hidden=true;recordsPanel.hidden=false;
+        app.classList.add("business-os-records-open");
+        await loadRecords();
+        selectTab(tab||"customers");
+      };
+      host.querySelector("#businessOpenRecords").addEventListener("click",()=>openRecords("customers"));
+      menu.querySelector("[data-os-open-records]").addEventListener("click",()=>openRecords("customers"));
+      host.querySelector("#businessOsCloseRecords").addEventListener("click",()=>{
+        recordsPanel.hidden=true;app.classList.remove("business-os-records-open");
       });
-      actionMenu?.querySelector("[data-business-delete-profile]")?.addEventListener("click",async()=>{
-        actionMenu.hidden=true;chatAttach?.setAttribute("aria-expanded","false");
-        if(!window.confirm("Delete your saved business name, logo, profile and BusinessOS profile memories? This cannot be undone.")) return;
+      menu.querySelector("[data-os-profile]").addEventListener("click",()=>openRecords("brand"));
+      menu.querySelector("[data-os-clear-chat]").addEventListener("click",async()=>{
+        menu.hidden=true;
+        if(!window.confirm("Clear your entire saved BusinessOS conversation? This does not delete your business records.")) return;
+        try{await request("DELETE",{recordType:"chat"});showMessages([]);status.textContent="BusinessOS conversation cleared.";}
+        catch(error){status.textContent=error.message||"Could not clear the conversation.";}
+      });
+      function selectTab(tab){
+        host.querySelectorAll("[data-record-tab]").forEach(button=>button.classList.toggle("active",button.getAttribute("data-record-tab")===tab));
+        host.querySelectorAll("[data-record-section]").forEach(section=>section.hidden=section.getAttribute("data-record-section")!==tab);
+      }
+      host.querySelectorAll("[data-record-tab]").forEach(button=>button.addEventListener("click",()=>selectTab(button.getAttribute("data-record-tab"))));
+      const recordCard=(title,detail,type,id)=>'<article class="business-os-record"><div><strong>'+esc(title)+'</strong><p>'+esc(detail||"")+'</p></div><button type="button" data-os-delete="'+esc(type)+'" data-record-id="'+esc(id)+'">Delete</button></article>';
+      async function loadRecords(){
         try{
-          const token=await actions.getToken();
-          const response=await fetch("/api/business",{method:"DELETE",headers:{Authorization:"Bearer "+token}});
-          const data=await response.json().catch(()=>({}));
-          if(!response.ok) throw new Error(data.error||"Could not delete the business profile.");
-          form.reset();showBrand(null);
-          status.textContent=data.message||"Saved business profile deleted.";
-          uploadStatus.textContent="Your saved business profile was deleted.";
-        }catch(error){status.textContent=error.message||"Could not delete the profile.";}
-      });
-      actionMenu?.querySelector("[data-business-open-records]")?.addEventListener("click",()=>{
-        actionMenu.hidden=true;chatAttach?.setAttribute("aria-expanded","false");
-        const shell=host.querySelector(".business-chat-shell");
-        shell?.classList.add("business-show-tools");
-        host.querySelectorAll(".business-tools-fold").forEach(details=>details.open=true);
-        host.querySelector("#businessFinanceRecords")?.scrollIntoView({behavior:"smooth",block:"start"});
-      });
-      if(chatAttach&&chatFileInput) chatAttach.addEventListener("contextmenu",event=>{event.preventDefault();chatFileInput.click();});
-      if(chatFileInput) chatFileInput.addEventListener("change",()=>{
-        const file=chatFileInput.files?.[0]; if(!file)return;
-        if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>8*1024*1024){
-          uploadStatus.textContent="Choose a PNG, JPG or WebP logo under 8 MB.";chatFileInput.value="";return;
-        }
-        const reader=new FileReader();
-        reader.onload=()=>{
-          const img=new Image();
-          img.onload=()=>{
-            const canvas=document.createElement("canvas"),scale=Math.min(1,512/Math.max(img.width,img.height));
-            canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
-            canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-            const logo=canvas.toDataURL("image/jpeg",0.78);
-            logoField.value=logo;
-            if(logoPreview){logoPreview.src=logo;logoPreview.hidden=false;}
-            const profileValues=Object.fromEntries(new FormData(form).entries());
-            if(!profileValues.businessType||!profileValues.country){
-              uploadStatus.textContent="Logo selected. Open Brand to add business type and country, then save your profile.";
-              host.querySelector("#businessBrandSettings").open=true;
-              host.querySelector("#businessBrandSettings").scrollIntoView({behavior:"smooth",block:"start"});
-              return;
-            }
-            (async()=>{
-              try{
-                const token=await actions.getToken();
-                const response=await fetch("/api/business",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(profileValues)});
-                const data=await response.json().catch(()=>({}));
-                if(!response.ok)throw new Error(data.error||"Could not save the logo.");
-                showBrand(data.profile);
-                uploadStatus.textContent="Brand logo saved to your private business profile.";
-              }catch(error){uploadStatus.textContent=error.message||"Logo could not be saved.";}
-            })();
-          };
-          img.onerror=()=>{uploadStatus.textContent="Could not read that image. Try another logo.";};
-          img.src=reader.result;
-        };
-        reader.readAsDataURL(file);
-      });
-
-      const brandName=host.querySelector("#businessChatBrand");
-      const brandMark=host.querySelector("#businessBrandMark");
-      const showBrand=profile=>{
-        const name=profile?.businessName||"BusinessOS";
-        if(brandName) brandName.textContent=name;
-        if(brandMark){brandMark.replaceChildren();if(profile?.brandLogo){const image=document.createElement("img");image.src=profile.brandLogo;image.alt=name+" logo";brandMark.appendChild(image);}else{brandMark.textContent=name==="BusinessOS"?"B":name.trim().charAt(0).toUpperCase();}}
-        if(logoPreview&&profile?.brandLogo){logoPreview.src=profile.brandLogo;logoPreview.hidden=false;}
-      };
-      if(logoInput) logoInput.addEventListener("change",()=>{
-        const file=logoInput.files?.[0]; if(!file)return;
-        if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>8*1024*1024){status.textContent="Choose a PNG, JPG or WebP logo smaller than 8 MB.";logoInput.value="";return;}
-        const reader=new FileReader();
-        reader.onload=()=>{
-          const img=new Image();
-          img.onload=()=>{
-            const canvas=document.createElement("canvas"),scale=Math.min(1,512/Math.max(img.width,img.height));
-            canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
-            canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-            const data=canvas.toDataURL("image/jpeg",0.78);
-            logoField.value=data;logoPreview.src=data;logoPreview.hidden=false;status.textContent="Logo ready. Save your profile to keep it.";
-          };
-          img.onerror=()=>{status.textContent="This image could not be opened. Try another logo.";};
-          img.src=reader.result;
-        };
-        reader.readAsDataURL(file);
-      });
-      host.querySelectorAll("[data-business-prompt]").forEach(el=>el.addEventListener("click",()=>{const field=aiForm?.elements.namedItem("message");if(field){field.value=el.getAttribute("data-business-prompt");aiForm.requestSubmit();}}));
-      host.querySelector("[data-business-profile]")?.addEventListener("click",()=>{const shell=host.querySelector(".business-chat-shell");const details=host.querySelector("#businessBrandSettings");shell?.classList.add("business-show-tools");details.open=true;details.scrollIntoView({behavior:"smooth",block:"start"});}); host.querySelector("[data-business-records]")?.addEventListener("click",()=>{const shell=host.querySelector(".business-chat-shell");shell?.classList.add("business-show-tools");host.querySelectorAll(".business-tools-fold").forEach(details=>details.open=true);host.querySelector("#businessFinanceForm")?.scrollIntoView({behavior:"smooth",block:"start"});});
-      const setForm=profile=>{
-        if(!profile) return;
-        for(const [key,value] of Object.entries(profile)){
-          const field=form.elements.namedItem(key);
-          if(field) field.value=value||"";
-        }
-      };
-      (async()=>{
-        try {
-          const token=await actions.getToken();
-          const response=await fetch("/api/business",{headers:{Authorization:"Bearer "+token}});
-          const data=await response.json().catch(()=>({}));
-          if(!response.ok) throw new Error(data.error||"Could not load your business profile.");
-          setForm(data.profile);
-          showBrand(data.profile);
-          status.textContent=data.profile?"Your saved business profile is loaded.":"No business profile saved yet. Complete the fields and save.";
-        } catch(error) { status.textContent=error.message||"Sign in to load your profile."; }
-      })();
-      form.addEventListener("submit",async event=>{
-        event.preventDefault();
-        const submit=form.querySelector('button[type="submit"]');
-        submit.disabled=true; submit.textContent="Saving profile…";
-        status.textContent="";
-        try {
-          const token=await actions.getToken();
-          const profile=Object.fromEntries(new FormData(form).entries());
-          const response=await fetch("/api/business",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(profile)});
-          const data=await response.json().catch(()=>({}));
-          if(!response.ok) throw new Error(data.error||"Could not save your business profile.");
-          setForm(data.profile);
-          showBrand(data.profile);
-          status.textContent="Your brand name, logo and business profile have been saved privately to your NexaGPT account.";
-        } catch(error) { status.textContent=error.message||"Could not save your profile."; }
-        finally { submit.disabled=false; submit.textContent="Save my business profile"; }
-      });
-      const crmForm=host.querySelector("#businessCrmForm");
-      const crmStatus=host.querySelector("#businessCrmStatus");
-      const crmSummary=host.querySelector("#businessCrmSummary");
-      const crmRecords=host.querySelector("#businessCrmRecords");
-      const renderCrm=data=>{
-        const counts=Array.isArray(data.counts)?data.counts:[];
-        const leads=counts.find(item=>item.customer_type==="lead")?.total||0;
-        const customers=counts.find(item=>item.customer_type==="customer")?.total||0;
-        crmSummary.innerHTML='<article class="hub-card"><span class="eyebrow">POTENTIAL CUSTOMERS</span><h2>'+esc(leads)+'</h2></article><article class="hub-card"><span class="eyebrow">EXISTING CUSTOMERS</span><h2>'+esc(customers)+'</h2></article>';
-        const people=Array.isArray(data.customers)?data.customers:[];
-        crmRecords.innerHTML=people.length?'<div class="business-crm-list">'+people.map(person=>'<article class="business-crm-row"><div><strong>'+esc(person.full_name)+'</strong><span class="crm-type">'+(person.customer_type==="lead"?"Lead":"Customer")+'</span><p>'+esc([person.company,person.email,person.phone].filter(Boolean).join(" · "))+'</p>'+(person.notes?'<p>'+esc(person.notes)+'</p>':'')+'<small>'+esc(person.added_date||"")+'</small></div><button type="button" class="business-record-delete" data-delete-customer="'+esc(person.customer_id)+'">Delete</button></article>').join("")+'</div>':'<p class="muted">No customers or leads saved yet. Add your first contact above.</p>';
-      };
-      const loadCrm=async()=>{
-        const token=await actions.getToken();
-        const response=await fetch("/api/business-customers",{headers:{Authorization:"Bearer "+token}});
-        const data=await response.json().catch(()=>({}));
-        if(!response.ok) throw new Error(data.error||"Could not load customer records.");
-        renderCrm(data);
-      };
-      crmRecords.addEventListener("click",async event=>{
-        const button=event.target.closest("[data-delete-customer]");
-        if(!button||!window.confirm("Delete this customer record permanently?")) return;
+          const data=await request("GET",null,"records");recordCache=data.records||{};
+          const customers=recordCache.customers||[],history=recordCache.customerHistory||[],orders=recordCache.orders||[],finance=recordCache.finance||[];
+          host.querySelector("#businessOsCustomerList").innerHTML=customers.length?customers.map(x=>recordCard(x.full_name,[x.customer_type,x.phone,x.email,x.company].filter(Boolean).join(" · "),"customer",x.customer_id)).join(""):'<p class="business-os-muted">No customers saved yet.</p>';
+          host.querySelector("#businessOsHistoryList").innerHTML=history.length?history.map(x=>recordCard(x.customer_name,x.created_at+" · "+x.note,"customer_history",x.history_id)).join(""):'<p class="business-os-muted">No customer history saved yet.</p>';
+          host.querySelector("#businessOsOrderList").innerHTML=orders.length?orders.map(x=>recordCard(x.order_title,[x.customer_name,x.status,x.amount?(x.amount+" "+x.currency):"",x.order_date].filter(Boolean).join(" · "),"order",x.order_id)).join(""):'<p class="business-os-muted">No orders saved yet.</p>';
+          host.querySelector("#businessOsFinanceList").innerHTML=finance.length?finance.map(x=>recordCard(x.entry_type==="sale"?"Sale: "+x.category:"Expense: "+x.category,[x.amount,x.currency,x.entry_date,x.description].filter(Boolean).join(" · "),"finance",x.record_id)).join(""):'<p class="business-os-muted">No sales or expenses saved yet.</p>';
+          const options='<option value="">Choose customer</option>'+customers.map(x=>'<option value="'+esc(x.customer_id)+'">'+esc(x.full_name)+'</option>').join("");
+          host.querySelector('[data-os-form="history"] select[name="customerId"]').innerHTML=options;
+          host.querySelector('[data-os-form="order"] select[name="customerId"]').innerHTML='<option value="">No customer linked</option>'+customers.map(x=>'<option value="'+esc(x.customer_id)+'">'+esc(x.full_name)+'</option>').join("");
+          const brand=await fetch("/api/business",{headers:{Authorization:"Bearer "+await actions.getToken()}}).then(x=>x.json()).catch(()=>({}));
+          if(brand.profile){
+            const form=host.querySelector('[data-os-form="brand"]');
+            Object.entries(brand.profile).forEach(([key,value])=>{const field=form.elements.namedItem(key);if(field&&typeof value==="string")field.value=value;});
+          }
+        }catch(error){status.textContent=error.message||"Could not load saved records.";}
+      }
+      host.querySelector("#businessOsRecords").addEventListener("click",async event=>{
+        const button=event.target.closest("[data-os-delete]");
+        if(!button) return;
+        const type=button.getAttribute("data-os-delete"),id=button.getAttribute("data-record-id");
+        if(!window.confirm("Permanently delete this "+type.replace("_"," ")+" record?")) return;
         button.disabled=true;
+        try{await request("DELETE",{recordType:type,recordId:id});await loadRecords();status.textContent="Record deleted from your private BusinessOS storage.";}
+        catch(error){status.textContent=error.message||"Could not delete this record.";button.disabled=false;}
+      });
+      host.querySelector('[data-os-form="customer"]').addEventListener("submit",async event=>{
+        event.preventDefault();const form=event.currentTarget;const name=form.elements.fullName.value.trim();if(!name)return;
         try{
-          const token=await actions.getToken();
-          const response=await fetch("/api/business-customers",{method:"DELETE",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({customerId:button.getAttribute("data-delete-customer")})});
-          const data=await response.json().catch(()=>({}));
-          if(!response.ok) throw new Error(data.error||"Could not delete this customer.");
-          await loadCrm();
-          crmStatus.textContent="Customer record deleted.";
-        }catch(error){crmStatus.textContent=error.message||"Could not delete this customer.";button.disabled=false;}
+          await sendMessage("Save customer: "+name);
+          form.reset();await loadRecords();selectTab("customers");
+        }catch(error){status.textContent=error.message||"Could not save customer.";}
       });
-      loadCrm().then(()=>{crmStatus.textContent="Your private customer list is ready.";}).catch(error=>{crmStatus.textContent=error.message||"Could not load customer records.";});
-      crmForm.addEventListener("submit",async event=>{
-        event.preventDefault();
-        const submit=crmForm.querySelector('button[type="submit"]');
-        submit.disabled=true; submit.textContent="Saving customer…";
-        crmStatus.textContent="";
-        try {
-          const token=await actions.getToken();
-          const payload=Object.fromEntries(new FormData(crmForm).entries());
-          const response=await fetch("/api/business-customers",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
-          const data=await response.json().catch(()=>({}));
-          if(!response.ok) throw new Error(data.error||"Could not save this customer.");
-          crmForm.reset();
-          crmStatus.textContent="Customer saved to your private NexaGPT account.";
-          await loadCrm();
-        } catch(error) { crmStatus.textContent=error.message||"Could not save customer."; }
-        finally { submit.disabled=false; submit.textContent="Save customer"; }
+      host.querySelector('[data-os-form="history"]').addEventListener("submit",async event=>{
+        event.preventDefault();const form=event.currentTarget;const customerId=form.elements.customerId.value;const note=form.elements.note.value.trim();
+        if(!customerId||!note)return;
+        try{await request("POST",{action:"customer_history",customerId,note});form.reset();await loadRecords();status.textContent="Customer history saved.";}
+        catch(error){status.textContent=error.message||"Could not save customer history.";}
       });
+      host.querySelector('[data-os-form="order"]').addEventListener("submit",async event=>{
+        event.preventDefault();const form=event.currentTarget;const values=Object.fromEntries(new FormData(form).entries());
+        try{await request("POST",{action:"order",...values});form.reset();await loadRecords();status.textContent="Order saved to your private records.";}
+        catch(error){status.textContent=error.message||"Could not save order.";}
+      });
+      host.querySelector('[data-os-form="finance"]').addEventListener("submit",async event=>{
+        event.preventDefault();const form=event.currentTarget;const token=await actions.getToken();const values=Object.fromEntries(new FormData(form).entries());
+        try{
+          const response=await fetch("/api/business-finance",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(values)});
+          const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not save financial record.");
+          form.reset();await loadRecords();status.textContent="Financial record saved.";
+        }catch(error){status.textContent=error.message||"Could not save financial record.";}
+      });
+      host.querySelector('[data-os-form="brand"]').addEventListener("submit",async event=>{
+        event.preventDefault();const form=event.currentTarget;const values=Object.fromEntries(new FormData(form).entries());delete values.logo;
+        const file=form.elements.logo.files?.[0];
+        try{
+          if(file){
+            if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>8*1024*1024)throw new Error("Choose a PNG, JPG or WebP logo under 8 MB.");
+            values.brandLogo=await new Promise((resolve,reject)=>{
+              const reader=new FileReader();reader.onerror=()=>reject(new Error("Could not read logo."));
+              reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("Could not open logo."));
+                img.onload=()=>{const canvas=document.createElement("canvas"),scale=Math.min(1,512/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",0.78));};img.src=reader.result;};
+              reader.readAsDataURL(file);
+            });
+          }else{
+            const current=await fetch("/api/business",{headers:{Authorization:"Bearer "+await actions.getToken()}}).then(x=>x.json()).catch(()=>({}));
+            values.brandLogo=current.profile?.brandLogo||"";
+          }
+          const response=await fetch("/api/business",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await actions.getToken()},body:JSON.stringify(values)});
+          const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not save business profile.");
+          host.querySelector("#businessOsBrandStatus").textContent="Business profile saved privately.";
+        }catch(error){host.querySelector("#businessOsBrandStatus").textContent=error.message||"Could not save profile.";}
+      });
+      host.querySelector("[data-os-delete-profile]").addEventListener("click",async()=>{
+        if(!window.confirm("Delete your saved business profile and logo?"))return;
+        try{const token=await actions.getToken();const response=await fetch("/api/business",{method:"DELETE",headers:{Authorization:"Bearer "+token}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Could not delete profile.");host.querySelector('[data-os-form="brand"]').reset();host.querySelector("#businessOsBrandStatus").textContent="Business profile deleted.";}
+        catch(error){host.querySelector("#businessOsBrandStatus").textContent=error.message||"Could not delete profile.";}
+      });
+      host.querySelector("#businessNewChat").addEventListener("click",async()=>{
+        if(!window.confirm("Start a new BusinessOS conversation? The current conversation will be cleared, but saved business records will remain."))return;
+        try{await request("DELETE",{recordType:"chat"});showMessages([]);status.textContent="New BusinessOS conversation started.";}
+        catch(error){status.textContent=error.message||"Could not start a new conversation.";}
+      });
+      host.querySelector('[data-os-form="finance"] input[name="entryDate"]').value=new Date().toISOString().slice(0,10);
+      loadChat().catch(error=>{status.textContent=error.message||"Could not load BusinessOS chat.";});
     }
     const loadTasksButton=host.querySelector("[data-load-autopilot]");
     if(loadTasksButton) loadTasksButton.addEventListener("click",loadAutopilotTasks);
