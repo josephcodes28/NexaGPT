@@ -416,3 +416,112 @@ button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
   .business-chat-shell .business-ai-form textarea{min-height:112px;height:112px;font-size:17px}
   .business-chat-shell .business-ai-form button{min-height:48px}
 }
+
+
+/* BusinessOS full-height ChatGPT layout: chat first, business records on demand. */
+.main-area.business-mode .workspace-view{
+  height:calc(100dvh - 58px);
+  min-height:0;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+.main-area.business-mode #workspaceContent{
+  flex:1;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+}
+.workspace-inner:has(.business-chat-shell){
+  flex:1;
+  min-height:0;
+  height:100%;
+}
+.business-chat-shell{
+  width:100%;
+  max-width:900px;
+  height:100%;
+  min-height:0;
+  flex:1;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:8px clamp(12px,3vw,26px) max(10px,env(safe-area-inset-bottom));
+}
+.business-chat-top{flex:0 0 auto}
+.business-header-actions{display:flex;gap:7px;align-items:center}
+.business-chat-welcome{flex:0 0 auto;padding:clamp(10px,2vh,22px) 2px 4px}
+.business-chat-welcome h2{margin:5px 0;font-size:clamp(22px,5vw,30px)}
+.business-chat-welcome p{margin:4px 0;max-width:640px}
+.business-quick-prompts{padding:5px 0 2px}
+.business-chat-shell .business-ai-section{
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  overflow:hidden;
+}
+.business-chat-shell .business-ai-messages{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:none;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:8px 2px;
+}
+.business-chat-shell .business-ai-form{
+  flex:0 0 auto;
+  position:relative;
+  bottom:auto;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  min-height:154px;
+  padding:12px;
+  border-radius:26px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  box-shadow:0 8px 28px #0004;
+}
+.business-chat-shell .business-ai-form textarea{
+  width:100%;
+  min-height:94px;
+  height:94px;
+  max-height:160px;
+  padding:10px;
+  font:inherit;
+  font-size:16px;
+  line-height:1.5;
+  border:0;
+  outline:none;
+  resize:vertical;
+  background:transparent;
+}
+.business-chat-shell .business-ai-form button{
+  align-self:flex-end;
+  width:auto;
+  min-width:120px;
+  min-height:42px;
+}
+.business-chat-shell .business-ai-section>p{display:none}
+.business-chat-shell>details{display:none}
+.business-chat-shell.business-show-tools{
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.business-chat-shell.business-show-tools>details{display:block;flex:0 0 auto}
+.business-chat-shell.business-show-tools .business-ai-section{min-height:420px;flex:0 0 65vh}
+@media(max-width:760px){
+  .main-area.business-mode .workspace-view{height:calc(100dvh - 58px)}
+  .business-chat-shell{padding:5px 12px max(8px,env(safe-area-inset-bottom));gap:7px}
+  .business-chat-welcome{padding-top:8px}
+  .business-chat-welcome h2{font-size:23px}
+  .business-chat-welcome p{font-size:12px;line-height:1.4}
+  .business-quick-prompts button{padding:8px 10px;font-size:11px}
+  .business-chat-shell .business-ai-form{min-height:148px;padding:11px;border-radius:25px}
+  .business-chat-shell .business-ai-form textarea{height:92px;min-height:92px;font-size:16px}
+  .business-chat-shell .business-ai-form button{min-height:40px}
+  .business-chat-shell.business-show-tools .business-ai-section{flex-basis:58vh}
+}
