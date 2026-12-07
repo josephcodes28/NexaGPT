@@ -19,8 +19,12 @@ test("distinguishes image-to-video and video style transformation", () => {
   assert.equal(normalizeTask({ route: "video" }, "Edit this video to a 3D style").mediaAction, "video_style_transfer");
 });
 
-test("routes remote work and Autopilot requests separately", () => {
+test("routes varied job-search wording and Autopilot requests separately", () => {
   assert.equal(detectIntent("Find remote jobs that accept applicants in Nigeria"), "jobs");
+  assert.equal(detectIntent("Show me jobs I can do from home"), "jobs");
+  assert.equal(detectIntent("Search for employment opportunities in Nigeria"), "jobs");
+  assert.equal(detectIntent("Are there any vacancies for content creators?"), "jobs");
+  assert.equal(detectIntent("Help me apply for a remote position"), "jobs");
   assert.equal(detectIntent("Open my AI Autopilot and rank opportunities"), "autopilot");
 });
 
