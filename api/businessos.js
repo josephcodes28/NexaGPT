@@ -3,6 +3,7 @@ import { requireUser } from "../lib/auth.js";
 import { send, clean } from "../lib/shared.js";
 import { handleBusiness } from "../engines/business.js";
 import { loadProjectContext } from "./memory-store.js";
+import { consumeAiRequest } from "./usage-store.js";
 
 let sqlClient;
 function db() {
@@ -129,6 +130,21 @@ export default async function handler(req,res) {
 
     const message=clean(body.message,8000);
     if(!message) return send(res,400,{success:false,error:"Write a message for BusinessOS."});
+    let usage;
+    try {
+      usage = await consumeAiRequest(user.id);
+    } catch (usageError) {
+      console.error("BusinessOS usage metering is not ready:", usageError);
+      return send(res,503,{success:false,error:"Account usage storage is not ready. Run database/nexagpt-plans-billing.sql in Neon, then retry."});
+    }
+    if (!usage.allowed) {
+      return send(res,429,{
+        success:false,
+        code:"MONTHLY_LIMIT_REACHED",
+        error:`You have used all ${usage.limit} AI requests included in your ${usage.plan} plan this month. Upgrade to Premium for a higher limit.`,
+        account:usage
+      });
+    }
     const historyRows=await sql`SELECT role,content FROM nexagpt_businessos_messages
       WHERE owner_key=${user.id} AND conversation_key='main' ORDER BY message_id DESC LIMIT 24`;
     const history=historyRows.reverse().map(row=>({role:row.role,content:row.content}));
@@ -167,7 +183,7 @@ export default async function handler(req,res) {
       reply=clean(result?.reply,16000)||"I couldn't prepare a response. Please try again.";
     }
     const assistant=await saveMessage(sql,user.id,"assistant",reply);
-    return send(res,200,{success:true,reply,message:assistant});
+    return send(res,200,{success:true,reply,message:assistant,account:{plan:usage.plan,used:usage.used,limit:usage.limit,remaining:usage.remaining,period:usage.period}});
   } catch(error) {
     console.error("BusinessOS request failed:",error);
     const missingTable=error?.code==="42P01" || /relation .* does not exist/i.test(error?.message||"");
