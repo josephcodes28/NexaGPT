@@ -1,0 +1,19 @@
+{
+  "name": "NexaGPT — AI Assistant",
+  "short_name": "NexaGPT",
+  "description": "Your AI assistant and creative project builder.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101116",
+  "theme_color": "#101116",
+  "icons": [
+    {
+      "src": "/icons/nexagpt.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
