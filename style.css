@@ -740,3 +740,9 @@ button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
 .voice-control.primary{cursor:pointer}
 .voice-control.secondary.end{cursor:pointer}
 @media(max-width:480px){.composer-actions{gap:6px}.voice-btn{width:36px;height:36px}}
+
+.voice-face-area .robot-orb{background:radial-gradient(circle at 34% 27%,#f5f4ff 0%,#a8a4ff 18%,#6a5bda 48%,#30245e 78%,#17132b 100%);box-shadow:0 0 0 10px #6756dc20,0 0 55px #7048ff66}
+.voice-face-area .robot-eye,.voice-face-area .robot-mouth{background:#211a4b}
+.voice-face-area .robot-orb.is-active{animation:live-orb-breathe 1.7s ease-in-out infinite}
+.voice-control.is-muted{background:#4a292d;color:#ffb5b5}
+@keyframes live-orb-breathe{0%,100%{transform:scale(1);box-shadow:0 0 0 10px #6756dc20,0 0 38px #7048ff55}50%{transform:scale(1.07);box-shadow:0 0 0 17px #6756dc12,0 0 75px #8c64ffbb}}
