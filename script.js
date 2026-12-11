@@ -306,6 +306,7 @@
     }
     persist();
     render();
+    if (voiceMode) renderVoiceTranscript();
   }
 
   function renderConcepts(host, concepts, originalPrompt) {
