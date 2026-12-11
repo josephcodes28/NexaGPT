@@ -662,12 +662,14 @@
     }));
   }
 
-  // Browser speech recognition and speech synthesis power the first voice mode.
+  // Full-screen voice conversation. Browser speech APIs are the first provider.
   const voiceButton = $("#voiceButton");
   const voiceStage = $("#voiceStage");
   const voiceTitle = $("#voiceTitle");
   const voiceStatus = $("#voiceStatus");
   const robotOrb = $("#robotOrb");
+  const voiceTranscript = $("#voiceTranscript");
+  const voiceMic = $("#voiceMic");
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
   let voiceMode = false;
@@ -675,86 +677,159 @@
   let speaking = false;
 
   function setVoiceStatus(title, status, active = false) {
-    voiceTitle.textContent = title;
-    voiceStatus.textContent = status;
-    robotOrb.classList.toggle("is-active", active);
-    voiceButton.classList.toggle("is-listening", listening);
+    if (voiceTitle) voiceTitle.textContent = title;
+    if (voiceStatus) voiceStatus.textContent = status;
+    robotOrb?.classList.toggle("is-active", active);
+    voiceMic?.classList.toggle("is-listening", listening);
+    voiceButton?.classList.toggle("is-listening", listening);
   }
 
-  function speakReply(text) {
-    if (!voiceMode || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(String(text || "").replace(/[*_#`]/g, "").slice(0, 5000));
-    utterance.rate = 1;
-    utterance.onstart = () => { speaking = true; setVoiceStatus("NexaGPT is speaking", "You can listen to the answer.", true); };
-    utterance.onend = () => {
-      speaking = false;
-      if (voiceMode) setVoiceStatus("Your turn", "Tap the microphone to speak again.");
-    };
-    utterance.onerror = () => { speaking = false; if (voiceMode) setVoiceStatus("Voice reply unavailable", "You can still read the answer and use the microphone."); };
-    window.speechSynthesis.speak(utterance);
+  function renderVoiceTranscript() {
+    if (!voiceTranscript) return;
+    const messages = (active().messages || []).filter(item => item.role === "user" || item.role === "assistant").slice(-40);
+    voiceTranscript.replaceChildren();
+    if (!messages.length) {
+      const empty = document.createElement("div");
+      empty.className = "voice-empty";
+      empty.textContent = "Your conversation will appear here.";
+      voiceTranscript.appendChild(empty);
+      return;
+    }
+    messages.forEach(item => {
+      const line = document.createElement("div");
+      line.className = "voice-line " + (item.role === "user" ? "user" : "assistant");
+      const label = document.createElement("span");
+      label.className = "voice-line-label";
+      label.textContent = item.role === "user" ? "You" : "NexaGPT";
+      const body = document.createElement("span");
+      body.textContent = String(item.content || "");
+      line.append(label, body);
+      voiceTranscript.appendChild(line);
+    });
+    voiceTranscript.scrollTop = voiceTranscript.scrollHeight;
+  }
+
+  function cancelSpeech() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    speaking = false;
+  }
+
+  function isStopPhrase(value) {
+    return /^(stop|stop talking|be quiet|quiet|pause|that's enough|enough)$/i.test(String(value || "").trim().replace(/[.!?]+$/, ""));
   }
 
   function stopListening() {
     if (recognition && listening) {
-      try { recognition.stop(); } catch {}
+      try { recognition.abort(); } catch {}
     }
     listening = false;
-    voiceButton.classList.remove("is-listening");
+    voiceMic?.classList.remove("is-listening");
+    voiceButton?.classList.remove("is-listening");
   }
 
   function startListening() {
     if (!SpeechRecognition) {
-      setVoiceStatus("Microphone not supported", "Use a recent version of Chrome and allow microphone access.");
+      setVoiceStatus("Microphone unavailable", "Open NexaGPT in a supported browser such as Chrome and allow microphone access.");
       return;
     }
-    if (busy || speaking) return;
-    recognition = new SpeechRecognition();
-    recognition.lang = navigator.language || "en-US";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.onstart = () => {
-      listening = true;
-      voiceButton.classList.add("is-listening");
-      setVoiceStatus("I'm listening", "Speak naturally. Tap the microphone again to stop.", true);
-    };
-    recognition.onresult = event => {
-      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-      if (!transcript) return;
-      input.value = transcript;
-      setVoiceStatus("I heard you", transcript);
-      stopListening();
-      sendMessage();
-    };
-    recognition.onerror = event => {
+    if (listening || busy) return;
+    try {
+      recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.onstart = () => {
+        listening = true;
+        setVoiceStatus(speaking ? "I'm listening while I speak" : "I'm listening", "Speak naturally. You can say “stop” to interrupt me.", true);
+      };
+      recognition.onresult = event => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+        if (!transcript) return;
+        if (isStopPhrase(transcript)) {
+          cancelSpeech();
+          setVoiceStatus("I stopped", "Okay. I'm listening whenever you're ready.");
+          return;
+        }
+        if (speaking) cancelSpeech();
+        input.value = transcript;
+        setVoiceStatus("I heard you", transcript, false);
+        stopListening();
+        renderVoiceTranscript();
+        sendMessage();
+      };
+      recognition.onerror = event => {
+        listening = false;
+        setVoiceStatus("Microphone issue", event.error === "not-allowed" ? "Allow microphone permission in your browser settings." : "I couldn't hear that. Tap Talk and try again.");
+      };
+      recognition.onend = () => {
+        listening = false;
+        voiceMic?.classList.remove("is-listening");
+        voiceButton?.classList.remove("is-listening");
+        if (voiceMode && !speaking && !busy && voiceStatus?.textContent.includes("I'm listening")) {
+          setVoiceStatus("Your turn", "Tap Talk whenever you're ready.");
+        }
+      };
+      recognition.start();
+    } catch {
       listening = false;
-      voiceButton.classList.remove("is-listening");
-      setVoiceStatus("Microphone issue", event.error === "not-allowed" ? "Allow microphone permission in your browser settings." : "Please try the microphone again.");
-    };
-    recognition.onend = () => {
-      listening = false;
-      voiceButton.classList.remove("is-listening");
-      if (voiceMode && !speaking && voiceStatus.textContent.includes("Speak naturally")) setVoiceStatus("Your turn", "Tap the microphone to speak again.");
-    };
-    try { recognition.start(); } catch { setVoiceStatus("Please try again", "The microphone could not start."); }
+      setVoiceStatus("Microphone not ready", "Tap Talk again and check microphone permission.");
+    }
   }
 
-  voiceButton?.addEventListener("click", () => {
-    if (!voiceMode) {
-      voiceMode = true;
-      voiceStage.hidden = false;
-      setVoiceStatus("Talk with NexaGPT", "Tap the microphone and start speaking.");
-      if (!SpeechRecognition) setVoiceStatus("Voice input not supported here", "Try Chrome on Android. Text chat still works.");
-      return;
-    }
-    if (listening) { stopListening(); setVoiceStatus("Microphone paused", "Tap the microphone when you're ready."); }
-    else startListening();
-  });
-  $("#closeVoice")?.addEventListener("click", () => {
+  function speakReply(reply) {
+    if (!voiceMode || !("speechSynthesis" in window)) return;
+    cancelSpeech();
+    const utterance = new SpeechSynthesisUtterance(String(reply || "").replace(/[*_#`]/g, "").slice(0, 5000));
+    utterance.lang = "en-US";
+    utterance.rate = 1;
+    utterance.onstart = () => {
+      speaking = true;
+      setVoiceStatus("NexaGPT is speaking", "You can interrupt me by saying “stop”.", true);
+      // A short recognition window allows a spoken interruption during the reply.
+      if (SpeechRecognition && !listening) startListening();
+    };
+    utterance.onend = () => {
+      speaking = false;
+      if (voiceMode) setVoiceStatus("Your turn", "I'm ready for your next question. Tap Talk if the microphone is not active.");
+    };
+    utterance.onerror = () => {
+      speaking = false;
+      if (voiceMode) setVoiceStatus("Voice reply unavailable", "You can still read the answer and tap Talk.");
+    };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function openVoiceMode() {
+    voiceMode = true;
+    voiceStage.hidden = false;
+    renderVoiceTranscript();
+    setVoiceStatus("I'm here. Let's talk.", SpeechRecognition ? "Tap Talk to start speaking." : "Voice input is not supported in this browser.");
+    if (!SpeechRecognition) return;
+    startListening();
+  }
+
+  function closeVoiceMode() {
     stopListening();
+    cancelSpeech();
     voiceMode = false;
     voiceStage.hidden = true;
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  }
+
+  voiceButton?.addEventListener("click", openVoiceMode);
+  voiceMic?.addEventListener("click", () => {
+    if (listening) {
+      stopListening();
+      setVoiceStatus("Microphone paused", "Tap Talk when you want to speak again.");
+    } else {
+      startListening();
+    }
   });
+  $("#voiceStop")?.addEventListener("click", () => {
+    cancelSpeech();
+    stopListening();
+    setVoiceStatus("I stopped", "Okay. I'm listening. Tap Talk when you're ready.");
+  });
+  $("#voiceEnd")?.addEventListener("click", closeVoiceMode);
+  $("#closeVoice")?.addEventListener("click", closeVoiceMode);
 
 })();
