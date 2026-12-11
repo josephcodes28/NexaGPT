@@ -681,6 +681,7 @@
   let liveMuted = false;
   let liveClosing = false;
   let lastTranscriptAt = { user: 0, assistant: 0 };
+  let liveTranscriptMessages = { user: null, assistant: null };
 
   function setVoiceStatus(title, status, active = false) {
     if (voiceTitle) voiceTitle.textContent = title;
@@ -718,8 +719,8 @@
     if (!text) return;
     const conversation = active();
     const now = Number.isFinite(startMs) ? startMs : Date.now();
-    const last = conversation.messages[conversation.messages.length - 1];
-    const sameSpeaker = last && last.role === role && now - lastTranscriptAt[role] < 2600;
+    const last = liveTranscriptMessages[role];
+    const sameSpeaker = last && conversation.messages.includes(last) && now - lastTranscriptAt[role] < 2600;
     if (sameSpeaker) {
       last.content += text;
       lastTranscriptAt[role] = now;
@@ -729,7 +730,14 @@
       return;
     }
     lastTranscriptAt[role] = now;
-    add(role, text);
+    const message = { role, content: text };
+    conversation.messages.push(message);
+    conversation.updated = Date.now();
+    if (conversation.title === "New conversation" && role === "user") conversation.title = text.slice(0, 42);
+    liveTranscriptMessages[role] = message;
+    persist();
+    render();
+    renderVoiceTranscript();
   }
 
   function renderLiveEvent(event) {
@@ -856,7 +864,7 @@
         "Content-Type": "application/json",
         "Authorization": "Bearer " + token
       },
-      body: JSON.stringify({ sdp })
+      body: JSON.stringify({ sdp, history: active().messages.slice(-12).map(item => ({ role: item.role, content: item.content })) })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || result.success === false) {
@@ -873,6 +881,7 @@
     liveConnected = false;
     liveMuted = false;
     lastTranscriptAt = { user: 0, assistant: 0 };
+    liveTranscriptMessages = { user: null, assistant: null };
     voiceStage.hidden = false;
     renderVoiceTranscript();
     startLiveVoice().catch(error => {
