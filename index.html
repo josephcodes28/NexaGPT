@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101116">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/nexagpt.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/nexagpt.svg">
   <meta name="description" content="NexaGPT — your AI assistant and creative project builder.">
   <title>NexaGPT — AI Assistant & Builder</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -59,7 +65,7 @@
         <span class="mobile-brand"><span class="brand-mark mini">N</span>NexaGPT</span>
         <button class="model-pill" id="modelLabel">NexaGPT Assistant <span class="chevron">⌄</span></button>
       </div>
-      <div class="topbar-right"><button class="account-btn" id="accountButton" type="button">Sign in</button><span class="connection"><i></i><span id="connectionText">Workspace ready</span></span><button class="icon-btn" id="themeToggle" title="Toggle theme">◐</button></div>
+      <div class="topbar-right"><button class="install-btn" id="installApp" type="button" hidden>Install app</button><button class="account-btn" id="accountButton" type="button">Sign in</button><span class="connection"><i></i><span id="connectionText">Workspace ready</span></span><button class="icon-btn" id="themeToggle" title="Toggle theme">◐</button></div>
     </header>
     <section class="chat-view" id="chatView">
       <div class="chat-scroll" id="chatScrollArea"><div class="chat-content" id="chatMessages">
@@ -76,6 +82,7 @@
           </div>
         </div>
       </div></div>
+      <div class="voice-stage" id="voiceStage" hidden aria-live="polite"><div class="robot-orb" id="robotOrb" aria-hidden="true"><span class="robot-eye left"></span><span class="robot-eye right"></span><span class="robot-mouth"></span></div><div class="voice-stage-copy"><strong id="voiceTitle">Talk with NexaGPT</strong><span id="voiceStatus">Tap the microphone and start speaking.</span></div><button class="voice-close" id="closeVoice" type="button" aria-label="Close voice mode">×</button></div>
       <div class="composer-wrap">
         <div class="attachment-strip" id="attachmentStrip" hidden><div id="attachmentList"></div><button class="icon-btn" id="clearAttachment">×</button></div>
         <form class="composer" id="chatForm">
@@ -86,7 +93,7 @@
               <input id="fileInput" type="file" accept="image/*" hidden>
               <label class="web-toggle"><input id="webSearch" type="checkbox" checked> Web research</label>
             </div>
-            <div class="composer-actions"><button class="send-btn" id="sendBtn" type="submit" aria-label="Send">↑</button></div>
+            <div class="composer-actions"><button class="voice-btn" id="voiceButton" type="button" aria-label="Start voice conversation" title="Voice conversation">🎙</button><button class="send-btn" id="sendBtn" type="submit" aria-label="Send">↑</button></div>
           </div>
         </form>
         <p class="disclaimer">Check generated work before publishing. External provider connections may be required.</p>
