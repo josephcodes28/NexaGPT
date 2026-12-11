@@ -405,6 +405,7 @@
         originalPrompt: payload.message,
         artifact: data.artifact || null
       });
+      if (voiceMode) speakReply(data.reply || "The task finished.");
     } catch (error) {
       typing.remove();
       add("assistant", `I couldn't complete that request: ${error.message}`);
@@ -635,4 +636,125 @@
 
   render();
   refreshAuthState();
+
+  // Installable PWA support. API requests are deliberately never cached.
+  let installPrompt = null;
+  const installButton = $("#installApp");
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.hidden = false;
+  });
+  installButton?.addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installButton.hidden = true;
+  });
+  window.addEventListener("appinstalled", () => {
+    installButton.hidden = true;
+    toast("NexaGPT is installed on your device.");
+  });
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch(error => {
+      console.warn("NexaGPT offline support could not start:", error);
+    }));
+  }
+
+  // Browser speech recognition and speech synthesis power the first voice mode.
+  const voiceButton = $("#voiceButton");
+  const voiceStage = $("#voiceStage");
+  const voiceTitle = $("#voiceTitle");
+  const voiceStatus = $("#voiceStatus");
+  const robotOrb = $("#robotOrb");
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let voiceMode = false;
+  let listening = false;
+  let speaking = false;
+
+  function setVoiceStatus(title, status, active = false) {
+    voiceTitle.textContent = title;
+    voiceStatus.textContent = status;
+    robotOrb.classList.toggle("is-active", active);
+    voiceButton.classList.toggle("is-listening", listening);
+  }
+
+  function speakReply(text) {
+    if (!voiceMode || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(String(text || "").replace(/[*_#`]/g, "").slice(0, 5000));
+    utterance.rate = 1;
+    utterance.onstart = () => { speaking = true; setVoiceStatus("NexaGPT is speaking", "You can listen to the answer.", true); };
+    utterance.onend = () => {
+      speaking = false;
+      if (voiceMode) setVoiceStatus("Your turn", "Tap the microphone to speak again.");
+    };
+    utterance.onerror = () => { speaking = false; if (voiceMode) setVoiceStatus("Voice reply unavailable", "You can still read the answer and use the microphone."); };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function stopListening() {
+    if (recognition && listening) {
+      try { recognition.stop(); } catch {}
+    }
+    listening = false;
+    voiceButton.classList.remove("is-listening");
+  }
+
+  function startListening() {
+    if (!SpeechRecognition) {
+      setVoiceStatus("Microphone not supported", "Use a recent version of Chrome and allow microphone access.");
+      return;
+    }
+    if (busy || speaking) return;
+    recognition = new SpeechRecognition();
+    recognition.lang = navigator.language || "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.onstart = () => {
+      listening = true;
+      voiceButton.classList.add("is-listening");
+      setVoiceStatus("I'm listening", "Speak naturally. Tap the microphone again to stop.", true);
+    };
+    recognition.onresult = event => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+      if (!transcript) return;
+      input.value = transcript;
+      setVoiceStatus("I heard you", transcript);
+      stopListening();
+      sendMessage();
+    };
+    recognition.onerror = event => {
+      listening = false;
+      voiceButton.classList.remove("is-listening");
+      setVoiceStatus("Microphone issue", event.error === "not-allowed" ? "Allow microphone permission in your browser settings." : "Please try the microphone again.");
+    };
+    recognition.onend = () => {
+      listening = false;
+      voiceButton.classList.remove("is-listening");
+      if (voiceMode && !speaking && voiceStatus.textContent.includes("Speak naturally")) setVoiceStatus("Your turn", "Tap the microphone to speak again.");
+    };
+    try { recognition.start(); } catch { setVoiceStatus("Please try again", "The microphone could not start."); }
+  }
+
+  voiceButton?.addEventListener("click", () => {
+    if (!voiceMode) {
+      voiceMode = true;
+      voiceStage.hidden = false;
+      setVoiceStatus("Talk with NexaGPT", "Tap the microphone and start speaking.");
+      if (!SpeechRecognition) setVoiceStatus("Voice input not supported here", "Try Chrome on Android. Text chat still works.");
+      return;
+    }
+    if (listening) { stopListening(); setVoiceStatus("Microphone paused", "Tap the microphone when you're ready."); }
+    else startListening();
+  });
+  $("#closeVoice")?.addEventListener("click", () => {
+    stopListening();
+    voiceMode = false;
+    voiceStage.hidden = true;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  });
+
 })();
