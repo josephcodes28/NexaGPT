@@ -663,7 +663,7 @@
     }));
   }
 
-  // Separate one-shot chat dictation and full-screen voice conversation.
+  // Separate chat dictation from full-duplex GPT-Live voice conversation.
   const voiceButton = $("#voiceButton");
   const dictationButton = $("#dictationButton");
   const voiceStage = $("#voiceStage");
@@ -672,24 +672,25 @@
   const robotOrb = $("#robotOrb");
   const voiceTranscript = $("#voiceTranscript");
   const voiceMic = $("#voiceMic");
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognition = null;
-  let dictationRecognition = null;
   let voiceMode = false;
-  let listening = false;
-  let speaking = false;
+  let livePeer = null;
+  let liveMicStream = null;
+  let liveEvents = null;
+  let liveAudio = null;
+  let liveConnected = false;
+  let liveMuted = false;
+  let liveClosing = false;
+  let lastTranscriptAt = { user: 0, assistant: 0 };
 
   function setVoiceStatus(title, status, active = false) {
     if (voiceTitle) voiceTitle.textContent = title;
     if (voiceStatus) voiceStatus.textContent = status;
     robotOrb?.classList.toggle("is-active", active);
-    voiceMic?.classList.toggle("is-listening", listening);
-    voiceButton?.classList.toggle("is-listening", voiceMode);
   }
 
   function renderVoiceTranscript() {
     if (!voiceTranscript) return;
-    const messages = (active().messages || []).filter(item => item.role === "user" || item.role === "assistant").slice(-40);
+    const messages = (active().messages || []).filter(item => item.role === "user" || item.role === "assistant").slice(-60);
     voiceTranscript.replaceChildren();
     if (!messages.length) {
       const empty = document.createElement("div");
@@ -712,143 +713,230 @@
     voiceTranscript.scrollTop = voiceTranscript.scrollHeight;
   }
 
-  function cancelSpeech() {
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    speaking = false;
-  }
-
-  // Chat microphone: transcribe into the composer. It never sends automatically.
-  dictationButton?.addEventListener("click", () => {
-    if (!SpeechRecognition) {
-      toast("Speech-to-text is not supported in this browser. Try Chrome.");
+  function saveLiveTranscript(role, fragment, startMs) {
+    const text = String(fragment || "");
+    if (!text) return;
+    const conversation = active();
+    const now = Number.isFinite(startMs) ? startMs : Date.now();
+    const last = conversation.messages[conversation.messages.length - 1];
+    const sameSpeaker = last && last.role === role && now - lastTranscriptAt[role] < 2600;
+    if (sameSpeaker) {
+      last.content += text;
+      lastTranscriptAt[role] = now;
+      conversation.updated = Date.now();
+      persist();
+      renderVoiceTranscript();
       return;
     }
-    if (dictationRecognition) {
-      try { dictationRecognition.abort(); } catch {}
-      dictationRecognition = null;
+    lastTranscriptAt[role] = now;
+    add(role, text);
+  }
+
+  function renderLiveEvent(event) {
+    if (!event || typeof event !== "object") return;
+    if (event.type === "session.started") {
+      liveConnected = true;
+      setVoiceStatus("I'm here. Let's talk.", "I'm listening. Speak naturally and interrupt me whenever you like.", true);
+      return;
     }
-    dictationRecognition = new SpeechRecognition();
-    dictationRecognition.lang = "en-US";
-    dictationRecognition.continuous = false;
-    dictationRecognition.interimResults = true;
-    dictationButton.classList.add("is-listening");
-    dictationRecognition.onresult = event => {
-      let finalText = "";
-      let interimText = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
-        if (event.results[i].isFinal) finalText += transcript;
-        else interimText += transcript;
+    if (event.type === "session.closed") {
+      setVoiceStatus("Conversation ended", "Your conversation has been saved.");
+      cleanupLiveVoice();
+      return;
+    }
+    if (event.type === "session.input_transcript.delta") {
+      saveLiveTranscript("user", event.delta, event.start_ms);
+      setVoiceStatus("I'm listening", "You can speak naturally. I'll respond when you're ready.", true);
+      return;
+    }
+    if (event.type === "session.output_transcript.delta") {
+      saveLiveTranscript("assistant", event.delta, event.start_ms);
+      setVoiceStatus("NexaGPT is speaking", "You can interrupt me at any time.", true);
+      return;
+    }
+    if (event.type === "session.error" || event.type === "error") {
+      const message = event.error?.message || event.message || "The live voice session reported a problem.";
+      setVoiceStatus("Voice connection issue", message);
+    }
+  }
+
+  function cleanupLiveVoice() {
+    liveClosing = false;
+    liveConnected = false;
+    liveMuted = false;
+    if (liveMicStream) liveMicStream.getTracks().forEach(track => track.stop());
+    liveMicStream = null;
+    if (liveEvents) liveEvents.close();
+    liveEvents = null;
+    if (livePeer) livePeer.close();
+    livePeer = null;
+    if (liveAudio) {
+      liveAudio.pause();
+      liveAudio.srcObject = null;
+      liveAudio.remove();
+    }
+    liveAudio = null;
+    voiceMic?.classList.remove("is-muted");
+    if (voiceMic) {
+      voiceMic.innerHTML = '🎙<small>Mute</small>';
+      voiceMic.setAttribute("aria-label", "Mute microphone");
+    }
+  }
+
+  async function waitForIceGathering(peer) {
+    if (peer.iceGatheringState === "complete") return;
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        peer.removeEventListener("icegatheringstatechange", onChange);
+        reject(new Error("The network connection took too long to prepare."));
+      }, 12000);
+      function onChange() {
+        if (peer.iceGatheringState !== "complete") return;
+        clearTimeout(timeout);
+        peer.removeEventListener("icegatheringstatechange", onChange);
+        resolve();
       }
-      if (finalText) input.value = [input.value.trim(), finalText.trim()].filter(Boolean).join(" ");
-      else if (interimText) dictationButton.title = interimText;
-    };
-    dictationRecognition.onerror = event => toast(event.error === "not-allowed" ? "Allow microphone access in browser settings." : "I couldn't hear that. Please try again.");
-    dictationRecognition.onend = () => {
-      dictationButton.classList.remove("is-listening");
-      dictationButton.title = "Speak to text";
-      dictationRecognition = null;
-      input.focus();
-    };
-    try { dictationRecognition.start(); }
-    catch { dictationButton.classList.remove("is-listening"); toast("The microphone could not start."); }
-  });
-
-  function stopVoiceListening() {
-    if (recognition && listening) {
-      try { recognition.abort(); } catch {}
-    }
-    listening = false;
-    voiceMic?.classList.remove("is-listening");
+      peer.addEventListener("icegatheringstatechange", onChange);
+      onChange();
+    });
   }
 
-  function startVoiceListening() {
-    if (!SpeechRecognition) {
-      setVoiceStatus("Microphone unavailable", "Try opening NexaGPT in Chrome and allow microphone access.");
-      return;
+  async function startLiveVoice() {
+    if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
+      throw new Error("This browser does not support live voice. Please use Chrome on Android.");
     }
-    if (listening || busy) return;
-    try {
-      recognition = new SpeechRecognition();
-      recognition.lang = "en-US";
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognition.onstart = () => {
-        listening = true;
-        setVoiceStatus("I'm listening", "Speak naturally. Your words will appear in the transcript.", true);
-      };
-      recognition.onresult = event => {
-        const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-        if (!transcript) return;
-        if (/^(stop|stop talking|be quiet|quiet|pause|that's enough|enough|it's okay|it is okay)$/i.test(transcript.replace(/[.!?]+$/, ""))) {
-          cancelSpeech();
-          setVoiceStatus("I stopped", "Okay. I'm here when you're ready.");
-          return;
-        }
-        input.value = transcript;
-        stopVoiceListening();
-        sendMessage();
-      };
-      recognition.onerror = event => {
-        listening = false;
-        setVoiceStatus("Microphone issue", event.error === "not-allowed" ? "Allow microphone permission in browser settings." : "I couldn't hear that. Tap the microphone to try again.");
-      };
-      recognition.onend = () => {
-        listening = false;
-        voiceMic?.classList.remove("is-listening");
-        if (voiceMode && !speaking && !busy) setVoiceStatus("Your turn", "Tap the microphone to speak.");
-      };
-      recognition.start();
-    } catch {
-      setVoiceStatus("Microphone not ready", "Tap the microphone again and check its permission.");
-    }
-  }
+    setVoiceStatus("Connecting…", "Allow microphone access when your browser asks.");
+    const token = await accessToken();
+    const peer = new RTCPeerConnection();
+    livePeer = peer;
+    liveMicStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    liveMicStream.getAudioTracks().forEach(track => peer.addTrack(track, liveMicStream));
 
-  function speakReply(reply) {
-    if (!voiceMode || !("speechSynthesis" in window)) return;
-    cancelSpeech();
-    const utterance = new SpeechSynthesisUtterance(String(reply || "").replace(/[*_#`]/g, "").slice(0, 5000));
-    utterance.lang = "en-US";
-    utterance.rate = 1;
-    utterance.onstart = () => {
-      speaking = true;
-      setVoiceStatus("NexaGPT is speaking", "When I'm finished, tap the microphone to reply.", true);
-    };
-    utterance.onend = () => {
-      speaking = false;
-      if (voiceMode) setVoiceStatus("Your turn", "Tap the microphone to speak.");
-    };
-    utterance.onerror = () => {
-      speaking = false;
-      if (voiceMode) setVoiceStatus("Voice reply unavailable", "You can still read the answer here.");
-    };
-    window.speechSynthesis.speak(utterance);
+    liveAudio = document.createElement("audio");
+    liveAudio.autoplay = true;
+    liveAudio.playsInline = true;
+    liveAudio.setAttribute("playsinline", "");
+    liveAudio.style.display = "none";
+    document.body.appendChild(liveAudio);
+    peer.addEventListener("track", event => {
+      liveAudio.srcObject = event.streams?.[0] || new MediaStream([event.track]);
+      liveAudio.play().catch(() => setVoiceStatus("Tap to enable sound", "Your phone blocked automatic audio playback. Tap the voice screen once."));
+    });
+
+    liveEvents = peer.createDataChannel("oai-events");
+    liveEvents.addEventListener("message", event => {
+      try { renderLiveEvent(JSON.parse(event.data)); } catch {}
+    });
+    liveEvents.addEventListener("open", () => {
+      if (!liveClosing) setVoiceStatus("Connected", "I'm listening. You can talk naturally.", true);
+    });
+    liveEvents.addEventListener("close", () => {
+      if (voiceMode && !liveClosing && livePeer) {
+        setVoiceStatus("Connection ended", "Your voice connection was closed.");
+        cleanupLiveVoice();
+      }
+    });
+    peer.addEventListener("connectionstatechange", () => {
+      if (peer.connectionState === "failed" || peer.connectionState === "disconnected") {
+        setVoiceStatus("Connection interrupted", "Check your internet connection and try again.");
+      }
+    });
+
+    const offer = await peer.createOffer();
+    await peer.setLocalDescription(offer);
+    await waitForIceGathering(peer);
+    const sdp = peer.localDescription?.sdp;
+    if (!sdp) throw new Error("The browser did not create a microphone connection.");
+
+    const response = await fetch("/api/live-session", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({ sdp })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.success === false) {
+      throw new Error(result.error || "Could not start live voice.");
+    }
+    if (!result.transport?.sdp) throw new Error("The live voice service returned an incomplete connection.");
+    await peer.setRemoteDescription({ type: "answer", sdp: result.transport.sdp });
   }
 
   function openVoiceMode() {
+    if (voiceMode) return;
     voiceMode = true;
+    liveClosing = false;
+    liveConnected = false;
+    liveMuted = false;
+    lastTranscriptAt = { user: 0, assistant: 0 };
     voiceStage.hidden = false;
     renderVoiceTranscript();
-    setVoiceStatus("I'm here. Let's talk.", "Tap the microphone to start speaking.");
-    if (SpeechRecognition) startVoiceListening();
-    else setVoiceStatus("Voice input unavailable", "Try Chrome on Android. Your text chat still works.");
+    startLiveVoice().catch(error => {
+      setVoiceStatus("Couldn't connect", error.message || "Please try again.");
+      cleanupLiveVoice();
+    });
   }
 
   function closeVoiceMode() {
-    stopVoiceListening();
-    cancelSpeech();
+    if (liveEvents?.readyState === "open" && liveConnected) {
+      liveClosing = true;
+      setVoiceStatus("Ending conversation…", "Saving the final part of your conversation.");
+      liveEvents.send(JSON.stringify({ type: "session.close" }));
+      setTimeout(() => {
+        if (liveClosing) cleanupLiveVoice();
+      }, 12000);
+    } else {
+      cleanupLiveVoice();
+    }
     voiceMode = false;
     voiceStage.hidden = true;
   }
 
   voiceButton?.addEventListener("click", openVoiceMode);
   voiceMic?.addEventListener("click", () => {
-    if (listening) {
-      stopVoiceListening();
-      setVoiceStatus("Microphone paused", "Tap the microphone when you want to speak.");
-    } else startVoiceListening();
+    if (!liveMicStream) return;
+    liveMuted = !liveMuted;
+    liveMicStream.getAudioTracks().forEach(track => { track.enabled = !liveMuted; });
+    voiceMic.classList.toggle("is-muted", liveMuted);
+    voiceMic.innerHTML = liveMuted ? '🔇<small>Unmute</small>' : '🎙<small>Mute</small>';
+    voiceMic.setAttribute("aria-label", liveMuted ? "Unmute microphone" : "Mute microphone");
+    setVoiceStatus(liveMuted ? "Microphone muted" : "I'm listening", liveMuted ? "Tap Unmute when you want to speak." : "I'm listening. Speak naturally.", !liveMuted);
   });
   $("#voiceEnd")?.addEventListener("click", closeVoiceMode);
   $("#closeVoice")?.addEventListener("click", closeVoiceMode);
+
+  // One-shot chat dictation: speech is inserted into the composer for review, never auto-sent.
+  dictationButton?.addEventListener("click", () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast("Speech-to-text is not supported here. Try Chrome on Android.");
+      return;
+    }
+    const dictation = new SpeechRecognition();
+    dictation.lang = "en-US";
+    dictation.continuous = false;
+    dictation.interimResults = true;
+    dictationButton.classList.add("is-listening");
+    let finalText = "";
+    dictation.onresult = event => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const part = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalText += part;
+        else interim += part;
+      }
+      input.value = [input.value.trim(), (finalText || interim).trim()].filter(Boolean).join(" ");
+    };
+    dictation.onerror = event => toast(event.error === "not-allowed" ? "Allow microphone access in browser settings." : "I couldn't hear that. Please try again.");
+    dictation.onend = () => {
+      dictationButton.classList.remove("is-listening");
+      input.focus();
+    };
+    try { dictation.start(); } catch { dictationButton.classList.remove("is-listening"); toast("The microphone could not start."); }
+  });
 
 })();
