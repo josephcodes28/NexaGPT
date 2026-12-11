@@ -727,3 +727,16 @@ button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
 .voice-control.primary.is-listening{background:#b64242;animation:voice-pulse 1.2s infinite}
 .voice-control.end{background:#492729;color:#ffb5b5}
 @media(min-width:760px){.voice-face-area{padding-top:36px}.voice-transcript{width:min(760px,100%);margin:0 auto}.voice-controls{gap:30px}}
+
+
+/* Chat dictation and voice-mode controls */
+.composer-actions{display:flex;align-items:center;gap:8px}
+.voice-btn{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:var(--panel2);color:var(--text);font-size:17px;display:grid;place-items:center;cursor:pointer}
+.voice-btn.dictation-btn{color:var(--muted)}
+.voice-btn.dictation-btn.is-listening{background:#a63f48;color:#fff;animation:voice-pulse 1.2s infinite}
+.voice-btn#voiceButton{background:#286be8;color:#fff;border-color:#286be8;box-shadow:0 4px 18px #286be855}
+.voice-btn#voiceButton.is-listening{background:#174ba9;animation:voice-pulse 1.2s infinite}
+.voice-controls{gap:24px}
+.voice-control.primary{cursor:pointer}
+.voice-control.secondary.end{cursor:pointer}
+@media(max-width:480px){.composer-actions{gap:6px}.voice-btn{width:36px;height:36px}}
