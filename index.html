@@ -86,7 +86,7 @@
   <header class="voice-topbar"><button class="voice-back" id="closeVoice" type="button" aria-label="Return to chat">‹</button><div><strong>NexaGPT Voice</strong><span id="voiceStatus">Tap the microphone to start talking.</span></div><span class="voice-live-dot" aria-label="Voice session"></span></header>
   <div class="voice-face-area"><div class="robot-orb" id="robotOrb" aria-hidden="true"><span class="robot-eye left"></span><span class="robot-eye right"></span><span class="robot-mouth"></span></div><strong id="voiceTitle">I'm here. Let's talk.</strong><p>Talk naturally. Your words and my replies will appear below.</p></div>
   <div class="voice-transcript" id="voiceTranscript" aria-live="polite"><div class="voice-empty">Your conversation will appear here.</div></div>
-  <footer class="voice-controls"><button class="voice-control secondary" id="voiceStop" type="button" aria-label="Stop AI speech">■<small>Stop</small></button><button class="voice-control primary" id="voiceMic" type="button" aria-label="Start microphone">🎙<small>Talk</small></button><button class="voice-control secondary end" id="voiceEnd" type="button" aria-label="End voice conversation">×<small>End</small></button></footer>
+  <footer class="voice-controls"><button class="voice-control primary" id="voiceMic" type="button" aria-label="Mute or activate microphone">🎙<small>Microphone</small></button><button class="voice-control secondary end" id="voiceEnd" type="button" aria-label="End voice conversation">×<small>End</small></button></footer>
 </section>
       <div class="composer-wrap">
         <div class="attachment-strip" id="attachmentStrip" hidden><div id="attachmentList"></div><button class="icon-btn" id="clearAttachment">×</button></div>
@@ -98,7 +98,7 @@
               <input id="fileInput" type="file" accept="image/*" hidden>
               <label class="web-toggle"><input id="webSearch" type="checkbox" checked> Web research</label>
             </div>
-            <div class="composer-actions"><button class="voice-btn" id="voiceButton" type="button" aria-label="Start voice conversation" title="Voice conversation">🎙</button><button class="send-btn" id="sendBtn" type="submit" aria-label="Send">↑</button></div>
+            <div class="composer-actions"><button class="voice-btn dictation-btn" id="dictationButton" type="button" aria-label="Dictate a message" title="Speak to text">🎤</button><button class="voice-btn" id="voiceButton" type="button" aria-label="Start voice conversation" title="Voice conversation">◉</button><button class="send-btn" id="sendBtn" type="submit" aria-label="Send">↑</button></div>
           </div>
         </form>
         <p class="disclaimer">Check generated work before publishing. External provider connections may be required.</p>
