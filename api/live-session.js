@@ -63,7 +63,9 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           session: {
             model: "gpt-live-1.1",
-            instructions: LIVE_INSTRUCTIONS
+            instructions: LIVE_INSTRUCTIONS,
+            audio: { output: { voice: "meridian" } },
+            input: [{ type: "message", role: "developer", content: [{ type: "input_text", text: "Greet the user now in a warm, natural way as NexaGPT. Say hello briefly, ask how you can help, then pause and listen." }] }]
           },
           transport: {
             type: "webrtc",
