@@ -674,3 +674,24 @@ button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
  .business-os-composer textarea{font-size:16px;min-height:45px}
  .business-os-records{padding-left:11px;padding-right:11px}
 }
+
+/* Installable app and voice conversation controls */
+.install-btn{border:1px solid var(--gold);background:var(--panel);color:var(--gold2);border-radius:10px;padding:8px 11px;font-size:12px;font-weight:700}
+.install-btn[hidden]{display:none}
+.composer-actions{gap:9px}
+.voice-btn{width:36px;height:36px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);font-size:17px;display:grid;place-items:center}
+.voice-btn.is-listening{background:#8f3c3c;color:white;animation:voice-pulse 1.2s infinite}
+.voice-stage{width:min(850px,calc(100% - 32px));margin:10px auto 0;padding:13px 16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);display:flex;align-items:center;gap:13px;position:relative}
+.voice-stage[hidden]{display:none}
+.robot-orb{width:54px;height:54px;flex:0 0 54px;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 28%,#fff1c9,#d5a957 38%,#80551e 78%);box-shadow:0 0 0 5px #d5a95718,0 0 28px #d5a95730}
+.robot-eye{position:absolute;top:21px;width:6px;height:8px;border-radius:50%;background:#17130c}
+.robot-eye.left{left:17px}.robot-eye.right{right:17px}
+.robot-mouth{position:absolute;left:22px;top:35px;width:11px;height:4px;border-radius:0 0 9px 9px;background:#17130c}
+.robot-orb.is-active{animation:robot-glow 1.4s ease-in-out infinite}
+.voice-stage-copy{min-width:0;display:flex;flex-direction:column;gap:4px;flex:1}
+.voice-stage-copy strong{font:600 13px "Space Grotesk"}
+.voice-stage-copy span{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.voice-close{width:30px;height:30px;border:0;border-radius:50%;background:var(--panel2);color:var(--muted);font-size:20px}
+@keyframes voice-pulse{50%{box-shadow:0 0 0 7px #d75d5d22}}
+@keyframes robot-glow{50%{box-shadow:0 0 0 8px #d5a95718,0 0 34px #d5a95780;transform:scale(1.04)}}
+@media(max-width:760px){.topbar{padding:0 12px}.install-btn{padding:7px 8px;font-size:11px}.voice-stage{width:calc(100% - 20px)}}
