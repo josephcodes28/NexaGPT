@@ -26,6 +26,10 @@ export default async function handler(req, res) {
   try {
     const user = await requireUser(req);
     const sdp = typeof req.body?.sdp === "string" ? req.body.sdp.trim() : "";
+    const history = Array.isArray(req.body?.history) ? req.body.history.slice(-12).map(item => ({
+      role: item?.role === "assistant" ? "assistant" : "user",
+      content: clean(item?.content, 1800)
+    })).filter(item => item.content) : [];
     if (!sdp || sdp.length > 64000) {
       return send(res, 400, { success: false, error: "A valid microphone connection offer is required." });
     }
@@ -65,7 +69,10 @@ export default async function handler(req, res) {
             model: "gpt-live-1.1",
             instructions: LIVE_INSTRUCTIONS,
             audio: { output: { voice: "meridian" } },
-            input: [{ type: "message", role: "developer", content: [{ type: "input_text", text: "Greet the user now in a warm, natural way as NexaGPT. Say hello briefly, ask how you can help, then pause and listen." }] }]
+            input: [
+              { type: "message", role: "developer", content: [{ type: "input_text", text: history.length ? "Continue the existing NexaGPT conversation using the supplied history. Do not repeat an opening greeting. Speak naturally and let the user interrupt." : "Greet the user now in a warm, natural way as NexaGPT. Say hello briefly, ask how you can help, then pause and listen." }] },
+              ...history.map(item => ({ type: "message", role: item.role, content: [{ type: item.role === "assistant" ? "output_text" : "input_text", text: item.content }] }))
+            ]
           },
           transport: {
             type: "webrtc",
