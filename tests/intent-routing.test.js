@@ -56,3 +56,12 @@ test("keeps general phone help and ordinary writing in the general assistant", (
   assert.equal(detectIntent("Explain how online banking works"), "chat");
   assert.equal(detectIntent("Write a polite message to my customer"), "chat");
 });
+
+test("routes explicit web research and current-information requests to research", () => {
+  assert.equal(detectIntent("Research the latest Android smartphone technology"), "research");
+  assert.equal(detectIntent("Look up current phone prices in Nigeria"), "research");
+  assert.equal(detectIntent("Search the web for official information about Android updates"), "research");
+  assert.equal(detectIntent("Compare current mobile network data plans"), "research");
+  assert.equal(detectIntent("Explain what an Android operating system is"), "chat");
+  assert.equal(detectIntent("Find remote jobs in Nigeria"), "jobs");
+});
