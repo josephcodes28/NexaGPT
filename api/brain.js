@@ -1,8 +1,8 @@
 import { dispatch } from "../lib/dispatcher.js";
 import { clean, normalizeHistory, send } from "../lib/shared.js";
 import { requireUser } from "../lib/auth.js";
-import { listProjects, loadProjectContext, saveProject, addProjectMemory } from "./memory-store.js";
-import { consumeAiRequest } from "./usage-store.js";
+import { listProjects, loadProjectContext, saveProject, addProjectMemory } from "../lib/memory-store.js";
+import { consumeAiRequest } from "../lib/usage-store.js";
 
 
 function isAccountUsageQuestion(message) {
