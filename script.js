@@ -276,6 +276,7 @@
       const extra = element.querySelector(".message-extra");
       if (message.concepts?.length) renderConcepts(extra, message.concepts, message.originalPrompt || "");
       if (message.artifact) renderArtifact(extra, message.artifact);
+      if (message.sources) renderSources(extra, message.sources);
     });
 
     scrollBottom();
@@ -328,6 +329,37 @@
       grid.appendChild(card);
     });
     host.appendChild(grid);
+  }
+
+  function renderSources(host, sources) {
+    if (!Array.isArray(sources) || !sources.length) return;
+    const section = document.createElement("section");
+    section.className = "research-sources";
+    const heading = document.createElement("strong");
+    heading.textContent = "Research sources";
+    section.appendChild(heading);
+    const list = document.createElement("ol");
+    sources.slice(0, 8).forEach(source => {
+      let url;
+      try {
+        url = new URL(source.url);
+        if (!["https:", "http:"].includes(url.protocol)) return;
+      } catch {
+        return;
+      }
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = url.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "[" + source.id + "] " + (source.title || source.source || url.hostname);
+      item.appendChild(link);
+      list.appendChild(item);
+    });
+    if (list.children.length) {
+      section.appendChild(list);
+      host.appendChild(section);
+    }
   }
 
   function renderArtifact(host, artifact) {
@@ -404,7 +436,8 @@
       add("assistant", data.reply || "The task finished.", {
         concepts: data.concepts || null,
         originalPrompt: payload.message,
-        artifact: data.artifact || null
+        artifact: data.artifact || null,
+        sources: data.sources || null
       });
       if (voiceMode) speakReply(data.reply || "The task finished.");
     } catch (error) {
