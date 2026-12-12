@@ -41,3 +41,18 @@ test("routes sales and expense bookkeeping to BusinessOS", () => {
   assert.equal(detectIntent("Show my business finance ledger"), "business");
   assert.equal(detectIntent("Build a business website"), "website");
 });
+
+test("routes everyday business growth, promotion and order requests to BusinessOS", () => {
+  assert.equal(detectIntent("Help me grow my business"), "business");
+  assert.equal(detectIntent("How can I promote my shop and get more customers?"), "business");
+  assert.equal(detectIntent("Help me market my products"), "business");
+  assert.equal(detectIntent("I need help managing customer orders"), "business");
+  assert.equal(detectIntent("Build a website to promote my business"), "website");
+  assert.equal(detectIntent("Create an image advertisement for my product"), "image");
+});
+
+test("keeps general phone help and ordinary writing in the general assistant", () => {
+  assert.equal(detectIntent("Help me fix my Android phone"), "chat");
+  assert.equal(detectIntent("Explain how online banking works"), "chat");
+  assert.equal(detectIntent("Write a polite message to my customer"), "chat");
+});
