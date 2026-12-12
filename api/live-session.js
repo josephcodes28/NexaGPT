@@ -9,12 +9,18 @@ const LIVE_INSTRUCTIONS = [
   "Speak like a thoughtful friend: clear, kind, direct, and not overly formal.",
   "Listen carefully and answer the user's actual question. Ask a short follow-up when needed.",
   "This is a live spoken conversation. Let the user interrupt you at any time.",
-  "If the user says stop, stop, stop talking, enough, that's enough, it's okay, be quiet, or a similar phrase, stop speaking immediately and listen. Do not argue or continue the previous answer.",
+  "If the user says stop, stop talking, enough, that's enough, it's okay, be quiet, or a similar phrase, stop speaking immediately and listen. Do not argue or continue the previous answer.",
   "Keep spoken answers concise unless the user asks for detail.",
   "Never claim you performed an action, searched live information, changed an account, or published anything unless a connected tool actually did it.",
   "You can discuss and help plan websites, apps, games, business, content, work, and general questions. Explain honestly when an action needs another NexaGPT tool or external connection.",
   "The user may speak English or another language. Respond in the language they use when you can."
 ].join(" ");
+
+function historyInstructions(history) {
+  if (!history.length) return LIVE_INSTRUCTIONS + " Greet the user briefly, ask how you can help, then pause and listen.";
+  const transcript = history.map(item => (item.role === "assistant" ? "NexaGPT" : "User") + ": " + item.content).join("\n");
+  return LIVE_INSTRUCTIONS + "\n\nRecent conversation context (oldest first). Use it naturally; do not repeat the opening greeting:\n" + transcript;
+}
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
@@ -28,14 +34,14 @@ export default async function handler(req, res) {
     const sdp = typeof req.body?.sdp === "string" ? req.body.sdp.trim() : "";
     const history = Array.isArray(req.body?.history) ? req.body.history.slice(-12).map(item => ({
       role: item?.role === "assistant" ? "assistant" : "user",
-      content: clean(item?.content, 1800)
+      content: clean(item?.content, 1200)
     })).filter(item => item.content) : [];
     if (!sdp || sdp.length > 64000) {
       return send(res, 400, { success: false, error: "A valid microphone connection offer is required." });
     }
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
-      return send(res, 503, { success: false, error: "Live voice is not configured yet. Add OPENAI_API_KEY to the Vercel environment." });
+      return send(res, 503, { success: false, error: "OPENAI_API_KEY is missing from this Vercel deployment's environment variables." });
     }
 
     let usage;
@@ -67,12 +73,16 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           session: {
             model: "gpt-live-1.1",
-            instructions: LIVE_INSTRUCTIONS,
-            audio: { output: { voice: "meridian" } },
-            input: [
-              { type: "message", role: "developer", content: [{ type: "input_text", text: history.length ? "Continue the existing NexaGPT conversation using the supplied history. Do not repeat an opening greeting. Speak naturally and let the user interrupt." : "Greet the user now in a warm, natural way as NexaGPT. Say hello briefly, ask how you can help, then pause and listen." }] },
-              ...history.map(item => ({ type: "message", role: item.role, content: [{ type: item.role === "assistant" ? "output_text" : "input_text", text: item.content }] }))
-            ]
+            instructions: historyInstructions(history),
+            delegation: {
+              type: "responses",
+              responses: {
+                model: "gpt-5.6-terra",
+                instructions: "Answer the user's spoken question clearly and naturally. Keep answers concise unless more detail is requested. Never claim to have completed an external action unless a connected tool actually did it.",
+                tools: [{ type: "web_search" }],
+                tool_choice: "auto"
+              }
+            }
           },
           transport: {
             type: "webrtc",
@@ -83,18 +93,28 @@ export default async function handler(req, res) {
       });
     } catch (error) {
       console.error("NexaGPT live voice connection request failed:", error?.name || "network error");
-      return send(res, 502, { success: false, error: "Could not reach the live voice service. Please try again." });
+      return send(res, 502, { success: false, error: "Vercel could not reach OpenAI's live voice service. Please try again." });
     }
 
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      console.error("NexaGPT live voice provider error:", upstream.status, payload?.error?.code || payload?.error?.type || "unknown");
-      const message = upstream.status === 401 || upstream.status === 403
-        ? "The server's OpenAI API key is invalid or does not have access to live voice."
-        : upstream.status === 429
-          ? "The live voice service is busy or its usage limit has been reached."
-          : "The live voice service could not start this conversation.";
-      return send(res, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502, { success: false, error: message });
+      const providerCode = clean(payload?.error?.code || payload?.error?.type || "", 100);
+      console.error("NexaGPT live voice provider error:", upstream.status, providerCode || "unknown");
+      let message = "OpenAI rejected the live voice session request.";
+      if (upstream.status === 401 || upstream.status === 403) {
+        message = "OpenAI rejected this API key, or this project key does not have access to GPT-Live. Check the key in Vercel and the project's GPT-Live access.";
+      } else if (upstream.status === 429) {
+        message = "The OpenAI live voice service is rate-limited or the API project has reached its usage limit.";
+      } else if (upstream.status === 400) {
+        message = "OpenAI rejected the live voice setup. The server request format or selected voice model is not accepted.";
+      } else if (upstream.status >= 500) {
+        message = "OpenAI's live voice service is temporarily unavailable. Please try again later.";
+      }
+      return send(res, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502, {
+        success: false,
+        error: message,
+        providerCode: providerCode || undefined
+      });
     }
 
     const answerSdp = clean(payload?.transport?.sdp, 64000);
@@ -109,9 +129,9 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     console.error("NexaGPT live voice API:", error?.message || error);
-    return send(res, error.status || 500, {
+    return send(res, Number.isInteger(error?.status) ? error.status : 500, {
       success: false,
-      error: error.status === 401 ? error.message : "Could not start the voice conversation."
+      error: error?.status === 401 ? error.message : "Could not start the voice conversation."
     });
   }
 }
