@@ -31,7 +31,9 @@ export default async function handler(req, res) {
 
   try {
     const user = await requireUser(req);
-    const sdp = typeof req.body?.sdp === "string" ? req.body.sdp.trim() : "";
+    const rawSdp = typeof req.body?.sdp === "string" ? req.body.sdp : "";
+    // Preserve SDP line structure and ensure the final CRLF required by SDP parsers.
+    const sdp = rawSdp ? (rawSdp.replace(/\\r?\\n/g, "\\r\\n").replace(/(?:\\r\\n)*$/, "") + "\\r\\n") : "";
     const history = Array.isArray(req.body?.history) ? req.body.history.slice(-12).map(item => ({
       role: item?.role === "assistant" ? "assistant" : "user",
       content: clean(item?.content, 1200)
