@@ -3,7 +3,7 @@ import { callGemini, clean, normalizeHistory } from "../api/_shared.js";
 
 export function solveSimpleLinearEquation(question) {
   const source = String(question || "").replace(/[−–]/g, "-").replace(/[×]/g, "*").replace(/[÷]/g, "/");
-  const equations = source.match(/[^.!?\n]*=[^=][^.!?\n]*/g);
+  const equations = source.match(/[0-9xX().+\-*/\s]+=[0-9xX().+\-*/\s]+/g);
   if (!equations || equations.length !== 1) return null;
   const parts = equations[0].trim().split("=");
   if (parts.length !== 2) return null;
