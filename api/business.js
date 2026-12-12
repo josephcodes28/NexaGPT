@@ -1,6 +1,6 @@
 import { requireUser } from "../lib/auth.js";
 import { send, clean } from "../lib/shared.js";
-import { loadProjectContext, saveProject, addProjectMemory, deleteProject } from "./memory-store.js";
+import { loadProjectContext, saveProject, addProjectMemory, deleteProject } from "../lib/memory-store.js";
 
 const PROJECT_ID = "nexagpt-businessos-profile";
 
