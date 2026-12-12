@@ -1,6 +1,6 @@
 import { requireUser } from "../lib/auth.js";
 import { send } from "../lib/shared.js";
-import { accountSnapshot } from "./usage-store.js";
+import { accountSnapshot } from "../lib/usage-store.js";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
