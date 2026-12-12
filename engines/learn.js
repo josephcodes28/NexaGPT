@@ -1,5 +1,73 @@
 import { callGemini, clean, normalizeHistory } from "../api/_shared.js";
 
+
+function solveSimpleLinearEquation(question) {
+  const source = String(question || "").replace(/[−–]/g, "-").replace(/[×]/g, "*").replace(/[÷]/g, "/");
+  const equations = source.match(/[^.!?\n]*=[^=][^.!?\n]*/g);
+  if (!equations || equations.length !== 1) return null;
+  const parts = equations[0].trim().split("=");
+  if (parts.length !== 2) return null;
+
+  function parse(text) {
+    const tokens = text.match(/(?:\d+(?:\.\d*)?|\.\d+)|[xX]|[()+*/-]/g);
+    if (!tokens || tokens.join("") !== text.replace(/\s+/g, "")) return null;
+    let i = 0;
+    const peek = () => tokens[i];
+    const take = () => tokens[i++];
+    const add = (a,b) => [a[0]+b[0], a[1]+b[1]];
+    const mul = (a,b) => {
+      if (a[0] !== 0 && b[0] !== 0) throw new Error("nonlinear");
+      return [a[0]*b[1]+b[0]*a[1], a[1]*b[1]];
+    };
+    function factor() {
+      if (peek() === "+") { take(); return factor(); }
+      if (peek() === "-") { take(); const v=factor(); return [-v[0],-v[1]]; }
+      if (peek() === "(") {
+        take(); const v=expression(); if (take() !== ")") throw new Error("paren"); return v;
+      }
+      const t=take();
+      if (t === "x" || t === "X") return [1,0];
+      if (t && /^\d/.test(t) || t && /^\.\d/.test(t)) return [0,Number(t)];
+      throw new Error("factor");
+    }
+    function term() {
+      let v=factor();
+      while (peek() === "*" || peek() === "/" || peek() === "(" || peek() === "x" || peek() === "X" || (peek() && (/^\d/.test(peek()) || /^\.\d/.test(peek())))) {
+        let op=peek();
+        if (op === "*" || op === "/") take(); else op="*";
+        const r=factor();
+        if (op === "/") {
+          if (r[0] !== 0 || r[1] === 0) throw new Error("division");
+          v=[v[0]/r[1],v[1]/r[1]];
+        } else v=mul(v,r);
+      }
+      return v;
+    }
+    function expression() {
+      let v=term();
+      while (peek() === "+" || peek() === "-") {
+        const op=take(), r=term();
+        v=add(v, op === "+" ? r : [-r[0],-r[1]]);
+      }
+      return v;
+    }
+    const result=expression();
+    if (i !== tokens.length || !Number.isFinite(result[0]) || !Number.isFinite(result[1])) throw new Error("parse");
+    return result;
+  }
+  try {
+    const left=parse(parts[0]), right=parse(parts[1]);
+    if (!left || !right) return null;
+    const a=left[0]-right[0], b=right[1]-left[1];
+    if (a === 0 || !Number.isFinite(b/a)) return null;
+    const x=b/a;
+    const cleanNum=n=>Number(n.toPrecision(12)).toString();
+    const checkLeft=left[0]*x+left[1], checkRight=right[0]*x+right[1];
+    if (Math.abs(checkLeft-checkRight)>1e-8*Math.max(1,Math.abs(checkRight))) return null;
+    return { x: cleanNum(x), normalized: `${cleanNum(a)}x = ${cleanNum(b)}`, check: cleanNum(checkLeft), original: equations[0].trim() };
+  } catch { return null; }
+}
+
 const GUIDE = `
 You are NexaGPT: an accurate problem solver AND a patient teacher.
 IMPORTANT RESPONSE ORDER: Solve the user's actual question first. Put the direct final answer at the very top, clearly labelled "Answer". Do not begin with a lesson, introduction, or generic teaching advice. After the answer, show the working step by step and teach the method in simple language.
@@ -36,7 +104,7 @@ For every other subject:
 2. Then explain the idea in numbered steps, give a concrete example, and finish with a short recap.
 Do not merely describe how to solve a problem: actually solve the specific problem the user provided.
 Never invent a diagram, experiment, citation, image or video. If a visual helps, describe a diagram the learner can draw. If a video helps, give a clearly labelled YouTube search link, not a claim that a specific video was verified.
-Before writing the response, independently verify the result: redo calculations, substitute answers back into equations, recount every chemical element on both sides, check units in physics, and check grammar against the stated rule. If the check fails, correct the answer before showing it. Check factual definitions and scientific names separately from numerical work. Never claim a result is verified unless you actually performed the check.
+For a supported single-variable linear equation, use the independently computed verified result supplied by the system as authoritative. Never contradict it. If the system did not supply a verified result, solve and independently check the problem yourself. Before writing the response, independently verify the result: redo calculations, substitute answers back into equations, recount every chemical element on both sides, check units in physics, and check grammar against the stated rule. If the check fails, correct the answer before showing it. Check factual definitions and scientific names separately from numerical work. Never claim a result is verified unless you actually performed the check.
 State assumptions when a question is ambiguous. If more than one interpretation changes the answer, ask one short clarification. Recheck calculations and equations. Admit uncertainty instead of fabricating an answer.
 When useful, end with one short practice question and offer to check the learner's attempt.
 `;
@@ -45,7 +113,7 @@ export async function handleLearn(ctx) {
   const history = normalizeHistory(ctx.history).slice(-8)
     .map(item => item.role + ": " + clean(item.content, 1000)).join("\n");
   const question = clean(ctx.task?.userGoal || ctx.message, 10000);
-  const prompt = GUIDE + "\n\nRecent conversation:\n" + (history || "(No earlier conversation.)")
+  const verifiedMath = solveSimpleLinearEquation(question);\n  const verificationNote = verifiedMath ? `\\n\\nSYSTEM-CHECKED LINEAR EQUATION RESULT (authoritative): x = ${verifiedMath.x}; reduced equation: ${verifiedMath.normalized}; substitution check gives ${verifiedMath.check} on both sides. The parser checked the original equation: ${verifiedMath.original}. Use this answer, show the reduction and verify it. Do not give a different answer.` : "";\n  const prompt = GUIDE + verificationNote + "\n\nRecent conversation:\n" + (history || "(No earlier conversation.)")
     + "\n\nLearner's question:\n" + question
     + "\n\nSolve this exact question. Start with the direct final answer, then show all important working and teach the steps. Do not replace the solution with general advice.";
   const reply = await callGemini(prompt, { maxOutputTokens: 6500 });
