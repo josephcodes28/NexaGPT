@@ -746,3 +746,14 @@ button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
 .voice-face-area .robot-orb.is-active{animation:live-orb-breathe 1.7s ease-in-out infinite}
 .voice-control.is-muted{background:#4a292d;color:#ffb5b5}
 @keyframes live-orb-breathe{0%,100%{transform:scale(1);box-shadow:0 0 0 10px #6756dc20,0 0 38px #7048ff55}50%{transform:scale(1.07);box-shadow:0 0 0 17px #6756dc12,0 0 75px #8c64ffbb}}
+
+
+/* Voice mode must own the viewport, not inherit the chat panel's layout. */
+html.nexagpt-voice-open, body.nexagpt-voice-open { width:100%; height:100%; overflow:hidden; overscroll-behavior:none; }
+body.nexagpt-voice-open { position:fixed; inset:0; }
+body > .voice-stage { position:fixed; inset:0; z-index:2147483000; width:100vw; width:100dvw; height:100vh; height:100dvh; min-height:100svh; margin:0; padding:0; border:0; border-radius:0; overflow:hidden; display:flex; flex-direction:column; background:var(--bg,#101116); }
+body > .voice-stage[hidden] { display:none !important; }
+body > .voice-stage .voice-topbar { flex:0 0 auto; padding-top:max(12px,env(safe-area-inset-top)); }
+body > .voice-stage .voice-face-area { flex:0 0 auto; }
+body > .voice-stage .voice-transcript { flex:1 1 auto; min-height:0; width:min(760px,100%); margin:0 auto; }
+body > .voice-stage .voice-controls { flex:0 0 auto; padding-bottom:max(18px,env(safe-area-inset-bottom)); }
