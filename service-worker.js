@@ -1,4 +1,4 @@
-const CACHE = "nexagpt-shell-v1";
+const CACHE = "nexagpt-shell-v2-voice-fullscreen";
 const APP_SHELL = ["/", "/index.html", "/style.css", "/script.js", "/workspace.js", "/project-renderer.js", "/manifest.webmanifest", "/icons/nexagpt.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
