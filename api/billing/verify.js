@@ -1,6 +1,6 @@
 import { requireUser } from "../../lib/auth.js";
 import { clean, send } from "../../lib/shared.js";
-import { activatePremium } from "../usage-store.js";
+import { activatePremium } from "../../lib/usage-store.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
