@@ -36,8 +36,15 @@ export default async function handler(req, res) {
       role: item?.role === "assistant" ? "assistant" : "user",
       content: clean(item?.content, 1200)
     })).filter(item => item.content) : [];
-    if (!sdp || sdp.length > 64000) {
-      return send(res, 400, { success: false, error: "A valid microphone connection offer is required." });
+    // Reject incomplete browser offers before forwarding them. Never log or return the SDP itself.
+    if (!sdp || sdp.length > 64000 || !/^v=0(?:\\r?\\n)/.test(sdp) || !/^m=audio /m.test(sdp)) {
+      console.warn("NexaGPT live voice received an invalid browser offer:", {
+        present: Boolean(sdp),
+        length: sdp.length,
+        hasSessionHeader: /^v=0(?:\\r?\\n)/.test(sdp),
+        hasAudioMedia: /^m=audio /m.test(sdp)
+      });
+      return send(res, 400, { success: false, error: "The phone did not create a complete microphone offer. Close voice mode, allow microphone access, and try again." });
     }
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
@@ -99,7 +106,17 @@ export default async function handler(req, res) {
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       const providerCode = clean(payload?.error?.code || payload?.error?.type || "", 100);
-      console.error("NexaGPT live voice provider error:", upstream.status, providerCode || "unknown");
+      const providerParam = clean(payload?.error?.param || "", 100);
+      const providerMessage = clean(payload?.error?.message || "", 500)
+        .replace(/sk-[A-Za-z0-9_-]+/g, "[redacted]")
+        .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [redacted]");
+      // Log only provider diagnostics. Never log the API key, SDP, user transcript, or full request.
+      console.error("NexaGPT live voice provider error:", {
+        status: upstream.status,
+        code: providerCode || "unknown",
+        param: providerParam || undefined,
+        message: providerMessage || "No provider message"
+      });
       let message = "OpenAI rejected the live voice session request.";
       if (upstream.status === 401 || upstream.status === 403) {
         message = "OpenAI rejected this API key, or this project key does not have access to GPT-Live. Check the key in Vercel and the project's GPT-Live access.";
@@ -113,7 +130,8 @@ export default async function handler(req, res) {
       return send(res, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502, {
         success: false,
         error: message,
-        providerCode: providerCode || undefined
+        providerCode: providerCode || undefined,
+        providerParam: providerParam || undefined
       });
     }
 
