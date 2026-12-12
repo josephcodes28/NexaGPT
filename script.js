@@ -508,6 +508,7 @@
     } finally {
       busy = false;
       send.disabled = false;
+      if (voiceMode && !voiceSpeaking) startVoiceRecognition();
     }
   }
 
@@ -816,7 +817,7 @@
   }
 
   function startVoiceRecognition() {
-    if (!voiceMode || voiceMuted || !voiceRecognition) return;
+    if (!voiceMode || voiceMuted || !voiceRecognition || (busy && !voiceSpeaking)) return;
     try {
       voiceRecognition.start();
     } catch (error) {
