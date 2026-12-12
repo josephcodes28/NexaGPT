@@ -37,11 +37,11 @@ export default async function handler(req, res) {
       content: clean(item?.content, 1200)
     })).filter(item => item.content) : [];
     // Reject incomplete browser offers before forwarding them. Never log or return the SDP itself.
-    if (!sdp || sdp.length > 64000 || !/^v=0(?:\\r?\\n)/.test(sdp) || !/^m=audio /m.test(sdp)) {
+    if (!sdp || sdp.length > 64000 || !/^v=0(?:\r?\n)/.test(sdp) || !/^m=audio /m.test(sdp)) {
       console.warn("NexaGPT live voice received an invalid browser offer:", {
         present: Boolean(sdp),
         length: sdp.length,
-        hasSessionHeader: /^v=0(?:\\r?\\n)/.test(sdp),
+        hasSessionHeader: /^v=0(?:\r?\n)/.test(sdp),
         hasAudioMedia: /^m=audio /m.test(sdp)
       });
       return send(res, 400, { success: false, error: "The phone did not create a complete microphone offer. Close voice mode, allow microphone access, and try again." });
@@ -109,7 +109,7 @@ export default async function handler(req, res) {
       const providerParam = clean(payload?.error?.param || "", 100);
       const providerMessage = clean(payload?.error?.message || "", 500)
         .replace(/sk-[A-Za-z0-9_-]+/g, "[redacted]")
-        .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [redacted]");
+        .replace(/Bearer\s+[^\s]+/gi, "Bearer [redacted]");
       // Log only provider diagnostics. Never log the API key, SDP, user transcript, or full request.
       console.error("NexaGPT live voice provider error:", {
         status: upstream.status,
