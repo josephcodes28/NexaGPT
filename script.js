@@ -667,6 +667,9 @@
   const voiceButton = $("#voiceButton");
   const dictationButton = $("#dictationButton");
   const voiceStage = $("#voiceStage");
+  // Keep the voice experience outside chat/workspace overflow and stacking contexts.
+  // This makes it a genuine viewport-level screen on mobile and desktop.
+  if (voiceStage && voiceStage.parentElement !== document.body) document.body.appendChild(voiceStage);
   const voiceTitle = $("#voiceTitle");
   const voiceStatus = $("#voiceStatus");
   const robotOrb = $("#robotOrb");
@@ -882,7 +885,9 @@
     liveMuted = false;
     lastTranscriptAt = { user: 0, assistant: 0 };
     liveTranscriptMessages = { user: null, assistant: null };
+    document.body.classList.add("nexagpt-voice-open");
     voiceStage.hidden = false;
+    voiceStage.setAttribute("aria-hidden", "false");
     renderVoiceTranscript();
     startLiveVoice().catch(error => {
       setVoiceStatus("Couldn't connect", error.message || "Please try again.");
@@ -903,6 +908,8 @@
     }
     voiceMode = false;
     voiceStage.hidden = true;
+    voiceStage.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("nexagpt-voice-open");
   }
 
   voiceButton?.addEventListener("click", openVoiceMode);
