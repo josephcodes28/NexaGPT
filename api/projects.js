@@ -1,5 +1,5 @@
 import { requireUser } from "../lib/auth.js";
-import { listProjects, loadProjectContext, createAutopilotTask, listAutopilotTasks, updateAutopilotTask } from "./memory-store.js";
+import { listProjects, loadProjectContext, createAutopilotTask, listAutopilotTasks, updateAutopilotTask } from "../lib/memory-store.js";
 import { send, clean } from "../lib/shared.js";
 
 export default async function handler(req, res) {
