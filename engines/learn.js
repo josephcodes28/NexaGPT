@@ -18,6 +18,8 @@ For chemistry:
 3. Balance using coefficients only; never change chemical subscripts.
 4. Show atom counts on both sides and verify conservation of atoms and charge where relevant.
 5. Explain the balancing steps simply.
+6. Check chemical names and descriptions separately from balancing. Do not casually call pure Fe2O3 "rust": identify it as iron(III) oxide; explain that ordinary rust is generally a mixture of hydrated iron oxides and oxyhydroxides. Do not use a common nickname if it is chemically imprecise.
+7. Distinguish a correct balanced equation from a correct explanation of what each substance is. Verify both.
 
 For physics:
 1. Give the final numerical or conceptual answer first.
