@@ -276,6 +276,7 @@
       const extra = element.querySelector(".message-extra");
       if (message.concepts?.length) renderConcepts(extra, message.concepts, message.originalPrompt || "");
       if (message.artifact) renderArtifact(extra, message.artifact);
+      if (message.images) renderResearchImages(extra, message.images);
       if (message.sources) renderSources(extra, message.sources);
     });
 
@@ -362,6 +363,66 @@
     }
   }
 
+  function renderResearchImages(host, images) {
+    if (!Array.isArray(images) || !images.length) return;
+    const valid = images.slice(0, 12).filter(item => {
+      try { return new URL(item.url).protocol === "https:"; } catch { return false; }
+    });
+    if (!valid.length) return;
+
+    const section = document.createElement("section");
+    section.className = "research-images";
+    const heading = document.createElement("strong");
+    heading.textContent = "Related real-world images";
+    section.appendChild(heading);
+    const grid = document.createElement("div");
+    grid.className = "research-image-grid";
+
+    valid.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "research-image-card";
+      const link = document.createElement("a");
+      link.href = item.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.setAttribute("aria-label", "Open original image");
+      const image = document.createElement("img");
+      image.src = item.url;
+      image.alt = item.description || "Image returned by the research source";
+      image.loading = "lazy";
+      image.referrerPolicy = "no-referrer";
+      image.addEventListener("error", () => card.remove(), { once: true });
+      link.appendChild(image);
+      card.appendChild(link);
+
+      if (item.description) {
+        const caption = document.createElement("p");
+        caption.textContent = item.description;
+        card.appendChild(caption);
+      }
+      if (item.sourceUrl) {
+        try {
+          const sourceUrl = new URL(item.sourceUrl);
+          if (["https:", "http:"].includes(sourceUrl.protocol)) {
+            const source = document.createElement("a");
+            source.href = sourceUrl.href;
+            source.target = "_blank";
+            source.rel = "noopener noreferrer";
+            source.className = "research-image-source";
+            source.textContent = "View source";
+            card.appendChild(source);
+          }
+        } catch {}
+      }
+      grid.appendChild(card);
+    });
+
+    if (grid.children.length) {
+      section.appendChild(grid);
+      host.appendChild(section);
+    }
+  }
+
   function renderArtifact(host, artifact) {
     if (window.NexaProjectRenderer?.mount) {
       window.NexaProjectRenderer.mount(host, artifact);
@@ -437,7 +498,8 @@
         concepts: data.concepts || null,
         originalPrompt: payload.message,
         artifact: data.artifact || null,
-        sources: data.sources || null
+        sources: data.sources || null,
+        images: data.images || null
       });
       if (voiceMode) speakReply(data.reply || "The task finished.");
     } catch (error) {
