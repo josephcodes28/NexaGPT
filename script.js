@@ -860,7 +860,7 @@
     await waitForIceGathering(peer);
     const rawSdp = peer.localDescription?.sdp || "";
     // Preserve the browser SDP and terminate its final line explicitly for the provider parser.
-    const sdp = rawSdp ? (rawSdp.replace(/\\r?\\n/g, "\\r\\n").replace(/(?:\\r\\n)*$/, "") + "\\r\\n") : "";
+    const sdp = rawSdp ? (rawSdp.replace(/\r?\n/g, "\r\n").replace(/(?:\r\n)*$/, "") + "\r\n") : "";
     if (!sdp || !/^v=0\\r\\n/.test(sdp) || !/^m=audio /m.test(sdp)) {
       throw new Error("Your phone did not create a complete microphone connection. Please check microphone permission and try again.");
     }
