@@ -65,3 +65,4 @@ test("routes explicit web research and current-information requests to research"
   assert.equal(detectIntent("Explain what an Android operating system is"), "chat");
   assert.equal(detectIntent("Find remote jobs in Nigeria"), "jobs");
 });
+\ntest("routes school subjects and step-by-step learning to the learning engine", () => {\n  assert.equal(detectIntent("Solve this maths question step by step"), "learn");\n  assert.equal(detectIntent("Balance this chemical equation"), "learn");\n  assert.equal(detectIntent("Explain English grammar with examples"), "learn");\n  assert.equal(detectIntent("Teach me algebra"), "learn");\n  assert.equal(detectIntent("Tell me a funny joke"), "chat");\n});\n
