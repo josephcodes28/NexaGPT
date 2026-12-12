@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { requireUser } from "../lib/auth.js";
 import { send, clean } from "../lib/shared.js";
-import { consumeAiRequest } from "./usage-store.js";
+import { consumeAiRequest } from "../lib/usage-store.js";
 
 const LIVE_URL = "https://api.openai.com/v1/live/sessions";
 const LIVE_INSTRUCTIONS = [
