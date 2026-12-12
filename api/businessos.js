@@ -2,8 +2,8 @@ import { neon } from "@neondatabase/serverless";
 import { requireUser } from "../lib/auth.js";
 import { send, clean } from "../lib/shared.js";
 import { handleBusiness } from "../engines/business.js";
-import { loadProjectContext } from "./memory-store.js";
-import { consumeAiRequest } from "./usage-store.js";
+import { loadProjectContext } from "../lib/memory-store.js";
+import { consumeAiRequest } from "../lib/usage-store.js";
 
 let sqlClient;
 function db() {
