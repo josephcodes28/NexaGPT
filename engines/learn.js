@@ -1,7 +1,7 @@
 import { callGemini, clean, normalizeHistory } from "../api/_shared.js";
 
 
-function solveSimpleLinearEquation(question) {
+export function solveSimpleLinearEquation(question) {
   const source = String(question || "").replace(/[−–]/g, "-").replace(/[×]/g, "*").replace(/[÷]/g, "/");
   const equations = source.match(/[^.!?\n]*=[^=][^.!?\n]*/g);
   if (!equations || equations.length !== 1) return null;
@@ -62,9 +62,29 @@ function solveSimpleLinearEquation(question) {
     if (a === 0 || !Number.isFinite(b/a)) return null;
     const x=b/a;
     const cleanNum=n=>Number(n.toPrecision(12)).toString();
+    const asFraction=n=>{
+      if (Math.abs(n-Math.round(n))<1e-10) return String(Math.round(n));
+      for (let d=2;d<=1000000;d++) {
+        const numerator=Math.round(n*d);
+        if (Math.abs(n-numerator/d)<1e-10) {
+          const gcd=(a,b)=>b ? gcd(b,a%b) : Math.abs(a);
+          const g=gcd(numerator,d);
+          return `${numerator/g}/${d/g}`;
+        }
+      }
+      return cleanNum(n);
+    };
     const checkLeft=left[0]*x+left[1], checkRight=right[0]*x+right[1];
     if (Math.abs(checkLeft-checkRight)>1e-8*Math.max(1,Math.abs(checkRight))) return null;
-    return { x: cleanNum(x), normalized: `${cleanNum(a)}x = ${cleanNum(b)}`, check: cleanNum(checkLeft), original: equations[0].trim() };
+    return {
+      x: asFraction(x),
+      xDecimal: cleanNum(x),
+      normalized: `${asFraction(a)}x = ${asFraction(b)}`,
+      check: asFraction(checkLeft),
+      original: equations[0].trim(),
+      leftCheck: asFraction(checkLeft),
+      rightCheck: asFraction(checkRight)
+    };
   } catch { return null; }
 }
 
@@ -114,10 +134,42 @@ export async function handleLearn(ctx) {
     .map(item => item.role + ": " + clean(item.content, 1000)).join("\n");
   const question = clean(ctx.task?.userGoal || ctx.message, 10000);
   const verifiedMath = solveSimpleLinearEquation(question);
-  const verificationNote = verifiedMath
-    ? `\n\nSYSTEM-CHECKED LINEAR EQUATION RESULT (authoritative): x = ${verifiedMath.x}; reduced equation: ${verifiedMath.normalized}; substitution check gives ${verifiedMath.check} on both sides. The parser checked the original equation: ${verifiedMath.original}. Use this answer, show the reduction and verify it. Do not give a different answer.`
-    : "";
-  const prompt = GUIDE + verificationNote + "\n\nRecent conversation:\n" + (history || "(No earlier conversation.)")
+  if (verifiedMath) {
+    const reply = `Answer: x = ${verifiedMath.x}
+
+This answer was calculated and checked before being displayed.
+
+### Step-by-step calculation
+
+1. Start with the original equation:
+   ${verifiedMath.original}
+
+2. Simplify both sides, collect all x terms on one side and the numbers on the other:
+   ${verifiedMath.normalized}
+
+3. Divide both sides by the coefficient of x:
+   x = ${verifiedMath.x}
+
+### Independent verification
+
+Substitute x = ${verifiedMath.x} into the original equation and evaluate both sides.
+
+- Left-hand side = ${verifiedMath.leftCheck}
+- Right-hand side = ${verifiedMath.rightCheck}
+
+Since ${verifiedMath.leftCheck} = ${verifiedMath.rightCheck}, the equation is true.
+
+**Verified final answer: x = ${verifiedMath.x}.**`;
+    return {
+      status: "lesson_complete",
+      reply,
+      learning: {
+        videoSearchUrl: "https://www.youtube.com/results?search_query=" + encodeURIComponent(question.slice(0, 180)),
+        note: "This opens YouTube search results for the topic; individual videos have not been independently verified."
+      }
+    };
+  }
+  const prompt = GUIDE + "\n\nRecent conversation:\n" + (history || "(No earlier conversation.)")
     + "\n\nLearner's question:\n" + question
     + "\n\nSolve this exact question. Start with the direct final answer, then show all important working and teach the steps. Do not replace the solution with general advice.";
   const reply = await callGemini(prompt, { maxOutputTokens: 6500 });
