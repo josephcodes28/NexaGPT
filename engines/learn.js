@@ -113,7 +113,11 @@ export async function handleLearn(ctx) {
   const history = normalizeHistory(ctx.history).slice(-8)
     .map(item => item.role + ": " + clean(item.content, 1000)).join("\n");
   const question = clean(ctx.task?.userGoal || ctx.message, 10000);
-  const verifiedMath = solveSimpleLinearEquation(question);\n  const verificationNote = verifiedMath ? `\\n\\nSYSTEM-CHECKED LINEAR EQUATION RESULT (authoritative): x = ${verifiedMath.x}; reduced equation: ${verifiedMath.normalized}; substitution check gives ${verifiedMath.check} on both sides. The parser checked the original equation: ${verifiedMath.original}. Use this answer, show the reduction and verify it. Do not give a different answer.` : "";\n  const prompt = GUIDE + verificationNote + "\n\nRecent conversation:\n" + (history || "(No earlier conversation.)")
+  const verifiedMath = solveSimpleLinearEquation(question);
+  const verificationNote = verifiedMath
+    ? `\n\nSYSTEM-CHECKED LINEAR EQUATION RESULT (authoritative): x = ${verifiedMath.x}; reduced equation: ${verifiedMath.normalized}; substitution check gives ${verifiedMath.check} on both sides. The parser checked the original equation: ${verifiedMath.original}. Use this answer, show the reduction and verify it. Do not give a different answer.`
+    : "";
+  const prompt = GUIDE + verificationNote + "\n\nRecent conversation:\n" + (history || "(No earlier conversation.)")
     + "\n\nLearner's question:\n" + question
     + "\n\nSolve this exact question. Start with the direct final answer, then show all important working and teach the steps. Do not replace the solution with general advice.";
   const reply = await callGemini(prompt, { maxOutputTokens: 6500 });
