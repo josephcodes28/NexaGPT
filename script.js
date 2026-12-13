@@ -465,7 +465,7 @@
       message: original,
       selection: concept,
       history: active().messages.slice(0, -1).map(item => ({ role: item.role, content: item.content })),
-      projectId: active().projectId || null
+      projectId: null
     });
   }
 
