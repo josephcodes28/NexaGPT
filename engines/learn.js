@@ -143,7 +143,7 @@ export function countChemicalAtoms(formula) {
 }
 
 export function verifyChemicalEquation(equation) {
-  const source = String(equation || "").replace(/[₀-₉]/g, digit => String("₀₁₂₃₄₅₆₇₈₉".indexOf(digit))).replace(/\\s+/g, "");
+  const source = String(equation || "").replace(/[₀-₉]/g, digit => String("₀₁₂₃₄₅₆₇₈₉".indexOf(digit))).replace(/\s+/g, "");
   const arrow = source.includes("→") ? "→" : source.includes("->") ? "->" : "";
   if (!arrow) return null;
   const sides = source.split(arrow);
@@ -151,9 +151,8 @@ export function verifyChemicalEquation(equation) {
   function sideCounts(side) {
     const total = {};
     const compounds = side.split("+");
-    if (!compounds.length) return null;
     for (const compound of compounds) {
-      const match = compound.match(/^(\\d*)([A-Z].*)$/);
+      const match = compound.match(/^(\d*)([A-Z].*)$/);
       if (!match) return null;
       const coefficient = Number(match[1] || 1);
       if (!Number.isSafeInteger(coefficient) || coefficient < 1) return null;
