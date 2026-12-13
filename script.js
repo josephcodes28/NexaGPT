@@ -464,7 +464,8 @@
     await request({
       message: original,
       selection: concept,
-      history: active().messages.slice(0, -1).map(item => ({ role: item.role, content: item.content }))
+      history: active().messages.slice(0, -1).map(item => ({ role: item.role, content: item.content })),
+      projectId: active().projectId || null
     });
   }
 
@@ -483,7 +484,8 @@
       message,
       attachments: files,
       history: active().messages.slice(0, -1).map(item => ({ role: item.role, content: item.content })),
-      settings: { webSearch: $("#webSearch").checked }
+      settings: { webSearch: $("#webSearch").checked },
+      projectId: active().projectId || null
     });
   }
 
@@ -500,6 +502,10 @@
     try {
       const data = await callBrain(payload);
       typing.remove();
+      if (data.project?.projectId) {
+        active().projectId = data.project.projectId;
+        persist();
+      }
       add("assistant", data.reply || "The task finished.", {
         concepts: data.concepts || null,
         originalPrompt: payload.message,
