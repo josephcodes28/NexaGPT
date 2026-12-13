@@ -8,6 +8,7 @@
       this.onUserTranscript = options.onUserTranscript || (() => {});
       this.onAssistantTranscript = options.onAssistantTranscript || (() => {});
       this.history = Array.isArray(options.history) ? options.history.slice(-10) : [];
+      this.voiceName = ["Puck", "Achird", "Aoede", "Achernar"].includes(options.voiceName) ? options.voiceName : "Aoede";
       this.model = "models/gemini-3.8-live";
       this.socket = null;
       this.stream = null;
@@ -130,13 +131,14 @@
                 responseModalities: ["AUDIO"],
                 speechConfig: {
                   voiceConfig: {
-                    prebuiltVoiceConfig: { voiceName: "Aoede" }
+                    prebuiltVoiceConfig: { voiceName: this.voiceName }
                   }
                 }
               },
               systemInstruction: { parts: [{ text: instructions }] },
               inputAudioTranscription: {},
-              outputAudioTranscription: {}
+              outputAudioTranscription: {},
+              tools: [{ googleSearch: {} }]
             }
           });
         };
