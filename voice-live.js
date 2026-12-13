@@ -213,7 +213,13 @@
             clearTimeout(this.startTimeout);
             reject(new Error(event.reason || "Gemini Live closed the connection before it was ready."));
           }
-          if (!this.closed) this.status("Voice disconnected", "The live session ended. Close voice mode and reconnect.");
+          if (!this.closed) {
+            const detail = event.reason
+              ? "Google closed the voice session (" + event.code + "): " + event.reason
+              : "Google closed the voice session (code " + event.code + ").";
+            console.error("NexaGPT Gemini Live WebSocket closed:", { code: event.code, reason: event.reason });
+            this.status("Voice disconnected", detail);
+          }
         };
       });
     }
