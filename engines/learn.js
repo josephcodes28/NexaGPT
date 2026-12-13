@@ -237,10 +237,10 @@ export function solveBasicSpeedProblem(question) {
 
 export function solveBasicAccelerationProblem(question) {
   const text = String(question || "").replace(/,/g, "");
-  if (!/\\b(acceleration|accelerate|deceleration)\\b/i.test(text)) return null;
+  if (!/\b(acceleration|accelerate|deceleration)\b/i.test(text)) return null;
 
-  const velocities = [...text.matchAll(/(-?\\d+(?:\\.\\d+)?)\\s*(km\\/h|m\\/s)\\b/gi)];
-  const times = [...text.matchAll(/(\\d+(?:\\.\\d+)?)\\s*(seconds?|secs?|sec|s|minutes?|mins?|min)\\b/gi)];
+  const velocities = [...text.matchAll(/(-?\d+(?:\.\d+)?)\s*(km\/h|m\/s)\b/gi)];
+  const times = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(seconds?|secs?|sec|s|minutes?|mins?|min)\b/gi)];
   if (velocities.length !== 2 || times.length !== 1) return null;
 
   const toMetersPerSecond = match => {
