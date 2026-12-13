@@ -759,9 +759,8 @@
     }));
   }
 
-  // Browser-based voice conversation: uses the existing NexaGPT Brain,
-  // Android/browser speech recognition, and device speech synthesis.
-  // This path does not require the paid OpenAI live voice endpoint.
+  // Gemini Live voice conversation. The server issues a short-lived token;
+  // the permanent Gemini API key never reaches the browser.
   const voiceButton = $("#voiceButton");
   const dictationButton = $("#dictationButton");
   const voiceStage = $("#voiceStage");
@@ -773,9 +772,7 @@
   const voiceMic = $("#voiceMic");
   let voiceMode = false;
   let voiceMuted = false;
-  let voiceRecognition = null;
-  let voiceSpeaking = false;
-  let voiceRestartTimer = null;
+  let voiceSession = null;
 
   function setVoiceStatus(title, status, active = false) {
     if (voiceTitle) voiceTitle.textContent = title;
@@ -808,185 +805,78 @@
     voiceTranscript.scrollTop = voiceTranscript.scrollHeight;
   }
 
-  function stopVoiceRecognition() {
-    if (voiceRestartTimer) clearTimeout(voiceRestartTimer);
-    voiceRestartTimer = null;
-    if (voiceRecognition) {
-      try { voiceRecognition.stop(); } catch {}
-    }
-  }
-
-  function startVoiceRecognition() {
-    if (!voiceMode || voiceMuted || !voiceRecognition || (busy && !voiceSpeaking)) return;
-    try {
-      voiceRecognition.start();
-    } catch (error) {
-      // InvalidStateError means recognition is already running.
-      if (error?.name !== "InvalidStateError") {
-        setVoiceStatus("Microphone unavailable", "Check microphone permission and try again.");
-      }
-    }
-  }
-
-  function makeVoiceRecognition() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      throw new Error("Speech recognition is not supported by this browser. Please try Chrome on Android.");
-    }
-    const recognition = new SpeechRecognition();
-    recognition.lang = navigator.language || "en-US";
-    recognition.continuous = true;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onstart = () => {
-      if (voiceMode && !voiceMuted && !voiceSpeaking && !busy) {
-        setVoiceStatus("I'm listening", "Speak naturally. Your words will appear in the conversation.", true);
-      }
-    };
-    recognition.onresult = event => {
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        if (!event.results[i].isFinal) continue;
-        const spoken = String(event.results[i][0]?.transcript || "").trim();
-        if (!spoken || !voiceMode) continue;
-
-        if (voiceSpeaking) {
-          if (/^(stop|stop talking|be quiet|quiet|enough|that's enough|thats enough|shut up)$/i.test(spoken.replace(/[.!?]+$/g, "").trim())) {
-            add("user", spoken);
-            window.speechSynthesis?.cancel();
-            voiceSpeaking = false;
-            setVoiceStatus("I'm listening", "Okay. I stopped speaking. Tell me what you need.", true);
-          }
-          continue;
-        }
-        if (busy) continue;
-        sendVoiceMessage(spoken);
-      }
-    };
-    recognition.onerror = event => {
-      if (!voiceMode || voiceMuted) return;
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-        setVoiceStatus("Microphone permission needed", "Allow microphone access for NexaGPT in Chrome, then reopen voice mode.");
-      } else if (event.error !== "no-speech" && event.error !== "aborted") {
-        setVoiceStatus("Listening problem", "I couldn't hear clearly. Check your connection and speak again.");
-      }
-    };
-    recognition.onend = () => {
-      if (!voiceMode || voiceMuted) return;
-      if (voiceRestartTimer) clearTimeout(voiceRestartTimer);
-      voiceRestartTimer = setTimeout(() => {
-        voiceRestartTimer = null;
-        startVoiceRecognition();
-      }, 300);
-    };
-    return recognition;
-  }
-
-  async function sendVoiceMessage(spoken) {
-    if (!spoken || busy || !voiceMode) return;
-    stopVoiceRecognition();
-    add("user", spoken);
-    setVoiceStatus("Thinking…", "I'm working on your question.", true);
-    await request({
-      message: spoken,
-      history: active().messages.slice(0, -1).map(item => ({ role: item.role, content: item.content })),
-      settings: { webSearch: false }
-    });
-  }
-
-  function speakReply(text) {
-    const speech = window.speechSynthesis;
-    if (!speech || !text || !voiceMode) {
-      if (voiceMode) startVoiceRecognition();
+  async function openVoiceMode() {
+    if (voiceMode) return;
+    if (!window.NexaGeminiLiveVoice) {
+      toast("The Gemini voice module did not load. Refresh NexaGPT and try again.");
       return;
     }
-    speech.cancel();
-    const utterance = new SpeechSynthesisUtterance(String(text).replace(/[#*_\x60]/g, " "));
-    utterance.lang = navigator.language || "en-US";
-    utterance.rate = 1;
-    utterance.pitch = 1;
-    utterance.onstart = () => {
-      voiceSpeaking = true;
-      setVoiceStatus("NexaGPT is speaking", "You can say “stop” to interrupt me.", true);
-      // Keep recognition available during speech only to listen for the stop command.
-      startVoiceRecognition();
-    };
-    utterance.onend = () => {
-      voiceSpeaking = false;
-      if (voiceMode) {
-        setVoiceStatus("I'm listening", "Your turn. What would you like to talk about?", true);
-        startVoiceRecognition();
-      }
-    };
-    utterance.onerror = () => {
-      voiceSpeaking = false;
-      if (voiceMode) {
-        setVoiceStatus("Ready to listen", "You can continue speaking. If sound is unavailable, check your phone's media volume.", true);
-        startVoiceRecognition();
-      }
-    };
-    speech.speak(utterance);
-  }
-
-  function cleanupVoice() {
-    if (voiceRestartTimer) clearTimeout(voiceRestartTimer);
-    voiceRestartTimer = null;
-    voiceMode = false;
-    voiceMuted = false;
-    voiceSpeaking = false;
-    stopVoiceRecognition();
-    voiceRecognition = null;
-    window.speechSynthesis?.cancel();
-    voiceMic?.classList.remove("is-muted");
-    if (voiceMic) {
-      voiceMic.innerHTML = '🎙<small>Mute</small>';
-      voiceMic.setAttribute("aria-label", "Mute microphone");
-    }
-  }
-
-  function openVoiceMode() {
-    if (voiceMode) return;
     voiceMode = true;
     voiceMuted = false;
-    voiceSpeaking = false;
     document.body.classList.add("nexagpt-voice-open");
     voiceStage.hidden = false;
     voiceStage.setAttribute("aria-hidden", "false");
+    if (voiceMic) {
+      voiceMic.classList.remove("is-muted");
+      voiceMic.innerHTML = '🎙<small>Mute</small>';
+      voiceMic.setAttribute("aria-label", "Mute microphone");
+    }
     renderVoiceTranscript();
-    setVoiceStatus("I'm here. Let's talk.", "Connecting to your phone's microphone…", true);
+    setVoiceStatus("I'm here. Let's talk.", "Connecting securely to Gemini Live…", true);
+
+    voiceSession = new window.NexaGeminiLiveVoice({
+      getAuthToken: accessToken,
+      history: (active().messages || []).slice(-10).map(item => ({
+        role: item.role,
+        content: item.content
+      })),
+      onStatus: (title, message, activeState) => setVoiceStatus(title, message, activeState),
+      onUserTranscript: spoken => {
+        add("user", spoken);
+        renderVoiceTranscript();
+      },
+      onAssistantTranscript: reply => {
+        add("assistant", reply);
+        renderVoiceTranscript();
+      }
+    });
+
     try {
-      voiceRecognition = makeVoiceRecognition();
-      startVoiceRecognition();
+      await voiceSession.start();
     } catch (error) {
-      setVoiceStatus("Voice unavailable", error.message || "Try Chrome on Android.");
+      console.error("NexaGPT Gemini Live voice:", error);
+      setVoiceStatus("Voice connection failed", error.message || "Please check your internet connection and try again.");
+      voiceSession?.close();
+      voiceSession = null;
     }
   }
 
   function closeVoiceMode() {
-    cleanupVoice();
-    voiceStage.hidden = true;
-    voiceStage.setAttribute("aria-hidden", "true");
+    voiceSession?.close();
+    voiceSession = null;
+    voiceMode = false;
+    voiceMuted = false;
+    if (voiceStage) {
+      voiceStage.hidden = true;
+      voiceStage.setAttribute("aria-hidden", "true");
+    }
     document.body.classList.remove("nexagpt-voice-open");
+    if (voiceMic) {
+      voiceMic.classList.remove("is-muted");
+      voiceMic.innerHTML = '🎙<small>Mute</small>';
+      voiceMic.setAttribute("aria-label", "Mute microphone");
+    }
     setVoiceStatus("Conversation ended", "Your written conversation has been saved.");
   }
 
   voiceButton?.addEventListener("click", openVoiceMode);
   voiceMic?.addEventListener("click", () => {
-    if (!voiceMode) return;
+    if (!voiceMode || !voiceSession) return;
     voiceMuted = !voiceMuted;
-    if (voiceMuted) {
-      stopVoiceRecognition();
-      voiceMic.classList.add("is-muted");
-      voiceMic.innerHTML = '🔇<small>Unmute</small>';
-      voiceMic.setAttribute("aria-label", "Unmute microphone");
-      setVoiceStatus("Microphone muted", "Tap Unmute when you want to speak.");
-    } else {
-      voiceMic.classList.remove("is-muted");
-      voiceMic.innerHTML = '🎙<small>Mute</small>';
-      voiceMic.setAttribute("aria-label", "Mute microphone");
-      setVoiceStatus("I'm listening", "Speak naturally. I'm ready.", true);
-      startVoiceRecognition();
-    }
+    voiceSession.setMuted(voiceMuted);
+    voiceMic.classList.toggle("is-muted", voiceMuted);
+    voiceMic.innerHTML = voiceMuted ? '🔇<small>Unmute</small>' : '🎙<small>Mute</small>';
+    voiceMic.setAttribute("aria-label", voiceMuted ? "Unmute microphone" : "Mute microphone");
   });
   $("#voiceEnd")?.addEventListener("click", closeVoiceMode);
   $("#closeVoice")?.addEventListener("click", closeVoiceMode);
