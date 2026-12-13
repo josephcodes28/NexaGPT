@@ -5,6 +5,28 @@ function normalizeConcept(concept,index){return {...concept,id:concept?.id||`con
 export async function handleWebsite(ctx){
  const brief=clean(ctx.message,9000),projectContext=JSON.stringify(ctx.projectContext||null),chosen=ctx.selection,websiteType=ctx.task?.websiteType||"website";
  if(websiteType==="backend"||websiteType==="fullstack")return {reply:websiteType==="backend"?"I understood that you want a BACKEND-only system (server/API, database and business logic), not a frontend website. The current website engine does not yet generate or test backend-only projects, so I will not give you a frontend and pretend it is a backend. This capability still needs to be implemented.":"I understood that you want a FULL-STACK website (frontend plus a real backend, database and business logic). The current website engine currently generates frontend files only, so I will not claim that a frontend prototype is a complete full-stack system. Full-stack generation still needs to be implemented."};
+
+ const savedProject=ctx.projectContext?.project||null;
+ const savedFiles=savedProject?.metadata?.latestArtifactFiles;
+ if(!chosen && savedProject?.metadata?.artifactType==="website" && savedFiles?.html && savedFiles?.css && savedFiles?.js && ["edit","continue"].includes(ctx.task?.operation)){
+  const prompt=`You are editing an EXISTING NexaGPT website project. Do not start a new project or return design concepts.
+PROJECT NAME: ${clean(savedProject.name,160)}
+SAVED PROJECT SUMMARY: ${clean(savedProject.summary,5000)}
+USER'S REQUESTED CHANGE: ${brief}
+CURRENT COMPLETE FILES:
+index.html:
+${savedFiles.html}
+style.css:
+${savedFiles.css}
+script.js:
+${savedFiles.js}
+Return JSON only: {"projectName":"...","summary":"...","html":"complete updated HTML","css":"complete updated CSS","js":"complete updated JavaScript","features":["..."],"ownerSetupNeeded":["..."]}.
+Preserve the existing website's identity, layout, content and working features unless the user asks to change them. Implement the requested change in the correct files, keep all three files complete, link style.css and script.js correctly, and do not silently remove existing features. Do not claim backend, database, payment processing, real booking submission or authentication unless actually implemented. Never invent real contact details or business facts.`;
+  const raw=await callGemini(prompt,{json:true,maxOutputTokens:20000}),data=parseJson(raw,null);
+  const html=clean(data?.html,120000),css=clean(data?.css,120000),js=clean(data?.js,120000);
+  if(!html||!css||!js)throw new Error("I couldn't safely update the existing website because the AI did not return all three complete files. The saved project remains unchanged.");
+  return {reply:`I've updated the existing website, ${clean(data.projectName,120)||clean(savedProject.name,120)}. The previous project was preserved and the requested changes were applied.`,artifact:{type:"website",title:clean(data.projectName,160)||clean(savedProject.name,160),summary:clean(data.summary,1200)||clean(savedProject.summary,1200),files:{html,css,js},features:Array.isArray(data.features)?data.features.slice(0,24):[],ownerSetupNeeded:Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,10):[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
+ }
  if(!chosen){
   const stylePreference=requestedStyle(brief);
   const prompt=`Saved project context (continue the same project and preserve previous decisions): ${projectContext}
