@@ -141,7 +141,7 @@ export function countChemicalAtoms(formula) {
 }
 
 export function analyzeChemicalEquation(equation) {
-  const source = String(equation || "").replace(/[₀-₉]/g, digit => String("₀₁₂₃₄₅₆₇₈₉".indexOf(digit))).replace(/\\s+/g, "");
+  const source = String(equation || "").replace(/[₀-₉]/g, digit => String("₀₁₂₃₄₅₆₇₈₉".indexOf(digit))).replace(/\s+/g, "");
   const arrow = source.includes("→") ? "→" : source.includes("->") ? "->" : "";
   if (!arrow) return null;
   const sides = source.split(arrow);
@@ -150,7 +150,7 @@ export function analyzeChemicalEquation(equation) {
     const total = {};
     const compounds = side.split("+");
     for (const compound of compounds) {
-      const match = compound.match(/^(\\d*)([A-Z].*)$/);
+      const match = compound.match(/^(\d*)([A-Z].*)$/);
       if (!match) return null;
       const coefficient = Number(match[1] || 1);
       if (!Number.isSafeInteger(coefficient) || coefficient < 1) return null;
@@ -221,14 +221,14 @@ export async function handleLearn(ctx) {
     .map(item => item.role + ": " + clean(item.content, 1000)).join("\n");
   const question = clean(ctx.task?.userGoal || ctx.message, 10000);
   const verifiedMath = solveSimpleLinearEquation(question);
-  const chemistryCheckRequested = /\\b(check|verify)\\b|is\\s+(?:this|the)\\s+(?:equation\\s+)?balanced|whether.*balanced/i.test(question);
+  const chemistryCheckRequested = /\b(check|verify)\b|is\s+(?:this|the)\\s+(?:equation\\s+)?balanced|whether.*balanced/i.test(question);
   const chemistryAnalysis = chemistryCheckRequested ? analyzeChemicalEquation(question) : null;
   if (chemistryAnalysis) {
     const formatAtoms = counts => Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)).map(([element, amount]) => `${element}: ${amount}`).join(", ");
     const verdict = chemistryAnalysis.balanced ? "Yes, the equation is balanced." : "No, the equation is not balanced.";
     return {
       status: "lesson_complete",
-      reply: `Answer: ${verdict}\\n\\n### Atom-count verification\\n\\n- Left side: ${formatAtoms(chemistryAnalysis.left)}\\n- Right side: ${formatAtoms(chemistryAnalysis.right)}\\n\\nEach element must have the same number of atoms on both sides. ${chemistryAnalysis.balanced ? "The counts match, so the equation obeys conservation of atoms." : "At least one element has different counts, so the equation needs balancing. No coefficients have been changed automatically."}`,
+      reply: `Answer: ${verdict}\n\n### Atom-count verification\n\n- Left side: ${formatAtoms(chemistryAnalysis.left)}\n- Right side: ${formatAtoms(chemistryAnalysis.right)}\n\nEach element must have the same number of atoms on both sides. ${chemistryAnalysis.balanced ? "The counts match, so the equation obeys conservation of atoms." : "At least one element has different counts, so the equation needs balancing. No coefficients have been changed automatically."}`,
       learning: {
         note: "This check verifies atom counts only. It does not independently verify reaction conditions, chemical feasibility, or ionic charge."
       }
