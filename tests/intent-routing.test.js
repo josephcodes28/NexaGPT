@@ -73,3 +73,10 @@ test("routes school subjects and step-by-step learning to the learning engine", 
   assert.equal(detectIntent("Teach me algebra"), "learn");
   assert.equal(detectIntent("Tell me a funny joke"), "chat");
 });
+
+
+test("routes niche discovery and current creator trends to ideas research", () => {
+  assert.equal(detectIntent("Find me profitable niches that are going viral now"), "ideas");
+  assert.equal(detectIntent("What content niches are trending on TikTok?"), "ideas");
+  assert.equal(detectIntent("Give me popular faceless YouTube channel ideas"), "ideas");
+});
