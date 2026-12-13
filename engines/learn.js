@@ -234,6 +234,60 @@ export function solveBasicSpeedProblem(question) {
   };
 }
 
+
+export function solveBasicAccelerationProblem(question) {
+  const text = String(question || "").replace(/,/g, "");
+  if (!/\\b(acceleration|accelerate|deceleration)\\b/i.test(text)) return null;
+
+  const velocities = [...text.matchAll(/(-?\\d+(?:\\.\\d+)?)\\s*(km\\/h|m\\/s)\\b/gi)];
+  const times = [...text.matchAll(/(\\d+(?:\\.\\d+)?)\\s*(seconds?|secs?|sec|s|minutes?|mins?|min)\\b/gi)];
+  if (velocities.length !== 2 || times.length !== 1) return null;
+
+  const toMetersPerSecond = match => {
+    const value = Number(match[1]);
+    const unit = match[2].toLowerCase();
+    return unit === "km/h" ? value / 3.6 : value;
+  };
+  const initialVelocity = toMetersPerSecond(velocities[0]);
+  const finalVelocity = toMetersPerSecond(velocities[1]);
+  const timeValue = Number(times[0][1]);
+  const timeUnit = times[0][2].toLowerCase();
+  const timeSeconds = timeValue * (/^(min|mins|minute|minutes)$/.test(timeUnit) ? 60 : 1);
+  if (!Number.isFinite(initialVelocity) || !Number.isFinite(finalVelocity) ||
+      !(timeSeconds > 0) || !Number.isFinite((finalVelocity - initialVelocity) / timeSeconds)) return null;
+
+  const acceleration = (finalVelocity - initialVelocity) / timeSeconds;
+  const fmt = value => Number(value.toPrecision(8)).toString();
+  return {
+    initialVelocity,
+    finalVelocity,
+    timeSeconds,
+    acceleration,
+    reply: `Answer: The acceleration is ${fmt(acceleration)} m/s².
+
+### Step-by-step solution
+
+1. **Write the known values.**
+   - Initial velocity (u) = ${fmt(initialVelocity)} m/s
+   - Final velocity (v) = ${fmt(finalVelocity)} m/s
+   - Time (t) = ${fmt(timeSeconds)} s
+
+2. **Choose the formula.**
+   Acceleration = (final velocity − initial velocity) ÷ time.
+
+3. **Substitute the values.**
+   a = (${fmt(finalVelocity)} − ${fmt(initialVelocity)}) ÷ ${fmt(timeSeconds)}
+
+4. **Calculate.**
+   a = ${fmt(acceleration)} m/s²
+
+5. **Check the units.**
+   (m/s) ÷ s = m/s².
+
+**Verified answer: ${fmt(acceleration)} m/s².**`
+  };
+}
+
 const GUIDE = `
 You are NexaGPT: an accurate problem solver AND a patient teacher.
 IMPORTANT RESPONSE ORDER: Solve the user's actual question first. Put the direct final answer at the very top, clearly labelled "Answer". Do not begin with a lesson, introduction, or generic teaching advice. After the answer, show the working step by step and teach the method in simple language.
@@ -280,6 +334,16 @@ export async function handleLearn(ctx) {
     .map(item => item.role + ": " + clean(item.content, 1000)).join("\n");
   const question = clean(ctx.task?.userGoal || ctx.message, 10000);
   const verifiedMath = solveSimpleLinearEquation(question);
+  const verifiedAcceleration = solveBasicAccelerationProblem(question);
+  if (verifiedAcceleration) {
+    return {
+      status: "lesson_complete",
+      reply: verifiedAcceleration.reply,
+      learning: {
+        note: "This deterministic solver handles acceleration from exactly two stated velocities and one time value. It converts km/h to m/s and does not infer missing or ambiguous values."
+      }
+    };
+  }
   const verifiedSpeed = solveBasicSpeedProblem(question);
   if (verifiedSpeed) {
     return {
