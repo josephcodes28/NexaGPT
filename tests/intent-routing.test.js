@@ -80,3 +80,11 @@ test("routes niche discovery and current creator trends to ideas research", () =
   assert.equal(detectIntent("What content niches are trending on TikTok?"), "ideas");
   assert.equal(detectIntent("Give me popular faceless YouTube channel ideas"), "ideas");
 });
+
+
+test("infers project edits and continuation from short follow-up requests", () => {
+  assert.equal(normalizeTask({ route: "website" }, "Add online ordering").operation, "edit");
+  assert.equal(normalizeTask({ route: "app" }, "Change the home screen and add customer profiles").operation, "edit");
+  assert.equal(normalizeTask({ route: "game" }, "Continue the game we were building").operation, "continue");
+  assert.equal(normalizeTask({ route: "website" }, "Build a new restaurant website").operation, "create");
+});
