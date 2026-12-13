@@ -294,7 +294,7 @@ export function solveBasicForceProblem(question) {
   if (!/\b(force|newton'?s second law)\b/i.test(text)) return null;
 
   const masses = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(kg|kilograms?|g|grams?)\b/gi)];
-  const accelerations = [...text.matchAll(/(-?\d+(?:\.\d+)?)\s*m\s*\/\s*s(?:\^?2|²)\b/gi)];
+  const accelerations = [...text.matchAll(/(-?\d+(?:\.\d+)?)\s*m\s*\/\s*s(?:\^?2|²)(?![\w])/gi)];
   if (masses.length !== 1 || accelerations.length !== 1) return null;
 
   const massValue = Number(masses[0][1]);
