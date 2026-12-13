@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detectIntent, normalizeTask } from "../lib/dispatcher.js";
+import { detectIntent, normalizeTask, routeFromSavedProject } from "../lib/dispatcher.js";
 
 test("routes 2D and 3D game requests to the game engine", () => {
   assert.equal(detectIntent("Create a 2D platform game"), "game");
@@ -87,4 +87,13 @@ test("infers project edits and continuation from short follow-up requests", () =
   assert.equal(normalizeTask({ route: "app" }, "Change the home screen and add customer profiles").operation, "edit");
   assert.equal(normalizeTask({ route: "game" }, "Continue the game we were building").operation, "continue");
   assert.equal(normalizeTask({ route: "website" }, "Build a new restaurant website").operation, "create");
+});
+
+
+test("uses saved project type when short edit requests have no explicit project keyword", () => {
+  assert.equal(routeFromSavedProject("Add online ordering", { project: { metadata: { artifactType: "website" } } }), "website");
+  assert.equal(routeFromSavedProject("Make it mobile friendly", { project: { metadata: { artifactType: "app" } } }), "app");
+  assert.equal(routeFromSavedProject("Add three new levels", { project: { metadata: { artifactType: "game" } } }), "game");
+  assert.equal(routeFromSavedProject("Explain how the project works", { project: { metadata: { artifactType: "website" } } }), "");
+  assert.equal(routeFromSavedProject("Add online ordering", null), "");
 });
