@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { solveBasicSpeedProblem, solveSimpleLinearEquation, countChemicalAtoms, analyzeChemicalEquation, extractChemicalEquation, verifyChemicalEquation } from "../engines/learn.js";
+import { solveBasicAccelerationProblem, solveBasicSpeedProblem, solveSimpleLinearEquation, countChemicalAtoms, analyzeChemicalEquation, extractChemicalEquation, verifyChemicalEquation } from "../engines/learn.js";
 
 test("solves and independently verifies a linear equation with brackets", () => {
   const result = solveSimpleLinearEquation("3(2x-4)+5=23");
@@ -120,3 +120,26 @@ test("does not guess speed when distance or time is ambiguous", () => {
   assert.equal(solveBasicSpeedProblem("A car travels 100 m in 20 s and 2 km in 1 hour. Find speed."), null);
 });
 
+
+test("solves acceleration and converts km/h to m/s", () => {
+  const result = solveBasicAccelerationProblem("A car speeds up from 10 m/s to 20 m/s in 5 seconds. Find acceleration.");
+  assert.ok(result);
+  assert.equal(result.initialVelocity, 10);
+  assert.equal(result.finalVelocity, 20);
+  assert.equal(result.timeSeconds, 5);
+  assert.equal(result.acceleration, 2);
+});
+
+test("handles negative acceleration when an object slows down", () => {
+  const result = solveBasicAccelerationProblem("A vehicle slows from 72 km/h to 36 km/h in 5 s. Calculate deceleration.");
+  assert.ok(result);
+  assert.equal(result.initialVelocity, 20);
+  assert.equal(result.finalVelocity, 10);
+  assert.equal(result.acceleration, -2);
+});
+
+test("does not guess acceleration when values are missing or ambiguous", () => {
+  assert.equal(solveBasicAccelerationProblem("Find acceleration when velocity changes."), null);
+  assert.equal(solveBasicAccelerationProblem("Acceleration from 10 m/s to 20 m/s."), null);
+  assert.equal(solveBasicAccelerationProblem("Acceleration from 10 m/s to 20 m/s in 5 s and 2 s."), null);
+});
