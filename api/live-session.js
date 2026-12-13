@@ -55,8 +55,7 @@ export default async function handler(req, res) {
             config: {
               responseModalities: ["AUDIO"],
               inputAudioTranscription: {},
-              outputAudioTranscription: {},
-              sessionResumption: {}
+              outputAudioTranscription: {}
             }
           }
         }),
