@@ -334,6 +334,89 @@ export function solveBasicForceProblem(question) {
   };
 }
 
+export function solveBasicWorkEnergyProblem(question) {
+  const text = String(question || "").replace(/,/g, "");
+  const asksKinetic = /kinetic\s+energy|\bKE\b/i.test(text);
+  const asksWork = /\bwork\b/i.test(text);
+  if (asksKinetic === asksWork) return null;
+
+  const fmt = value => Number(value.toPrecision(8)).toString();
+
+  if (asksWork) {
+    const forces = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(?:N|newtons?)\b/gi)];
+    const distances = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(?:m|metres?|meters?)\b/gi)];
+    if (forces.length !== 1 || distances.length !== 1) return null;
+    const force = Number(forces[0][1]);
+    const distance = Number(distances[0][1]);
+    const work = force * distance;
+    if (!Number.isFinite(work) || force < 0 || distance < 0) return null;
+    return {
+      kind: "work",
+      work,
+      reply: `Answer: The work done is ${fmt(work)} joules (J).
+
+### Step-by-step solution
+
+1. **Write the known values.**
+   - Force = ${fmt(force)} N
+   - Distance moved in the direction of the force = ${fmt(distance)} m
+
+2. **Choose the formula.**
+   Work = force × distance, or W = Fd.
+
+3. **Substitute the values.**
+   W = ${fmt(force)} × ${fmt(distance)}
+
+4. **Calculate.**
+   W = ${fmt(work)} J
+
+5. **Check the units.**
+   N × m = J (joule).
+
+**Verified answer: ${fmt(work)} J.** This simple formula assumes the force acts in the direction of the movement.`
+    };
+  }
+
+  const masses = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(kg|kilograms?|g|grams?)\b/gi)];
+  const speeds = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(m\s*\/\s*s|km\s*\/\s*h)\b/gi)];
+  if (masses.length !== 1 || speeds.length !== 1) return null;
+  const massValue = Number(masses[0][1]);
+  const massUnit = masses[0][2].toLowerCase();
+  const massKg = /^(g|gram|grams)$/.test(massUnit) ? massValue / 1000 : massValue;
+  const speedValue = Number(speeds[0][1]);
+  const speedUnit = speeds[0][2].toLowerCase().replace(/\s/g, "");
+  const speedMs = speedUnit === "km/h" ? speedValue / 3.6 : speedValue;
+  const energy = 0.5 * massKg * speedMs * speedMs;
+  if (!(massKg > 0) || speedMs < 0 || !Number.isFinite(energy)) return null;
+  return {
+    kind: "kinetic_energy",
+    kineticEnergy: energy,
+    massKilograms: massKg,
+    speedMetersPerSecond: speedMs,
+    reply: `Answer: The kinetic energy is ${fmt(energy)} joules (J).
+
+### Step-by-step solution
+
+1. **Write the known values.**
+   - Mass = ${fmt(massKg)} kg
+   - Speed = ${fmt(speedMs)} m/s
+
+2. **Choose the formula.**
+   Kinetic energy = ½ × mass × speed², or KE = ½mv².
+
+3. **Substitute the values.**
+   KE = ½ × ${fmt(massKg)} × ${fmt(speedMs)}²
+
+4. **Calculate.**
+   KE = ${fmt(energy)} J
+
+5. **Check the units.**
+   kg × (m/s)² = kg·m²/s² = J.
+
+**Verified answer: ${fmt(energy)} J.**`
+  };
+}
+
 const GUIDE = `
 You are NexaGPT: an accurate problem solver AND a patient teacher.
 IMPORTANT RESPONSE ORDER: Solve the user's actual question first. Put the direct final answer at the very top, clearly labelled "Answer". Do not begin with a lesson, introduction, or generic teaching advice. After the answer, show the working step by step and teach the method in simple language.
@@ -379,6 +462,18 @@ export async function handleLearn(ctx) {
   const history = normalizeHistory(ctx.history).slice(-8)
     .map(item => item.role + ": " + clean(item.content, 1000)).join("\n");
   const question = clean(ctx.task?.userGoal || ctx.message, 10000);
+  const verifiedWorkEnergy = solveBasicWorkEnergyProblem(question);
+  if (verifiedWorkEnergy) {
+    return {
+      status: "lesson_complete",
+      reply: verifiedWorkEnergy.reply,
+      learning: {
+        note: verifiedWorkEnergy.kind === "work"
+          ? "This solver handles work = force × distance for a force acting along the movement."
+          : "This solver handles kinetic energy = ½ × mass × speed² and converts grams and km/h to SI units."
+      }
+    };
+  }
   const verifiedMath = solveSimpleLinearEquation(question);
   const verifiedForce = solveBasicForceProblem(question);
   if (verifiedForce) {
