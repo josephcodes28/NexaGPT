@@ -830,6 +830,7 @@
         role: item.role,
         content: item.content
       })),
+      voiceName: localStorage.getItem("nexagpt_voice_name_v1") || "Aoede",
       onStatus: (title, message, activeState) => setVoiceStatus(title, message, activeState),
       onUserTranscript: spoken => {
         add("user", spoken);
