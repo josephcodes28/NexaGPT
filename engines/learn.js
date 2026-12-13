@@ -288,6 +288,52 @@ export function solveBasicAccelerationProblem(question) {
   };
 }
 
+
+export function solveBasicForceProblem(question) {
+  const text = String(question || "").replace(/,/g, "");
+  if (!/\\b(force|newton'?s second law)\\b/i.test(text)) return null;
+
+  const masses = [...text.matchAll(/(\\d+(?:\\.\\d+)?)\\s*(kg|kilograms?|g|grams?)\\b/gi)];
+  const accelerations = [...text.matchAll(/(-?\\d+(?:\\.\\d+)?)\\s*m\\s*\\/\\s*s(?:\\^?2|²)\\b/gi)];
+  if (masses.length !== 1 || accelerations.length !== 1) return null;
+
+  const massValue = Number(masses[0][1]);
+  const massUnit = masses[0][2].toLowerCase();
+  const massKilograms = /^(g|gram|grams)$/.test(massUnit) ? massValue / 1000 : massValue;
+  const acceleration = Number(accelerations[0][1]);
+  if (!(massKilograms > 0) || !Number.isFinite(acceleration) ||
+      !Number.isFinite(massKilograms * acceleration)) return null;
+
+  const force = massKilograms * acceleration;
+  const fmt = value => Number(value.toPrecision(8)).toString();
+  return {
+    massKilograms,
+    acceleration,
+    force,
+    reply: `Answer: The force is ${fmt(force)} newtons (N).
+
+### Step-by-step solution
+
+1. **Write the known values.**
+   - Mass = ${masses[0][1]} ${massUnit} = ${fmt(massKilograms)} kg
+   - Acceleration = ${fmt(acceleration)} m/s²
+
+2. **Choose Newton’s second law.**
+   Force = mass × acceleration, or F = ma.
+
+3. **Substitute the values.**
+   F = ${fmt(massKilograms)} × ${fmt(acceleration)}
+
+4. **Calculate.**
+   F = ${fmt(force)} N
+
+5. **Check the units.**
+   kg × m/s² = kg·m/s², which is one newton (N).
+
+**Verified answer: ${fmt(force)} N.**`
+  };
+}
+
 const GUIDE = `
 You are NexaGPT: an accurate problem solver AND a patient teacher.
 IMPORTANT RESPONSE ORDER: Solve the user's actual question first. Put the direct final answer at the very top, clearly labelled "Answer". Do not begin with a lesson, introduction, or generic teaching advice. After the answer, show the working step by step and teach the method in simple language.
@@ -334,6 +380,16 @@ export async function handleLearn(ctx) {
     .map(item => item.role + ": " + clean(item.content, 1000)).join("\n");
   const question = clean(ctx.task?.userGoal || ctx.message, 10000);
   const verifiedMath = solveSimpleLinearEquation(question);
+  const verifiedForce = solveBasicForceProblem(question);
+  if (verifiedForce) {
+    return {
+      status: "lesson_complete",
+      reply: verifiedForce.reply,
+      learning: {
+        note: "This deterministic solver handles force = mass × acceleration when exactly one mass and one acceleration are clearly stated. It converts grams to kilograms and rejects missing or ambiguous values."
+      }
+    };
+  }
   const verifiedAcceleration = solveBasicAccelerationProblem(question);
   if (verifiedAcceleration) {
     return {
