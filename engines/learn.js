@@ -180,6 +180,60 @@ export function verifyChemicalEquation(equation) {
   return result ? result.balanced : null;
 }
 
+
+export function solveBasicSpeedProblem(question) {
+  const text = String(question || "").replace(/,/g, "");
+  if (!/\\b(speed|velocity|how fast)\\b/i.test(text)) return null;
+
+  const lengths = [...text.matchAll(/(\\d+(?:\\.\\d+)?)\\s*(km|cm|mm|m)\\b/gi)];
+  const times = [...text.matchAll(/(\\d+(?:\\.\\d+)?)\\s*(hours?|hrs?|hr|h|minutes?|mins?|min|seconds?|secs?|sec|s)\\b/gi)];
+  if (lengths.length !== 1 || times.length !== 1) return null;
+
+  const lengthValue = Number(lengths[0][1]);
+  const lengthUnit = lengths[0][2].toLowerCase();
+  const timeValue = Number(times[0][1]);
+  const timeUnit = times[0][2].toLowerCase();
+  if (!(lengthValue > 0) || !(timeValue > 0) || !Number.isFinite(lengthValue / timeValue)) return null;
+
+  const distanceMeters = lengthValue * ({ km: 1000, m: 1, cm: 0.01, mm: 0.001 }[lengthUnit]);
+  const timeSeconds = timeValue * (
+    /^(h|hr|hrs|hour|hours)$/.test(timeUnit) ? 3600 :
+    /^(min|mins|minute|minutes)$/.test(timeUnit) ? 60 : 1
+  );
+  const speed = distanceMeters / timeSeconds;
+  const fmt = value => Number(value.toPrecision(8)).toString();
+  const originalDistance = `${lengthValue} ${lengthUnit}`;
+  const originalTime = `${timeValue} ${timeUnit}`;
+
+  return {
+    distanceMeters,
+    timeSeconds,
+    speedMetersPerSecond: speed,
+    speedKilometersPerHour: speed * 3.6,
+    reply: `Answer: The speed is ${fmt(speed)} m/s (approximately ${fmt(speed * 3.6)} km/h).
+
+### Step-by-step solution
+
+1. **Write the known values.**
+   - Distance = ${originalDistance} = ${fmt(distanceMeters)} m
+   - Time = ${originalTime} = ${fmt(timeSeconds)} s
+
+2. **Choose the formula.**
+   Speed = distance ÷ time.
+
+3. **Substitute the values.**
+   Speed = ${fmt(distanceMeters)} m ÷ ${fmt(timeSeconds)} s
+
+4. **Calculate.**
+   Speed = ${fmt(speed)} m/s
+
+5. **Check the units.**
+   Metres divided by seconds gives metres per second (m/s). Converting to km/h: ${fmt(speed)} × 3.6 = ${fmt(speed * 3.6)} km/h.
+
+**Verified answer: ${fmt(speed)} m/s.`
+  };
+}
+
 const GUIDE = `
 You are NexaGPT: an accurate problem solver AND a patient teacher.
 IMPORTANT RESPONSE ORDER: Solve the user's actual question first. Put the direct final answer at the very top, clearly labelled "Answer". Do not begin with a lesson, introduction, or generic teaching advice. After the answer, show the working step by step and teach the method in simple language.
@@ -226,6 +280,17 @@ export async function handleLearn(ctx) {
     .map(item => item.role + ": " + clean(item.content, 1000)).join("\n");
   const question = clean(ctx.task?.userGoal || ctx.message, 10000);
   const verifiedMath = solveSimpleLinearEquation(question);
+  const verifiedSpeed = solveBasicSpeedProblem(question);
+  if (verifiedSpeed) {
+    return {
+      status: "lesson_complete",
+      reply: verifiedSpeed.reply,
+      learning: {
+        note: "This deterministic solver currently handles speed = distance ÷ time when exactly one distance and one time are clearly provided. Other physics problems use the guided solver."
+      }
+    };
+  }
+
   const chemistryCheckRequested = /\b(check|verify)\b|is\s+(?:this|the)\s+(?:equation\s+)?balanced|whether.*balanced/i.test(question);
   const chemistryEquation = extractChemicalEquation(question);
   const chemistryAnalysis = chemistryCheckRequested && chemistryEquation ? analyzeChemicalEquation(chemistryEquation) : null;
