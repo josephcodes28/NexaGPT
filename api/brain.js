@@ -173,17 +173,13 @@ export default async function handler(req, res) {
             latestFiles: Object.keys(artifact.files || {}).slice(0, 12),
             latestArtifactFiles: (() => {
               const files = artifact.files && typeof artifact.files === "object" ? artifact.files : {};
-              const saved = {};
-              let total = 0;
-              for (const [name, content] of Object.entries(files).slice(0, 5)) {
-                if (typeof content !== "string") continue;
-                const safeName = clean(name, 80);
-                const safeContent = content.slice(0, 100000);
-                if (!safeName || total + safeContent.length > 240000) continue;
-                saved[safeName] = safeContent;
-                total += safeContent.length;
-              }
-              return saved;
+              const entries = Object.entries(files).slice(0, 5);
+              if (!entries.length || entries.some(([name, content]) =>
+                !clean(name, 80) || typeof content !== "string" || content.length > 120000
+              )) return {};
+              const total = entries.reduce((sum, [, content]) => sum + content.length, 0);
+              if (total > 240000) return {};
+              return Object.fromEntries(entries.map(([name, content]) => [clean(name, 80), content]));
             })(),
             selectedConcept: clean(artifact.selectedConcept, 120)
           }
