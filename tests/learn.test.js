@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { solveBasicAccelerationProblem, solveBasicForceProblem, solveBasicSpeedProblem, solveSimpleLinearEquation, countChemicalAtoms, analyzeChemicalEquation, extractChemicalEquation, verifyChemicalEquation } from "../engines/learn.js";
+import { solveBasicAccelerationProblem, solveBasicForceProblem, solveBasicWorkEnergyProblem, solveBasicSpeedProblem, solveSimpleLinearEquation, countChemicalAtoms, analyzeChemicalEquation, extractChemicalEquation, verifyChemicalEquation } from "../engines/learn.js";
 
 test("solves and independently verifies a linear equation with brackets", () => {
   const result = solveSimpleLinearEquation("3(2x-4)+5=23");
@@ -164,4 +164,28 @@ test("does not guess force when mass or acceleration is missing or ambiguous", (
   assert.equal(solveBasicForceProblem("Find the force on an object."), null);
   assert.equal(solveBasicForceProblem("Find force for 5 kg."), null);
   assert.equal(solveBasicForceProblem("Find force for 5 kg and 2 m/s² and 3 m/s²."), null);
+});
+
+
+test("calculates work from force and distance", () => {
+  const result = solveBasicWorkEnergyProblem("Find the work done when a force of 10 N moves an object 3 m.");
+  assert.ok(result);
+  assert.equal(result.kind, "work");
+  assert.equal(result.work, 30);
+});
+
+test("calculates kinetic energy and converts grams and km/h", () => {
+  const result = solveBasicWorkEnergyProblem("Find kinetic energy of a 1000 g object moving at 36 km/h.");
+  assert.ok(result);
+  assert.equal(result.kind, "kinetic_energy");
+  assert.equal(result.massKilograms, 1);
+  assert.equal(result.speedMetersPerSecond, 10);
+  assert.equal(result.kineticEnergy, 50);
+});
+
+test("does not guess work or kinetic energy when values are missing or ambiguous", () => {
+  assert.equal(solveBasicWorkEnergyProblem("Find the work done."), null);
+  assert.equal(solveBasicWorkEnergyProblem("Find work for 10 N and 3 m and 4 m."), null);
+  assert.equal(solveBasicWorkEnergyProblem("Find kinetic energy for 2 kg."), null);
+  assert.equal(solveBasicWorkEnergyProblem("Find kinetic energy for 2 kg at 3 m/s and 4 m/s."), null);
 });
