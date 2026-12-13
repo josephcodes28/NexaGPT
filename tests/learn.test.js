@@ -22,5 +22,5 @@ test("returns null for nonlinear equations it cannot verify", () => {
 });
 
 test("does not guess when a prompt contains multiple equations", () => {
-  assert.equal(solveSimpleLinearEquation("Solve x+2=5 and y+1=4"), null);
+  assert.equal(solveSimpleLinearEquation("Solve x+2=5 and 2x=6"), null);
 });
