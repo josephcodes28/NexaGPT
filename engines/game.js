@@ -1,6 +1,24 @@
 import {callGemini,parseJson,clean} from "../api/_shared.js";
 export async function handleGame(ctx){
  const brief=clean(ctx.message,9000),projectContext=JSON.stringify(ctx.projectContext||null),selectedDimension=String(ctx.selection?.dimension||"").toLowerCase(),requestedDimension=["2d","3d"].includes(ctx.task?.gameType)?ctx.task.gameType:(selectedDimension.startsWith("2d")?"2d":selectedDimension.startsWith("3d")?"3d":"game");
+
+ const savedProject=ctx.projectContext?.project||null;
+ const savedFiles=savedProject?.metadata?.latestArtifactFiles;
+ if(!ctx.selection && savedProject?.metadata?.artifactType==="game" && savedFiles?.html && savedFiles?.css && savedFiles?.js && ["edit","continue"].includes(ctx.task?.operation)){
+  const p=`Edit the EXISTING playable game project, not a new game. Project: ${clean(savedProject.name,160)}. Summary: ${clean(savedProject.summary,4000)}. User change: ${brief}
+Preserve the original game's dimension, controls, mechanics and existing levels unless the user asks to change them.
+Current complete files:
+index.html:
+${savedFiles.html}
+style.css:
+${savedFiles.css}
+script.js:
+${savedFiles.js}
+Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","styleCss":"complete CSS","scriptJs":"complete JavaScript","controls":["..."]}. Preserve all working gameplay, implement the requested change, keep all files complete and mobile-first. Do not claim Play Store publishing or hosting has occurred.`;
+  const d=parseJson(await callGemini(p,{json:true,maxOutputTokens:20000}),null);
+  if(!d?.indexHtml||!d?.styleCss||!d?.scriptJs)throw new Error("The existing game was not changed because complete replacement files were not returned.");
+  return {reply:`I've updated the existing game, ${d.projectName||savedProject.name}, while preserving its existing game direction.`,artifact:{type:"game",title:d.projectName||savedProject.name,summary:d.summary||savedProject.summary,files:{html:d.indexHtml,css:d.styleCss,js:d.scriptJs},features:d.controls||[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
+ }
  const dimensionRule=requestedDimension==="2d"?"STRICT DIMENSION: This must be a genuine 2D game. Use a 2D camera and flat 2D sprites/shapes; do not create a 3D scene.":requestedDimension==="3d"?"STRICT DIMENSION: This must be a genuine 3D game with a 3D world, perspective camera, depth, and 3D objects. Do not deliver a 2D game or merely a 3D-styled interface.":"Choose the dimension that best fits the request, and clearly state whether it is 2D or 3D.";
  if(!ctx.selection){
   const p=`Saved project context (continue the same game): ${projectContext}\\nYou are a game concept designer. Game request: ${brief}
