@@ -170,6 +170,11 @@ export function analyzeChemicalEquation(equation) {
   return { balanced, left, right };
 }
 
+export function extractChemicalEquation(text) {
+  const match = String(text || "").match(/[A-Z0-9()₀-₉+ ]+(?:->|→)[A-Z0-9()₀-₉+ ]+/);
+  return match ? match[0].trim() : "";
+}
+
 export function verifyChemicalEquation(equation) {
   const result = analyzeChemicalEquation(equation);
   return result ? result.balanced : null;
@@ -222,7 +227,8 @@ export async function handleLearn(ctx) {
   const question = clean(ctx.task?.userGoal || ctx.message, 10000);
   const verifiedMath = solveSimpleLinearEquation(question);
   const chemistryCheckRequested = /\b(check|verify)\b|is\s+(?:this|the)\s+(?:equation\s+)?balanced|whether.*balanced/i.test(question);
-  const chemistryAnalysis = chemistryCheckRequested ? analyzeChemicalEquation(question) : null;
+  const chemistryEquation = extractChemicalEquation(question);
+  const chemistryAnalysis = chemistryCheckRequested && chemistryEquation ? analyzeChemicalEquation(chemistryEquation) : null;
   if (chemistryAnalysis) {
     const formatAtoms = counts => Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)).map(([element, amount]) => `${element}: ${amount}`).join(", ");
     const verdict = chemistryAnalysis.balanced ? "Yes, the equation is balanced." : "No, the equation is not balanced.";
