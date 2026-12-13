@@ -43,3 +43,17 @@ test("still extracts and solves an equation from a natural-language prompt", () 
   assert.equal(result.x, "5");
   assert.equal(result.leftCheck, result.rightCheck);
 });
+
+test("solves equations containing division", () => {
+  const result = solveSimpleLinearEquation("x / 2 + 3 = 5");
+  assert.ok(result);
+  assert.equal(result.x, "4");
+  assert.equal(result.leftCheck, result.rightCheck);
+});
+
+test("solves equations containing decimal coefficients", () => {
+  const result = solveSimpleLinearEquation("0.5x = 1.5");
+  assert.ok(result);
+  assert.equal(result.x, "3");
+  assert.equal(result.leftCheck, result.rightCheck);
+});
