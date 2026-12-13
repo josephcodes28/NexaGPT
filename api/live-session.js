@@ -3,7 +3,7 @@ import { send, clean } from "../lib/shared.js";
 import { consumeAiRequest } from "../lib/usage-store.js";
 
 const LIVE_MODEL = "models/gemini-3.8-live";
-const TOKEN_URL = "https://generativelanguage.googleapis.com/v1alpha/auth_tokens";
+const TOKEN_URL = "https://generativelanguage.googleapis.com/v1beta/auth_tokens";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
