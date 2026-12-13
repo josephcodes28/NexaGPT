@@ -140,8 +140,8 @@ export function countChemicalAtoms(formula) {
   }
 }
 
-export function verifyChemicalEquation(equation) {
-  const source = String(equation || "").replace(/[₀-₉]/g, digit => String("₀₁₂₃₄₅₆₇₈₉".indexOf(digit))).replace(/\s+/g, "");
+export function analyzeChemicalEquation(equation) {
+  const source = String(equation || "").replace(/[₀-₉]/g, digit => String("₀₁₂₃₄₅₆₇₈₉".indexOf(digit))).replace(/\\s+/g, "");
   const arrow = source.includes("→") ? "→" : source.includes("->") ? "->" : "";
   if (!arrow) return null;
   const sides = source.split(arrow);
@@ -150,7 +150,7 @@ export function verifyChemicalEquation(equation) {
     const total = {};
     const compounds = side.split("+");
     for (const compound of compounds) {
-      const match = compound.match(/^(\d*)([A-Z].*)$/);
+      const match = compound.match(/^(\\d*)([A-Z].*)$/);
       if (!match) return null;
       const coefficient = Number(match[1] || 1);
       if (!Number.isSafeInteger(coefficient) || coefficient < 1) return null;
@@ -166,7 +166,13 @@ export function verifyChemicalEquation(equation) {
   const right = sideCounts(sides[1]);
   if (!left || !right) return null;
   const elements = new Set([...Object.keys(left), ...Object.keys(right)]);
-  return [...elements].every(element => (left[element] || 0) === (right[element] || 0));
+  const balanced = [...elements].every(element => (left[element] || 0) === (right[element] || 0));
+  return { balanced, left, right };
+}
+
+export function verifyChemicalEquation(equation) {
+  const result = analyzeChemicalEquation(equation);
+  return result ? result.balanced : null;
 }
 
 const GUIDE = `
