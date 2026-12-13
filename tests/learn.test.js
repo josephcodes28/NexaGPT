@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { solveSimpleLinearEquation, countChemicalAtoms, analyzeChemicalEquation, extractChemicalEquation, verifyChemicalEquation } from "../engines/learn.js";
+import { solveBasicSpeedProblem, solveSimpleLinearEquation, countChemicalAtoms, analyzeChemicalEquation, extractChemicalEquation, verifyChemicalEquation } from "../engines/learn.js";
 
 test("solves and independently verifies a linear equation with brackets", () => {
   const result = solveSimpleLinearEquation("3(2x-4)+5=23");
@@ -97,3 +97,26 @@ test("returns unknown for unsupported chemical equation notation", () => {
   assert.equal(verifyChemicalEquation("Na+ + Cl- -> NaCl"), null);
   assert.equal(verifyChemicalEquation("H2 + O2 = H2O"), null);
 });
+
+test("solves a speed problem and converts distance and time units", async () => {
+  const result = solveBasicSpeedProblem("A car travels 2 km in 10 minutes. Find its speed.");
+  assert.ok(result);
+  assert.equal(result.distanceMeters, 2000);
+  assert.equal(result.timeSeconds, 600);
+  assert.equal(result.speedMetersPerSecond, 2000 / 600);
+  assert.equal(result.speedKilometersPerHour, 12);
+});
+
+test("solves speed using metres and seconds", () => {
+  const result = solveBasicSpeedProblem("Distance is 100 m and time is 20 s. Calculate the speed.");
+  assert.ok(result);
+  assert.equal(result.speedMetersPerSecond, 5);
+  assert.equal(result.speedKilometersPerHour, 18);
+});
+
+test("does not guess speed when distance or time is ambiguous", () => {
+  assert.equal(solveBasicSpeedProblem("Find the speed of a car."), null);
+  assert.equal(solveBasicSpeedProblem("A car travels 100 m. Find its speed."), null);
+  assert.equal(solveBasicSpeedProblem("A car travels 100 m in 20 s and 2 km in 1 hour. Find speed."), null);
+});
+
