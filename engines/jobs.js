@@ -1,9 +1,14 @@
-import {clean} from "../api/_shared.js";
-export async function handleJobs(ctx){
- const query=clean(ctx.message,3000),key=process.env.TAVILY_API_KEY;
- if(!key)return {reply:"The remote-job engine is ready, but live job searching needs TAVILY_API_KEY (or another verified job-search provider) in Vercel. I can still help prepare a truthful CV, cover letter and application answers if you describe the role and share your experience.",status:"provider_not_connected"};
- const response=await fetch("https://api.tavily.com/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({api_key:key,query:`current legitimate remote job openings ${query} application official careers page`,search_depth:"advanced",max_results:8,include_answer:true}),signal:AbortSignal.timeout(25000)});
- const data=await response.json();if(!response.ok)throw new Error(data.message||"Job search failed.");
- const jobs=(data.results||[]).map(x=>({title:x.title,url:x.url,summary:x.content,source:new URL(x.url).hostname}));
- return {reply:jobs.length?`I found ${jobs.length} web results to review. Verify the role on the employer's official careers page before applying. I have not submitted any applications.`:"No matching job results were returned. Try a broader job title or location.",jobs};
+import { callGeminiWithSearch, clean } from "../lib/shared.js";
+export async function handleJobs(ctx) {
+  const query = clean(ctx.task?.userGoal || ctx.message, 4000);
+  const prompt = [
+    "You are NexaGPT remote-job research assistant. Search current web sources for real jobs matching: " + query,
+    "Prioritize official employer career pages and reputable job boards.",
+    "The user may be in Nigeria: classify eligibility as accepts applicants in Nigeria, worldwide, excludes Nigeria, or unclear. Never infer eligibility from remote alone.",
+    "For each role provide title, employer, location, eligibility, requirements, experience, salary only if published, deadline only if published, and direct application URL if found.",
+    "Distinguish live vacancies from general careers pages. Never invent employers, vacancies, pay, dates or links. Do not apply or contact anyone.",
+    "End with a checklist for verifying legitimacy and avoiding recruitment scams."
+  ].join("\n");
+  const result = await callGeminiWithSearch(prompt, { maxOutputTokens: 6000 });
+  return { status: "live_job_research_complete", reply: result.text, sources: result.sources.slice(0, 15), jobs: [], note: "Research leads only: confirm each vacancy is still open on the employer website before applying." };
 }
