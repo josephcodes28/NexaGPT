@@ -1,4 +1,4 @@
-const CACHE = "nexagpt-shell-v5-gemini-live";
+const CACHE = "nexagpt-shell-v6-voice-search";
 const APP_SHELL = ["/", "/index.html", "/style.css", "/script.js", "/voice-live.js", "/audio-processors/capture.worklet.js", "/audio-processors/playback.worklet.js", "/workspace.js", "/project-renderer.js", "/manifest.webmanifest", "/icons/nexagpt.svg"];
 
 self.addEventListener("install", event => {
