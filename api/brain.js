@@ -171,6 +171,20 @@ export default async function handler(req, res) {
           metadata: {
             artifactType: clean(artifact.type, 40),
             latestFiles: Object.keys(artifact.files || {}).slice(0, 12),
+            latestArtifactFiles: (() => {
+              const files = artifact.files && typeof artifact.files === "object" ? artifact.files : {};
+              const saved = {};
+              let total = 0;
+              for (const [name, content] of Object.entries(files).slice(0, 5)) {
+                if (typeof content !== "string") continue;
+                const safeName = clean(name, 80);
+                const safeContent = content.slice(0, 100000);
+                if (!safeName || total + safeContent.length > 240000) continue;
+                saved[safeName] = safeContent;
+                total += safeContent.length;
+              }
+              return saved;
+            })(),
             selectedConcept: clean(artifact.selectedConcept, 120)
           }
         });
