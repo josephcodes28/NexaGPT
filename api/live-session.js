@@ -50,10 +50,6 @@ export default async function handler(req, res) {
           uses: 1,
           expireTime: expiresAt,
           newSessionExpireTime: newSessionExpiresAt,
-          liveConnectConstraints: {
-            model: LIVE_MODEL,
-            config: { responseModalities: ["AUDIO"] }
-          }
         }),
         signal: AbortSignal.timeout(20000)
       });
