@@ -24,3 +24,22 @@ test("returns null for nonlinear equations it cannot verify", () => {
 test("does not guess when a prompt contains multiple equations", () => {
   assert.equal(solveSimpleLinearEquation("Solve x+2=5 and 2x=6"), null);
 });
+
+test("does not mistake the exponent in a nonlinear equation for a linear equation", () => {
+  assert.equal(solveSimpleLinearEquation("Solve x^2 = 4"), null);
+});
+
+test("does not extract a numeric fragment from an equation using another variable", () => {
+  assert.equal(solveSimpleLinearEquation("Solve y + 2 = 5"), null);
+});
+
+test("rejects multiple equations even when the second uses another variable", () => {
+  assert.equal(solveSimpleLinearEquation("Solve x = 2 and y = 3"), null);
+});
+
+test("still extracts and solves an equation from a natural-language prompt", () => {
+  const result = solveSimpleLinearEquation("Please solve 3(2x - 4) + 5 = 23.");
+  assert.ok(result);
+  assert.equal(result.x, "5");
+  assert.equal(result.leftCheck, result.rightCheck);
+});
