@@ -15,9 +15,13 @@ export async function handleResearch(ctx) {
   const result = await callGeminiWithSearch(prompt, { maxOutputTokens: 6000 });
   const sources = result.sources.slice(0, 12);
   return {
-    status: "research_complete",
+    status: result.liveSearchUnavailable ? "research_fallback_no_live_sources" : "research_complete",
     reply: result.text,
     sources,
+    liveSearchUnavailable: Boolean(result.liveSearchUnavailable),
+    notice: result.liveSearchUnavailable
+      ? "Gemini Search quota was reached. This is general guidance from the backup AI, not verified live research."
+      : "",
     images: []
   };
 }
