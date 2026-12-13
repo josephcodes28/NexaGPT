@@ -38,7 +38,7 @@ self.addEventListener("fetch", event => {
   }
 
   // JavaScript and CSS must be network-first so fixes cannot be trapped in an old PWA cache.
-  const isAppCode = /\\.(js|css)$/.test(url.pathname);
+  const isAppCode = /\.(js|css)$/.test(url.pathname);
   if (isAppCode) {
     event.respondWith(
       fetch(request, { cache: "no-store" }).then(response => {
@@ -54,7 +54,7 @@ self.addEventListener("fetch", event => {
 
   event.respondWith(
     caches.match(request).then(cached => cached || fetch(request).then(response => {
-      if (response.ok && /\\.(svg|webmanifest)$/.test(url.pathname)) {
+      if (response.ok && /\.(svg|webmanifest)$/.test(url.pathname)) {
         const copy = response.clone();
         caches.open(CACHE).then(cache => cache.put(request, copy));
       }
