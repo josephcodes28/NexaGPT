@@ -1,7 +1,7 @@
 class AudioCaptureProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.bufferSize = 512;
+    this.bufferSize = 1600;
     this.buffer = new Float32Array(this.bufferSize);
     this.bufferIndex = 0;
   }
