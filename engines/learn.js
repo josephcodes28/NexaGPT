@@ -100,6 +100,78 @@ export function solveSimpleLinearEquation(question) {
   } catch { return null; }
 }
 
+
+export function countChemicalAtoms(formula) {
+  const source = String(formula || "").replace(/[₀-₉]/g, digit => String("₀₁₂₃₄₅₆₇₈₉".indexOf(digit)));
+  if (!source || /[^A-Z a-z0-9()]/.test(source)) return null;
+  let index = 0;
+  function parseGroup(nested = false) {
+    const counts = {};
+    while (index < source.length) {
+      const char = source[index];
+      if (char === ")") {
+        if (!nested) throw new Error("unexpected closing parenthesis");
+        index++;
+        return counts;
+      }
+      if (char === "(") {
+        index++;
+        const inner = parseGroup(true);
+        const digits = source.slice(index).match(/^\d+/)?.[0] || "1";
+        index += digits.length;
+        for (const [element, amount] of Object.entries(inner)) {
+          counts[element] = (counts[element] || 0) + amount * Number(digits);
+        }
+        continue;
+      }
+      const element = source.slice(index).match(/^[A-Z][a-z]?/)?.[0];
+      if (!element) throw new Error("invalid element");
+      index += element.length;
+      const digits = source.slice(index).match(/^\d+/)?.[0] || "1";
+      index += digits.length;
+      counts[element] = (counts[element] || 0) + Number(digits);
+    }
+    if (nested) throw new Error("unclosed parenthesis");
+    return counts;
+  }
+  try {
+    const counts = parseGroup();
+    return Object.keys(counts).length ? counts : null;
+  } catch {
+    return null;
+  }
+}
+
+export function verifyChemicalEquation(equation) {
+  const source = String(equation || "").replace(/[₀-₉]/g, digit => String("₀₁₂₃₄₅₆₇₈₉".indexOf(digit))).replace(/\\s+/g, "");
+  const arrow = source.includes("→") ? "→" : source.includes("->") ? "->" : "";
+  if (!arrow) return null;
+  const sides = source.split(arrow);
+  if (sides.length !== 2 || !sides.every(Boolean)) return null;
+  function sideCounts(side) {
+    const total = {};
+    const compounds = side.split("+");
+    if (!compounds.length) return null;
+    for (const compound of compounds) {
+      const match = compound.match(/^(\\d*)([A-Z].*)$/);
+      if (!match) return null;
+      const coefficient = Number(match[1] || 1);
+      if (!Number.isSafeInteger(coefficient) || coefficient < 1) return null;
+      const atoms = countChemicalAtoms(match[2]);
+      if (!atoms) return null;
+      for (const [element, amount] of Object.entries(atoms)) {
+        total[element] = (total[element] || 0) + amount * coefficient;
+      }
+    }
+    return total;
+  }
+  const left = sideCounts(sides[0]);
+  const right = sideCounts(sides[1]);
+  if (!left || !right) return null;
+  const elements = new Set([...Object.keys(left), ...Object.keys(right)]);
+  return [...elements].every(element => (left[element] || 0) === (right[element] || 0));
+}
+
 const GUIDE = `
 You are NexaGPT: an accurate problem solver AND a patient teacher.
 IMPORTANT RESPONSE ORDER: Solve the user's actual question first. Put the direct final answer at the very top, clearly labelled "Answer". Do not begin with a lesson, introduction, or generic teaching advice. After the answer, show the working step by step and teach the method in simple language.
