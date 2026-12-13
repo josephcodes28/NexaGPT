@@ -49,7 +49,11 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           uses: 1,
           expireTime: expiresAt,
-          newSessionExpireTime: newSessionExpiresAt
+          newSessionExpireTime: newSessionExpiresAt,
+          liveConnectConstraints: {
+            model: LIVE_MODEL,
+            config: { responseModalities: ["AUDIO"] }
+          }
         }),
         signal: AbortSignal.timeout(20000)
       });
@@ -67,8 +71,8 @@ export default async function handler(req, res) {
       });
       let message = "Google could not create a Live Voice session.";
       if (upstream.status === 400) message = "Google rejected the Live Voice token request. Please try again later.";
-      else if (upstream.status === 401 || upstream.status === 403) message = "Google rejected the Gemini API key or this key does not have Live API access.";
-      else if (upstream.status === 429) message = "Gemini Live is temporarily rate-limited. Please wait and try again.";
+      else if (upstream.status === 401 || upstream.status === 403) message = providerMessage ? "Google rejected Gemini Live access: " + providerMessage : "Google rejected the Gemini API key or this key does not have Live API access.";
+      else if (upstream.status === 429) message = providerMessage ? "Gemini Live quota or rate limit: " + providerMessage : "Gemini Live is temporarily rate-limited. Please wait and try again.";
       else if (upstream.status >= 500) message = "Google's Live Voice service is temporarily unavailable.";
       return send(res, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502, {
         success: false,
