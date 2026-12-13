@@ -103,33 +103,31 @@ export function solveSimpleLinearEquation(question) {
 
 export function countChemicalAtoms(formula) {
   const source = String(formula || "").replace(/[₀-₉]/g, digit => String("₀₁₂₃₄₅₆₇₈₉".indexOf(digit)));
-  if (!source || /[^A-Z a-z0-9()]/.test(source)) return null;
+  const tokens = source.match(/[A-Z][a-z]?|\d+|[()]/g);
+  if (!tokens || tokens.join("") !== source) return null;
   let index = 0;
   function parseGroup(nested = false) {
     const counts = {};
-    while (index < source.length) {
-      const char = source[index];
-      if (char === ")") {
+    while (index < tokens.length) {
+      const token = tokens[index];
+      if (token === ")") {
         if (!nested) throw new Error("unexpected closing parenthesis");
         index++;
         return counts;
       }
-      if (char === "(") {
+      if (token === "(") {
         index++;
         const inner = parseGroup(true);
-        const digits = source.slice(index).match(/^\d+/)?.[0] || "1";
-        index += digits.length;
+        const multiplier = /^\d+$/.test(tokens[index] || "") ? Number(tokens[index++]) : 1;
         for (const [element, amount] of Object.entries(inner)) {
-          counts[element] = (counts[element] || 0) + amount * Number(digits);
+          counts[element] = (counts[element] || 0) + amount * multiplier;
         }
         continue;
       }
-      const element = source.slice(index).match(/^[A-Z][a-z]?/)?.[0];
-      if (!element) throw new Error("invalid element");
-      index += element.length;
-      const digits = source.slice(index).match(/^\d+/)?.[0] || "1";
-      index += digits.length;
-      counts[element] = (counts[element] || 0) + Number(digits);
+      if (!/^[A-Z][a-z]?$/.test(token)) throw new Error("invalid element");
+      index++;
+      const multiplier = /^\d+$/.test(tokens[index] || "") ? Number(tokens[index++]) : 1;
+      counts[token] = (counts[token] || 0) + multiplier;
     }
     if (nested) throw new Error("unclosed parenthesis");
     return counts;
