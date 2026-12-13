@@ -847,6 +847,7 @@
     } catch (error) {
       console.error("NexaGPT Gemini Live voice:", error);
       setVoiceStatus("Voice connection failed", error.message || "Please check your internet connection and try again.");
+      toast(error.message || "Voice connection failed. Please try again.");
       voiceSession?.close();
       voiceSession = null;
     }
