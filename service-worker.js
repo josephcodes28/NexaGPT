@@ -1,5 +1,5 @@
-const CACHE = "nexagpt-shell-v3-browser-voice";
-const APP_SHELL = ["/", "/index.html", "/style.css", "/script.js", "/workspace.js", "/project-renderer.js", "/manifest.webmanifest", "/icons/nexagpt.svg"];
+const CACHE = "nexagpt-shell-v4-gemini-live";
+const APP_SHELL = ["/", "/index.html", "/style.css", "/script.js", "/voice-live.js", "/audio-processors/capture.worklet.js", "/audio-processors/playback.worklet.js", "/workspace.js", "/project-renderer.js", "/manifest.webmanifest", "/icons/nexagpt.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
