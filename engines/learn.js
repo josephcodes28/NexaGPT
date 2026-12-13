@@ -3,9 +3,21 @@ import { callGemini, clean, normalizeHistory } from "../api/_shared.js";
 
 export function solveSimpleLinearEquation(question) {
   const source = String(question || "").replace(/[−–]/g, "-").replace(/[×]/g, "*").replace(/[÷]/g, "/");
-  const equations = source.match(/[0-9xX().+\-*\x2f\s]+=[0-9xX().+\-*\x2f\s]+/g);
-  if (!equations || equations.length !== 1) return null;
-  const parts = equations[0].trim().split("=");
+  if ((source.match(/=/g) || []).length !== 1) return null;
+  const equations = [...source.matchAll(/[0-9xX().+\\-*\\x2f\\s]+=[0-9xX().+\\-*\\x2f\\s]+/g)];
+  if (equations.length !== 1) return null;
+  const equationMatch = equations[0];
+  const rawEquation = equationMatch[0];
+  const leadingSpace = rawEquation.match(/^\\s*/)?.[0].length || 0;
+  const trailingSpace = rawEquation.match(/\\s*$/)?.[0].length || 0;
+  const equationStart = equationMatch.index + leadingSpace;
+  const equationEnd = equationMatch.index + rawEquation.length - trailingSpace;
+  const beforeEquation = source[equationStart - 1] || "";
+  const afterEquation = source[equationEnd] || "";
+  if (beforeEquation && !/[\\s:([{]/.test(beforeEquation)) return null;
+  if (afterEquation && !/[\\s.,;!?)}\\]]/.test(afterEquation)) return null;
+  const originalEquation = source.slice(equationStart, equationEnd).trim();
+  const parts = originalEquation.split("=");
   if (parts.length !== 2) return null;
 
   function parse(text) {
@@ -81,7 +93,7 @@ export function solveSimpleLinearEquation(question) {
       xDecimal: cleanNum(x),
       normalized: `${asFraction(a)}x = ${asFraction(b)}`,
       check: asFraction(checkLeft),
-      original: equations[0].trim(),
+      original: originalEquation,
       leftCheck: asFraction(checkLeft),
       rightCheck: asFraction(checkRight)
     };
