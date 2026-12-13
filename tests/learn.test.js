@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { solveBasicAccelerationProblem, solveBasicSpeedProblem, solveSimpleLinearEquation, countChemicalAtoms, analyzeChemicalEquation, extractChemicalEquation, verifyChemicalEquation } from "../engines/learn.js";
+import { solveBasicAccelerationProblem, solveBasicForceProblem, solveBasicSpeedProblem, solveSimpleLinearEquation, countChemicalAtoms, analyzeChemicalEquation, extractChemicalEquation, verifyChemicalEquation } from "../engines/learn.js";
 
 test("solves and independently verifies a linear equation with brackets", () => {
   const result = solveSimpleLinearEquation("3(2x-4)+5=23");
@@ -142,4 +142,26 @@ test("does not guess acceleration when values are missing or ambiguous", () => {
   assert.equal(solveBasicAccelerationProblem("Find acceleration when velocity changes."), null);
   assert.equal(solveBasicAccelerationProblem("Acceleration from 10 m/s to 20 m/s."), null);
   assert.equal(solveBasicAccelerationProblem("Acceleration from 10 m/s to 20 m/s in 5 s and 2 s."), null);
+});
+
+
+test("solves force using Newton's second law", () => {
+  const result = solveBasicForceProblem("Find the force when mass is 5 kg and acceleration is 2 m/s².");
+  assert.ok(result);
+  assert.equal(result.massKilograms, 5);
+  assert.equal(result.acceleration, 2);
+  assert.equal(result.force, 10);
+});
+
+test("converts grams to kilograms when calculating force", () => {
+  const result = solveBasicForceProblem("Calculate force for a mass of 500 g accelerating at 4 m/s^2.");
+  assert.ok(result);
+  assert.equal(result.massKilograms, 0.5);
+  assert.equal(result.force, 2);
+});
+
+test("does not guess force when mass or acceleration is missing or ambiguous", () => {
+  assert.equal(solveBasicForceProblem("Find the force on an object."), null);
+  assert.equal(solveBasicForceProblem("Find force for 5 kg."), null);
+  assert.equal(solveBasicForceProblem("Find force for 5 kg and 2 m/s² and 3 m/s²."), null);
 });
