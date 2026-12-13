@@ -4,7 +4,6 @@ import { callGemini, clean, normalizeHistory } from "../api/_shared.js";
 export function solveSimpleLinearEquation(question) {
   const source = String(question || "").replace(/[−–]/g, "-").replace(/[×]/g, "*").replace(/[÷]/g, "/");
   if ((source.match(/=/g) || []).length !== 1) return null;
-  if ((source.match(/=/g) || []).length !== 1) return null;
   const equations = [...source.matchAll(/[0-9xX().+*\/\s-]+=[0-9xX().+*\/\s-]+/g)];
   if (equations.length !== 1) return null;
   const equationMatch = equations[0];
