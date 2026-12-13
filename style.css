@@ -783,3 +783,24 @@ body > .voice-stage .voice-controls { flex:0 0 auto; padding-bottom:max(18px,env
 .voice-setting-label{font-size:12px;font-weight:700;color:var(--text)}
 .voice-setting-select{width:100%;max-width:520px;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font:inherit}
 .voice-setting-status{font-size:12px;color:var(--gold2);margin:0}
+
+
+/* Minimal full-screen voice face: one animated 3D-style face and one cancel control. */
+html.nexagpt-voice-open,body.nexagpt-voice-open{background:#000!important}
+body.nexagpt-voice-open{color:#fff!important}
+body > .voice-stage{position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100svh!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#000!important}
+body > .voice-stage[hidden]{display:none!important}
+body > .voice-stage .voice-face-area{position:absolute;inset:0;display:grid;place-items:center;padding:0!important;margin:0!important}
+body > .voice-stage .robot-orb{position:relative;width:min(72vw,360px)!important;height:min(72vw,360px)!important;max-width:360px;max-height:360px;flex:none!important;border-radius:50%;overflow:hidden;background:radial-gradient(ellipse at 34% 24%,#fff 0%,#e9f2ff 8%,#a8c9ff 20%,#477ce8 44%,#2147a6 69%,#09152f 100%)!important;box-shadow:inset -25px -35px 55px #07102ccc,inset 15px 12px 38px #ffffffb8,0 0 32px #477eff88,0 0 100px #3266ff66!important;transform:perspective(900px) rotateX(-7deg)}
+body > .voice-stage .robot-head-highlight{position:absolute;inset:7%;border-radius:50%;border:1px solid #e6f2ff99;box-shadow:inset 0 0 35px #ffffff50,0 0 25px #dceaff55}
+body > .voice-stage .robot-orb:before{content:"";position:absolute;left:16%;right:16%;top:31%;height:36%;border-radius:48% 48% 42% 42%;background:linear-gradient(155deg,#f6fbffdd,#8ebaff66 36%,#10295caa 100%);border:1px solid #e8f4ffbb;box-shadow:inset 0 8px 22px #ffffff88,inset 0 -15px 22px #10245d88,0 9px 24px #06132e88}
+body > .voice-stage .robot-eye{position:absolute;z-index:2;top:43%;width:clamp(17px,5vw,25px);height:clamp(23px,6vw,34px);border-radius:50%;background:radial-gradient(ellipse at 35% 25%,#fff 0%,#e8faff 35%,#8ed2ff 70%,#3e8cff 100%)!important;box-shadow:0 0 9px #fff,0 0 24px #bdeaff,0 0 42px #71aaff}
+body > .voice-stage .robot-eye.left{left:32%}body > .voice-stage .robot-eye.right{right:32%}
+body > .voice-stage .robot-mouth{position:absolute;z-index:2;left:calc(50% - 17px);top:63%;width:34px;height:8px;border-radius:50%;background:#cceaff;box-shadow:0 0 12px #a8dfff,0 0 24px #559dff}
+body > .voice-stage .robot-orb.is-active{animation:nexa-face-breathe 2.1s ease-in-out infinite}
+body > .voice-stage .robot-orb.is-active .robot-mouth{animation:nexa-face-talk .34s ease-in-out infinite alternate}
+body > .voice-stage .voice-cancel{position:absolute;right:clamp(22px,6vw,42px);bottom:calc(28px + env(safe-area-inset-bottom));width:76px;height:76px;border:0;border-radius:50%;background:#fff;color:#111;font-size:48px;font-weight:300;line-height:1;display:grid;place-items:center;box-shadow:0 5px 28px #ffffff33;cursor:pointer}
+body > .voice-stage .voice-cancel:active{transform:scale(.94)}
+@keyframes nexa-face-breathe{0%,100%{transform:perspective(900px) rotateX(-7deg) scale(1);filter:saturate(1)}50%{transform:perspective(900px) rotateX(-7deg) scale(1.055);filter:saturate(1.22)}}
+@keyframes nexa-face-talk{from{height:5px;transform:scaleX(.8)}to{height:16px;transform:scaleX(1.12)}}
+@media(prefers-reduced-motion:reduce){body > .voice-stage .robot-orb.is-active,body > .voice-stage .robot-mouth{animation:none!important}}
