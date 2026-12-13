@@ -10,5 +10,5 @@ export async function handleJobs(ctx) {
     "End with a checklist for verifying legitimacy and avoiding recruitment scams."
   ].join("\n");
   const result = await callGeminiWithSearch(prompt, { maxOutputTokens: 6000 });
-  return { status: "live_job_research_complete", reply: result.text, sources: result.sources.slice(0, 15), jobs: [], note: "Research leads only: confirm each vacancy is still open on the employer website before applying." };
+  return { status: result.liveSearchUnavailable ? "research_fallback_no_live_sources" : "live_job_research_complete", reply: result.text, sources: result.sources.slice(0, 15), liveSearchUnavailable: Boolean(result.liveSearchUnavailable), jobs: [], note: result.liveSearchUnavailable ? "Gemini Search quota was reached. No live vacancies or application links were verified; treat any general guidance as unverified." : "Research leads only: confirm each vacancy is still open on the employer website before applying." };
 }
