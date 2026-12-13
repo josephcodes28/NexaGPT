@@ -53,10 +53,10 @@ export default async function handler(req, res) {
           liveConnectConstraints: {
             model: LIVE_MODEL,
             config: {
-              responseModalities: ["AUDIO"],
-              inputAudioTranscription: {},
-              outputAudioTranscription: {}
-            }
+              responseModalities: ["AUDIO"]
+            },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {}
           }
         }),
         signal: AbortSignal.timeout(20000)
