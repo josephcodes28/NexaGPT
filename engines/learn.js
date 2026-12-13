@@ -183,10 +183,10 @@ export function verifyChemicalEquation(equation) {
 
 export function solveBasicSpeedProblem(question) {
   const text = String(question || "").replace(/,/g, "");
-  if (!/\\b(speed|velocity|how fast)\\b/i.test(text)) return null;
+  if (!/\b(speed|velocity|how fast)\b/i.test(text)) return null;
 
-  const lengths = [...text.matchAll(/(\\d+(?:\\.\\d+)?)\\s*(km|cm|mm|m)\\b/gi)];
-  const times = [...text.matchAll(/(\\d+(?:\\.\\d+)?)\\s*(hours?|hrs?|hr|h|minutes?|mins?|min|seconds?|secs?|sec|s)\\b/gi)];
+  const lengths = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(km|cm|mm|m)\b/gi)];
+  const times = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(hours?|hrs?|hr|h|minutes?|mins?|min|seconds?|secs?|sec|s)\b/gi)];
   if (lengths.length !== 1 || times.length !== 1) return null;
 
   const lengthValue = Number(lengths[0][1]);
