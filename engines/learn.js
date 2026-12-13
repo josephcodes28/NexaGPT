@@ -221,7 +221,7 @@ export async function handleLearn(ctx) {
     .map(item => item.role + ": " + clean(item.content, 1000)).join("\n");
   const question = clean(ctx.task?.userGoal || ctx.message, 10000);
   const verifiedMath = solveSimpleLinearEquation(question);
-  const chemistryCheckRequested = /\b(check|verify)\b|is\s+(?:this|the)\\s+(?:equation\\s+)?balanced|whether.*balanced/i.test(question);
+  const chemistryCheckRequested = /\b(check|verify)\b|is\s+(?:this|the)\s+(?:equation\s+)?balanced|whether.*balanced/i.test(question);
   const chemistryAnalysis = chemistryCheckRequested ? analyzeChemicalEquation(question) : null;
   if (chemistryAnalysis) {
     const formatAtoms = counts => Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)).map(([element, amount]) => `${element}: ${amount}`).join(", ");
