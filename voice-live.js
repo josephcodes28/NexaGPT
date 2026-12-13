@@ -137,8 +137,7 @@
               },
               systemInstruction: { parts: [{ text: instructions }] },
               inputAudioTranscription: {},
-              outputAudioTranscription: {},
-              tools: [{ googleSearch: {} }]
+              outputAudioTranscription: {}
             }
           });
         };
@@ -165,6 +164,14 @@
             return;
           }
 
+          if (message.error) {
+            const detail = String(message.error.message || message.error.status || "Google rejected the live session.");
+            console.error("NexaGPT Gemini Live provider error:", message.error);
+            this.status("Voice connection failed", detail);
+            if (!settled) { settled = true; clearTimeout(this.startTimeout); reject(new Error(detail)); }
+            this.close();
+            return;
+          }
           const serverContent = message.serverContent || {};
           const parts = serverContent.modelTurn?.parts || [];
           for (const part of parts) {
