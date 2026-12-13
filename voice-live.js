@@ -96,7 +96,7 @@
 
     connectSocket(token) {
       return new Promise((resolve, reject) => {
-        const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(token);
+        const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(token);
         this.socket = new WebSocket(url);
         let settled = false;
         this.startTimeout = setTimeout(() => {
