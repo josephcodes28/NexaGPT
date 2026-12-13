@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { solveSimpleLinearEquation } from "../engines/learn.js";
+import { solveSimpleLinearEquation, countChemicalAtoms, verifyChemicalEquation } from "../engines/learn.js";
 
 test("solves and independently verifies a linear equation with brackets", () => {
   const result = solveSimpleLinearEquation("3(2x-4)+5=23");
@@ -56,4 +56,24 @@ test("solves equations containing decimal coefficients", () => {
   assert.ok(result);
   assert.equal(result.x, "3");
   assert.equal(result.leftCheck, result.rightCheck);
+});
+
+test("counts atoms in chemical formulas with grouped atoms", () => {
+  assert.deepEqual(countChemicalAtoms("Ca(OH)2"), { Ca: 1, O: 2, H: 2 });
+  assert.deepEqual(countChemicalAtoms("Al2(SO4)3"), { Al: 2, S: 3, O: 12 });
+});
+
+test("verifies a balanced chemical equation", () => {
+  assert.equal(verifyChemicalEquation("2H2 + O2 -> 2H2O"), true);
+  assert.equal(verifyChemicalEquation("4Fe + 3O2 -> 2Fe2O3"), true);
+});
+
+test("detects an unbalanced chemical equation", () => {
+  assert.equal(verifyChemicalEquation("H2 + O2 -> H2O"), false);
+  assert.equal(verifyChemicalEquation("Fe + O2 -> Fe2O3"), false);
+});
+
+test("returns unknown for unsupported chemical equation notation", () => {
+  assert.equal(verifyChemicalEquation("Na+ + Cl- -> NaCl"), null);
+  assert.equal(verifyChemicalEquation("H2 + O2 = H2O"), null);
 });
