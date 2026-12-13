@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { solveSimpleLinearEquation, countChemicalAtoms, analyzeChemicalEquation, verifyChemicalEquation } from "../engines/learn.js";
+import { solveSimpleLinearEquation, countChemicalAtoms, analyzeChemicalEquation, extractChemicalEquation, verifyChemicalEquation } from "../engines/learn.js";
 
 test("solves and independently verifies a linear equation with brackets", () => {
   const result = solveSimpleLinearEquation("3(2x-4)+5=23");
@@ -61,6 +61,13 @@ test("solves equations containing decimal coefficients", () => {
 test("counts atoms in chemical formulas with grouped atoms", () => {
   assert.deepEqual(countChemicalAtoms("Ca(OH)2"), { Ca: 1, O: 2, H: 2 });
   assert.deepEqual(countChemicalAtoms("Al2(SO4)3"), { Al: 2, S: 3, O: 12 });
+});
+
+test("extracts a chemical equation from a natural-language check", () => {
+  assert.equal(
+    extractChemicalEquation("Please check whether this is balanced: 2H2 + O2 -> 2H2O."),
+    "2H2 + O2 -> 2H2O"
+  );
 });
 
 test("returns atom counts with a chemical equation balance result", () => {
