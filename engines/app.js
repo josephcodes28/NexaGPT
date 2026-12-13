@@ -2,6 +2,23 @@ import {callGemini,parseJson,clean} from "../api/_shared.js";
 export async function handleApp(ctx){
  const brief=clean(ctx.message,9000);
  const projectContext=JSON.stringify(ctx.projectContext||null);
+
+ const savedProject=ctx.projectContext?.project||null;
+ const savedFiles=savedProject?.metadata?.latestArtifactFiles;
+ if(!ctx.selection && savedProject?.metadata?.artifactType==="app" && savedFiles?.html && savedFiles?.css && savedFiles?.js && ["edit","continue"].includes(ctx.task?.operation)){
+  const p=`Edit the EXISTING app prototype, not a new app. Project: ${clean(savedProject.name,160)}. Summary: ${clean(savedProject.summary,4000)}. User change: ${brief}
+Current complete files:
+index.html:
+${savedFiles.html}
+style.css:
+${savedFiles.css}
+script.js:
+${savedFiles.js}
+Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","styleCss":"complete CSS","scriptJs":"complete JavaScript","features":["..."]}. Preserve the existing app and all working features, implement the requested change, keep all files complete. Do not claim real backend, authentication or payments.`;
+  const d=parseJson(await callGemini(p,{json:true,maxOutputTokens:20000}),null);
+  if(!d?.indexHtml||!d?.styleCss||!d?.scriptJs)throw new Error("The existing app was not changed because complete replacement files were not returned.");
+  return {reply:`I've updated the existing app, ${d.projectName||savedProject.name}, and preserved its previous direction.`,artifact:{type:"app",title:d.projectName||savedProject.name,summary:d.summary||savedProject.summary,files:{html:d.indexHtml,css:d.styleCss,js:d.scriptJs},features:d.features||[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
+ }
  if(!ctx.selection){
   const p=`Saved project context (continue the same project): ${projectContext}\\nAct as a senior product designer. App request: ${brief}
 Return JSON {"concepts":[{"id":"app-1","title":"...","description":"...","designBrief":"...","screens":["..."],"features":["..."]}]} exactly five genuinely different app product/design directions tailored to the request.`;
