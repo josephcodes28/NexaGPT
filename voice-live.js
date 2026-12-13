@@ -35,14 +35,17 @@
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode || !window.WebSocket) {
         throw new Error("This browser does not support live microphone audio. Please open NexaGPT in an updated Chrome browser.");
       }
+      this.status("Preparing voice", "Waking the phone speaker and microphone…", true);
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      // Resume audio contexts immediately inside the tap gesture; Android Chrome can block later playback.
+      this.captureContext = new AudioContextClass({ sampleRate: 16000 });
+      this.playbackContext = new AudioContextClass({ sampleRate: 24000 });
+      await Promise.all([this.captureContext.resume(), this.playbackContext.resume()]);
+
       this.status("Preparing voice", "Allow microphone access when your phone asks.", true);
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
-
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      this.captureContext = new AudioContextClass({ sampleRate: 16000 });
-      this.playbackContext = new AudioContextClass({ sampleRate: 24000 });
       await Promise.all([
         this.captureContext.audioWorklet.addModule("/audio-processors/capture.worklet.js"),
         this.playbackContext.audioWorklet.addModule("/audio-processors/playback.worklet.js")
@@ -175,7 +178,7 @@
           const serverContent = message.serverContent || {};
           const parts = serverContent.modelTurn?.parts || [];
           for (const part of parts) {
-            if (part.inlineData?.data) this.playAudio(part.inlineData.data);
+            if (part.inlineData?.data) this.playAudio(part.inlineData.data, part.inlineData.mimeType);
           }
 
           if (serverContent.inputTranscription?.text) {
@@ -237,7 +240,8 @@
       else this.onAssistantTranscript(text);
     }
 
-    playAudio(base64) {
+    playAudio(base64, mimeType = "audio/pcm;rate=24000") {
+      if (!String(mimeType).includes("rate=24000")) console.warn("NexaGPT received unexpected audio format:", mimeType);
       if (!this.playbackNode || !this.playbackContext) return;
       if (this.playbackContext.state === "suspended") this.playbackContext.resume().catch(() => {});
       const binary = atob(base64);
