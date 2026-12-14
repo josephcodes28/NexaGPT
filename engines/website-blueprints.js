@@ -33,10 +33,10 @@ const INDUSTRIES = {
 
 export function classifyWebsiteIndustry(message = "") {
  const value=String(message).toLowerCase();
- if(/\\b(hotel|resort|guest ?house|lodge|accommodation|room booking)\\b/.test(value)) return "hotel";
- if(/\\b(barber|barbershop|hair salon|salon|beauty salon|nail salon|spa|stylist)\\b/.test(value)) return "barber";
- if(/\\b(restaurant|food|cafe|café|eatery|food truck|catering|menu|takeaway|takeout)\\b/.test(value)) return "restaurant";
- if(/\\b(e-?commerce|online shop|online store|shopping website|fashion store|product catalogue|product catalog|sell products)\\b/.test(value)) return "ecommerce";
+ if(/\b(hotel|resort|guest ?house|lodge|accommodation|room booking)\b/.test(value)) return "hotel";
+ if(/\b(barber|barbershop|hair salon|salon|beauty salon|nail salon|spa|stylist)\b/.test(value)) return "barber";
+ if(/\b(restaurant|food|cafe|café|eatery|food truck|catering|menu|takeaway|takeout)\b/.test(value)) return "restaurant";
+ if(/\b(e-?commerce|online shop|online store|shopping website|fashion store|product catalogue|product catalog|sell products)\b/.test(value)) return "ecommerce";
  return "generic";
 }
 
