@@ -4,17 +4,17 @@ import { validateFullStackWebsiteFiles } from "../engines/website.js";
 
 function validProject() {
  return {
-  "index.html":'<main><a href="#admin">Owner dashboard</a><section id="admin">Owner</section></main>',
+  "index.html":'<main><a href="#admin">Owner dashboard</a><section id="admin">Owner</section><p>Messages may be stored.</p></main>',
   "style.css":"body{font-family:sans-serif}",
-  "script.js":'const token=sessionStorage.getItem("ownerToken");fetch("/api/admin/orders",{headers:{Authorization:"Bearer "+token}});',
-  "server.js":'import crypto from "node:crypto";const secret=process.env.OWNER_API_KEY;const auth=req.headers.authorization||"";const token=auth.replace(/^Bearer /i,"");if(!crypto.timingSafeEqual(Buffer.from(token),Buffer.from(secret)))throw new Error("Unauthorized");const db=process.env.DATABASE_URL;',
-  "schema.sql":"CREATE TABLE orders(id SERIAL PRIMARY KEY);",
+  "script.js":'const token=sessionStorage.getItem("ownerToken");fetch("/api/admin/orders",{headers:{Authorization:"Bearer "+token}});fetch("/api/support/chat",{method:"POST"});',
+  "server.js":'import crypto from "node:crypto";const secret=process.env.OWNER_API_KEY;const auth=req.headers.authorization||"";const token=auth.replace(/^Bearer /i,"");if(!crypto.timingSafeEqual(Buffer.from(token),Buffer.from(secret)))throw new Error("Unauthorized");const db=process.env.DATABASE_URL;const model=process.env.GEMINI_MODEL;const key=process.env.GEMINI_API_KEY;const supportRoute="/api/support/chat";',
+  "schema.sql":"CREATE TABLE orders(id SERIAL PRIMARY KEY); CREATE TABLE support_conversations(id SERIAL PRIMARY KEY);",
   "package.json":'{"scripts":{"start":"node server.js"},"dependencies":{"pg":"^8.0.0"}}',
-  "README.md":"Set DATABASE_URL and OWNER_API_KEY, then npm install and npm start."
+  "README.md":"Set DATABASE_URL, OWNER_API_KEY, GEMINI_API_KEY and GEMINI_MODEL, then npm install and npm start."
  };
 }
 
-test("accepts a full-stack website with documented database and guarded owner dashboard",()=>{
+test("accepts a full-stack website with secure owner API and customer support",()=>{
  const result=validateFullStackWebsiteFiles(validProject());
  assert.equal(result.valid,true);
  assert.deepEqual(result.issues,[]);
@@ -34,6 +34,14 @@ test("rejects a frontend without a session-only owner token and bearer header",(
  const result=validateFullStackWebsiteFiles(files);
  assert.ok(result.issues.some(issue=>issue.includes("sessionStorage")));
  assert.ok(result.issues.some(issue=>issue.includes("bearer token")));
+ assert.ok(result.issues.some(issue=>issue.includes("customer support chat")));
+});
+
+test("rejects a backend that does not configure Gemini support",()=>{
+ const files=validProject();
+ files["server.js"]=files["server.js"].replace("GEMINI_API_KEY","");
+ const result=validateFullStackWebsiteFiles(files);
+ assert.ok(result.issues.some(issue=>issue.includes("Gemini customer support")));
 });
 
 test("allows backend-only output to omit frontend but still requires secure owner API",()=>{
