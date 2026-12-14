@@ -28,6 +28,14 @@ test("rejects a backend without timing-safe owner authentication",()=>{
  assert.ok(result.issues.some(issue=>issue.includes("timing-safe")));
 });
 
+test("rejects timing-safe comparison without an equal-buffer-length guard",()=>{
+ const files=validProject();
+ files["server.js"]=files["server.js"].replace("a.length!==b.length||","");
+ const result=validateFullStackWebsiteFiles(files);
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("equal buffer lengths")));
+});
+
 test("rejects a frontend without a session-only owner token and bearer header",()=>{
  const files=validProject();
  files["script.js"]="fetch('/api/orders')";
