@@ -99,9 +99,8 @@
     }, { once: true });
 
     wrap.querySelector("[data-download]").addEventListener("click", () => {
-      downloadFile("index.html", html);
-      setTimeout(() => downloadFile("style.css", css), 180);
-      setTimeout(() => downloadFile("script.js", js), 360);
+      const entries=Object.entries(files);
+      entries.forEach(([name,content],index)=>setTimeout(()=>downloadFile(name,content),index*180));
     });
   }
 
