@@ -58,7 +58,7 @@ export function normalizeSavedWebsiteFiles(savedFiles={}) {
 }
 function normalizeConcept(concept,index){return {...concept,id:concept?.id||`concept-${index+1}`,kind:"website",title:clean(concept?.title,100)||`Design direction ${index+1}`,description:clean(concept?.description,700),designBrief:clean(concept?.designBrief||concept?.description,1600),structure:Array.isArray(concept?.structure)?concept.structure.slice(0,16):[],features:Array.isArray(concept?.features)?concept.features.slice(0,16):[],previewHtml:clean(concept?.previewHtml,9000)};}
 
-function buildFallbackConcepts(blueprint,brief){
+export function buildFallbackConcepts(blueprint,brief){
  const styles=[
   ["Editorial Boutique","Warm ivory, charcoal and muted gold; editorial serif headlines, generous whitespace, asymmetrical product photography and magazine-like cards."],
   ["Modern Studio","Crisp white, graphite and electric cobalt; geometric sans typography, strong grid, compact filters and clear conversion-focused shopping."],
