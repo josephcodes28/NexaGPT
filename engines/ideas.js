@@ -12,5 +12,5 @@ export async function handleIdeas(ctx) {
     "Never invent views, statistics, earnings or guaranteed virality. Distinguish evidence from inference. Include useful source URLs."
   ].join("\n");
   const result = await callGeminiWithSearch(prompt, { maxOutputTokens: 6500 });
-  return { status: result.liveSearchUnavailable ? "research_fallback_no_live_sources" : "live_niche_research_complete", reply: result.text, sources: result.sources.slice(0, 15), liveSearchUnavailable: Boolean(result.liveSearchUnavailable), notice: result.liveSearchUnavailable ? "Gemini Search quota was reached. This is general guidance from the backup AI, not verified live trend research." : "", images: [] };
+  return { status: result.liveSearchUnavailable ? "research_fallback_no_live_sources" : "live_niche_research_complete", reply: result.text, sources: result.sources.slice(0, 15), liveSearchUnavailable: Boolean(result.liveSearchUnavailable), notice: result.liveSearchUnavailable ? "Live Google Search was unavailable. This is general guidance from the backup AI, not verified live trend research." : "", images: [] };
 }
