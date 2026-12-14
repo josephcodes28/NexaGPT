@@ -94,16 +94,16 @@ const INDUSTRIES = {
 
 export function classifyWebsiteIndustry(message = "") {
  const value=String(message).toLowerCase();
- if (/\\b(hotel|resort|guest ?house|lodge|accommodation|room booking)\\b/.test(value)) return "hotel";
- if (/\\b(barber|barbershop|hair salon|salon|beauty salon|nail salon|spa|stylist)\\b/.test(value)) return "barber";
- if (/\\b(restaurant|food|cafe|café|eatery|food truck|catering|menu|takeaway|takeout)\\b/.test(value)) return "restaurant";
- if (/\\b(e-?commerce|online shop|online store|shopping website|fashion store|clothing store|product catalogue|product catalog|sell products)\\b/.test(value)) return "ecommerce";
- if (/\\b(clinic|medical practice|doctor|dentist|dental|healthcare|physiotherapy)\\b/.test(value)) return "clinic";
- if (/\\b(real estate|realty|property agency|property listing|house for sale|apartments? for rent)\\b/.test(value)) return "realestate";
- if (/\\b(school|college|academy|university|admissions|education website)\\b/.test(value)) return "school";
- if (/\\b(event|concert|conference|ticketing|tickets|venue booking|wedding planner)\\b/.test(value)) return "events";
- if (/\\b(gym|fitness|personal trainer|fitness studio|yoga studio|workout classes)\\b/.test(value)) return "fitness";
- if (/\\b(portfolio|photographer|creative studio|graphic designer|artist website|freelancer portfolio)\\b/.test(value)) return "portfolio";
+ if (/\b(hotel|resort|guest ?house|lodge|accommodation|room booking)\b/.test(value)) return "hotel";
+ if (/\b(barber|barbershop|hair salon|salon|beauty salon|nail salon|spa|stylist)\b/.test(value)) return "barber";
+ if (/\b(restaurant|food|cafe|café|eatery|food truck|catering|menu|takeaway|takeout)\b/.test(value)) return "restaurant";
+ if (/\b(e-?commerce|online shop|online store|shopping website|fashion store|clothing store|product catalogue|product catalog|sell products)\b/.test(value)) return "ecommerce";
+ if (/\b(clinic|medical practice|doctor|dentist|dental|healthcare|physiotherapy)\b/.test(value)) return "clinic";
+ if (/\b(real estate|realty|property agency|property listing|house for sale|apartments? for rent)\b/.test(value)) return "realestate";
+ if (/\b(school|college|academy|university|admissions|education website)\b/.test(value)) return "school";
+ if (/\b(event|concert|conference|ticketing|tickets|venue booking|wedding planner)\b/.test(value)) return "events";
+ if (/\b(gym|fitness|personal trainer|fitness studio|yoga studio|workout classes)\b/.test(value)) return "fitness";
+ if (/\b(portfolio|photographer|creative studio|graphic designer|artist website|freelancer portfolio)\b/.test(value)) return "portfolio";
  return "generic";
 }
 
