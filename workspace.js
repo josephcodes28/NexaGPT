@@ -4,12 +4,12 @@
   const catalog = {
     dashboard:["Dashboard","Your work at a glance","Start a project, continue a task, or open a specialist workspace."],
     autopilot:["AI Autopilot","Your AI work planner","Autopilot can search verified opportunities and save approval-controlled tasks. Automatic execution and scheduled monitoring still need connected, tested providers. It will never apply, publish, message or spend money without your approval."],
-    website:["Website Builder","Create professional websites","Describe your business website. NexaGPT will plan five design concepts before generating the selected frontend."],
+    website:["Website Builder","Build complete business websites","Create a polished responsive frontend and the backend workflows your business actually needs."],
     app:["App Builder","Plan and build applications","Describe the app, its users and target device. Browser prototypes are available; native packaging and production backends require their own implementation."],
     game:["Game Builder","Build 2D and 3D games","Tell NexaGPT whether you want a 2D or 3D game. It must preserve the requested dimension."],
     content:["Content Studio","Create useful content","Plan scripts, captions, articles and content campaigns. Review facts and rights before publishing."],
     customer:["Customer Service","Support your customers","Draft support replies, FAQs and customer workflows. Sending messages requires an approved connected channel."],
-    client:["Client Workspace","Organise client work","Prepare proposals, project briefs, quotes and delivery checklists."],
+    client:["Find & Manage Clients","Find real businesses and win website projects","Research suitable businesses, verify public contact details, prepare a tailored website offer and track each lead."],
     media:["Images & Video","Create and transform media","Media provider connection is required for actual image or video rendering. NexaGPT must not pretend a text idea is a finished media file."],
     jobs:["Remote Work","Find real work opportunities","Search current opportunities and verify eligibility on the employer's official application page."],
     business:["BusinessOS","Your AI business partner for every industry","Set up your private business profile, understand your operations and work with the NexaGPT Brain to solve business problems."],
@@ -34,7 +34,7 @@
       card("AI Autopilot","Rank opportunities and plan approved work.","Open Autopilot","Open my Autopilot workspace and show which real opportunity and execution capabilities are currently available.")+
       card("Remote Work","Search for genuine remote opportunities.","Find opportunities","Find current remote work opportunities that accept applicants in Nigeria. Verify each employer and eligibility.")+
       card("BusinessOS","An AI business partner for businesses of every kind.","Open BusinessOS","Open BusinessOS. Help me set up my business profile and identify the most important business problem to solve.")+
-      card("Client Workspace","Prepare proposals and manage delivery.","Prepare proposal","Help me prepare a professional proposal for a new website client.")+
+      card("Find website clients","Research real businesses that may need a better website. Verify each lead before outreach.","Find clients","Find real small businesses in Nigeria that may need a professional website or website upgrade. Prioritise businesses with no working website or a clearly outdated site. Verify each business, public website and publicly listed contact source. Do not invent leads or send messages. Give me a short ranked list and a tailored offer for each.")+
       '</div></div><div class="hub-section"><h2>Your workspace</h2><div class="hub-grid">'+
       card("Projects & Memory","Project history and continuity.","Open projects","Show my existing projects and what is known about their current progress.")+
       card("Free & Premium","Plan features and account limits.","View plans","Explain my NexaGPT Free and Premium plan options and current account status.")+
@@ -81,13 +81,13 @@
       body='<div class="settings-shell">'+(selected?detail:'<div class="settings-page-title"><span class="eyebrow">YOUR WORKSPACE</span><h1>Settings</h1><p>Manage your NexaGPT experience.</p></div>'+detail)+'</div>';
     } else if(panel==="website"||panel==="app"||panel==="game"||panel==="jobs"||panel==="content"||panel==="customer"||panel==="client"||panel==="business"||panel==="payments"||panel==="projects"||panel==="memory") {
       const prompts={
-        website:"Build a professional website for my business. First present five different design concepts.",
+        website:"Build a complete professional business website with a responsive frontend and the backend features it needs. First present five genuinely different design concepts, then build the selected concept with working forms, navigation and business workflows.",
         app:"I want to build an application. Ask about its purpose, users, required features and target device, then present five concepts.",
         game:"I want to build a game. Ask whether it should be 2D or 3D, then present five concepts in that dimension.",
         jobs:"Find current remote jobs that accept applicants in Nigeria. Include official source links and eligibility.",
         content:"Help me create a professional content plan for my business.",
         customer:"Help me design a customer service workflow with FAQs and response templates.",
-        client:"Help me prepare a professional client proposal and project delivery plan.",
+        client:"Find real businesses in Nigeria that may need a professional website or website upgrade. Verify their public website and contact source, explain the opportunity, and prepare a tailored outreach draft. Do not invent leads or send messages.",
         business:"Research realistic internet business opportunities with little or no startup investment.",
         payments:"Explain which payment and billing integrations are currently connected to this workspace.",
         projects:"List my saved projects and their progress. Be honest if persistent memory is not connected.",
@@ -112,8 +112,8 @@
       if(theme){theme.value=document.documentElement.dataset.theme||"dark";theme.addEventListener("change",()=>{document.documentElement.dataset.theme=theme.value;localStorage.setItem("nexagpt_theme",theme.value);});}
       const speech=host.querySelector("#nexaSpeechLanguage");
       if(speech){speech.value=localStorage.getItem("nexagpt_speech_language")||"en-US";speech.addEventListener("change",()=>localStorage.setItem("nexagpt_speech_language",speech.value));}
-      host.querySelector("[data-open-plans]")?.addEventListener("click",()=>actions.navigate?.("plans"));
-      host.querySelector("[data-open-projects]")?.addEventListener("click",()=>actions.navigate?.("projects"));
+      host.querySelector("[data-open-plans]")?.addEventListener("click",()=>document.querySelector('[data-panel="plans"]')?.click());
+      host.querySelector("[data-open-projects]")?.addEventListener("click",()=>document.querySelector('[data-panel="projects"]')?.click());
       host.querySelector("[data-open-account]")?.addEventListener("click",()=>document.querySelector("#accountButton")?.click());
       host.querySelector("#clearLocalHistory")?.addEventListener("click",()=>{if(!confirm("Delete all conversations stored in this browser? This cannot be undone."))return;localStorage.removeItem("nexagpt_conversations_v3");location.reload();});
     }
