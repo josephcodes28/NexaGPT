@@ -2,6 +2,31 @@ import { callGemini, parseJson, clean } from "../api/_shared.js";
 import { getWebsiteBlueprint } from "./website-blueprints.js";
 function fallbackDomain(message) { const match=String(message||"").match(/\b(barber|salon|fashion|restaurant|hotel|church|real estate|portfolio|school|education|healthcare|travel|e-?commerce|construction|architecture|gym|clinic|law firm|automotive)\b/i);return match?match[0]:"the business or project described"; }
 function requestedStyle(message) { const text=String(message||"").toLowerCase();if(/\b(3d|three[- ]dimensional|immersive| WebGL|three\.js)\b/i.test(text))return "3D / immersive";if(/\b(photo|photography|picture|image|gallery|portfolio gallery)\b/i.test(text))return "photo-led / gallery";if(/\b(minimal|clean|minimalist)\b/i.test(text))return "minimal / clean";if(/\b(luxury|premium|elegant)\b/i.test(text))return "luxury / premium";return "choose the most suitable visual style; include varied colour palettes across the five concepts";}
+export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={}) {
+ const issues=[];
+ const frontend=["index.html","style.css","script.js"];
+ if(requireFrontend)for(const name of frontend)if(typeof files[name]!=="string"||!files[name].trim())issues.push("Missing complete "+name);
+ const server=String(files["server.js"]||"");
+ const schema=String(files["schema.sql"]||"");
+ const pkg=String(files["package.json"]||"");
+ const readme=String(files["README.md"]||"");
+ if(!/DATABASE_URL/.test(server))issues.push("Backend does not read DATABASE_URL");
+ if(!/CREATE TABLE/i.test(schema))issues.push("Database schema has no CREATE TABLE statement");
+ if(!/"pg"\s*:/.test(pkg))issues.push("package.json does not declare pg");
+ if(!/"start"\s*:/.test(pkg))issues.push("package.json has no start script");
+ if(!/OWNER_API_KEY/.test(server))issues.push("Backend does not use OWNER_API_KEY");
+ if(!/timingSafeEqual/.test(server))issues.push("Owner API key comparison is not timing-safe");
+ if(!/authorization|bearer/i.test(server))issues.push("Backend does not check a bearer authorization header");
+ if(!/OWNER_API_KEY/.test(readme)||!/DATABASE_URL/.test(readme))issues.push("README does not document required owner/database environment variables");
+ if(requireFrontend){
+  const html=String(files["index.html"]||"");
+  const js=String(files["script.js"]||"");
+  if(!/admin|owner|dashboard/i.test(html))issues.push("Frontend has no visible owner dashboard entry");
+  if(!/sessionStorage/.test(js))issues.push("Owner dashboard does not keep its session token in sessionStorage");
+  if(!/Authorization|Bearer/.test(js))issues.push("Frontend does not send the owner bearer token");
+ }
+ return {valid:issues.length===0,issues};
+}
 export function normalizeSavedWebsiteFiles(savedFiles={}) {
  const files={
   "index.html":savedFiles["index.html"]||savedFiles.html||"",
@@ -55,7 +80,7 @@ OUTPUT FILES must be complete, mutually consistent and runnable after documented
   const required=websiteType==="fullstack"?["index.html","style.css","script.js","server.js","schema.sql","package.json","README.md"]:["server.js","schema.sql","package.json","README.md"];
   const cleanFiles={};
   for(const name of required){const value=files[name];if(typeof value!=="string"||!value.trim()||value.length>120000)throw new Error("The full-stack builder did not return a complete "+name+" file. Nothing was saved; please retry.");cleanFiles[name]=value;}
-  if(websiteType==="fullstack"&&(!/DATABASE_URL/.test(cleanFiles["server.js"])||!/CREATE TABLE/i.test(cleanFiles["schema.sql"])||!/"pg"/.test(cleanFiles["package.json"])))throw new Error("The generated backend is missing essential database configuration or schema details. Nothing was saved.");
+  const validation=validateFullStackWebsiteFiles(cleanFiles,{requireFrontend:websiteType==="fullstack"});if(!validation.valid)throw new Error("The generated backend did not pass its safety and completeness checks: "+validation.issues.join("; ")+". Nothing was saved; please retry.");
   return {reply:`I've generated a ${mode.toLowerCase()} starter project for ${clean(data.projectName,120)||blueprint.label}. These are project files, not yet a hosted customer backend. Follow README.md to install dependencies, configure the database and deploy it. Owner credentials, payment and messaging integrations still require secure setup and testing.`,artifact:{type:"website",title:clean(data.projectName,160)||blueprint.label+" project",summary:clean(data.summary,1200),files:cleanFiles,features:Array.isArray(data.features)?data.features.slice(0,24):[],ownerSetupNeeded:Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,16):[],selectedConcept:"Full-stack project"}};
  }
 
@@ -80,7 +105,7 @@ Preserve the existing project's identity, selected design, content, routes, data
    if(typeof value!=="string"||!value.trim()||value.length>120000)throw new Error("I couldn't safely update the existing project because the AI did not return a complete "+name+" file. The saved project remains unchanged.");
    updatedFiles[name]=value;
   }
-  if(hasSavedBackend&&(!/DATABASE_URL/.test(updatedFiles["server.js"])||!/CREATE TABLE/i.test(updatedFiles["schema.sql"])||!/"pg"/.test(updatedFiles["package.json"])))throw new Error("The updated backend is missing essential database configuration. The saved project remains unchanged.");
+  if(hasSavedBackend){const validation=validateFullStackWebsiteFiles(updatedFiles);if(!validation.valid)throw new Error("The edited project failed safety checks: "+validation.issues.join("; ")+". The saved project remains unchanged.");}
   return {reply:`I've updated the existing website, ${clean(data.projectName,120)||clean(savedProject.name,120)}. I preserved its existing ${hasSavedBackend?"frontend and backend files":"frontend files"} and applied the requested changes. The backend still needs its documented database and hosting setup before real customer data can be processed.`,artifact:{type:"website",title:clean(data.projectName,160)||clean(savedProject.name,160),summary:clean(data.summary,1200)||clean(savedProject.summary,1200),files:updatedFiles,features:Array.isArray(data.features)?data.features.slice(0,24):[],ownerSetupNeeded:Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,16):[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
  }
  if(!chosen){
@@ -118,7 +143,7 @@ Requirements: honour the selected style and industry; implement the blueprint fe
  if(websiteType==="fullstack"){
   const backend={"server.js":clean(data?.serverJs,120000),"schema.sql":clean(data?.schemaSql,120000),"package.json":clean(data?.packageJson,120000),"README.md":clean(data?.readmeMd,120000)};
   for(const [name,content] of Object.entries(backend)){if(!content)throw new Error("The full-stack builder did not return "+name+". Your selected concept has not been lost; retry generation.");files[name]=content;}
-  if(!/DATABASE_URL/.test(backend["server.js"])||!/CREATE TABLE/i.test(backend["schema.sql"])||!/"pg"/.test(backend["package.json"]))throw new Error("The generated backend is missing essential database configuration. Nothing was saved.");
+  const validation=validateFullStackWebsiteFiles(files);if(!validation.valid)throw new Error("The generated project did not pass its owner-dashboard and backend safety checks: "+validation.issues.join("; ")+". Your selected concept has not been lost; retry generation.");
  }
  const setup=Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,16):[];
  const status=websiteType==="fullstack"?"a full-stack starter project":"a frontend website";
