@@ -904,7 +904,7 @@
       return;
     }
     const dictation = new SpeechRecognition();
-    dictation.lang = "en-US";
+    dictation.lang = localStorage.getItem("nexagpt_speech_language") || "en-US";
     dictation.continuous = false;
     dictation.interimResults = true;
     dictationButton.classList.add("is-listening");
