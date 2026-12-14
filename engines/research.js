@@ -20,7 +20,7 @@ export async function handleResearch(ctx) {
     sources,
     liveSearchUnavailable: Boolean(result.liveSearchUnavailable),
     notice: result.liveSearchUnavailable
-      ? "Gemini Search quota was reached. This is general guidance from the backup AI, not verified live research."
+      ? "Live Google Search was unavailable. This is general guidance from the backup AI, not verified live research."
       : "",
     images: []
   };
