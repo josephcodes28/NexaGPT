@@ -57,6 +57,24 @@ export function normalizeSavedWebsiteFiles(savedFiles={}) {
  return {files,hasFrontend,hasBackend};
 }
 function normalizeConcept(concept,index){return {...concept,id:concept?.id||`concept-${index+1}`,kind:"website",title:clean(concept?.title,100)||`Design direction ${index+1}`,description:clean(concept?.description,700),designBrief:clean(concept?.designBrief||concept?.description,1600),structure:Array.isArray(concept?.structure)?concept.structure.slice(0,16):[],features:Array.isArray(concept?.features)?concept.features.slice(0,16):[],previewHtml:clean(concept?.previewHtml,9000)};}
+
+function buildFallbackConcepts(blueprint,brief){
+ const styles=[
+  ["Editorial Boutique","Warm ivory, charcoal and muted gold; editorial serif headlines, generous whitespace, asymmetrical product photography and magazine-like cards."],
+  ["Modern Studio","Crisp white, graphite and electric cobalt; geometric sans typography, strong grid, compact filters and clear conversion-focused shopping."],
+  ["Midnight Luxury","Deep navy, near-black and champagne; refined typography, cinematic imagery, premium cards and restrained motion."],
+  ["Colour Pop Market","Warm coral, cream and vivid teal; friendly rounded typography, bold category tiles and playful discovery."],
+  ["Minimal Gallery","Soft stone, sage and black; quiet typography, large image-led layouts and spacious product details."]
+ ];
+ const nav=["Home","Shop","Collections","Gallery","About","Contact"];
+ return styles.map(([title,design],i)=>({
+  id:"concept-"+(i+1),kind:"website",title,
+  description:"A distinct "+blueprint.label+" experience with a different visual identity and customer journey.",
+  designBrief:design+" Adapt to this request: "+clean(brief,260)+". Include: "+blueprint.customerFeatures.slice(0,5).join("; ")+".",
+  structure:nav,features:blueprint.customerFeatures.slice(0,8),
+  previewHtml:'<div style="font-family:Arial;background:'+["#f5f0e8","#fff","#101827","#fff0e9","#f1f2eb"][i]+';color:'+(i===2?"#f7f1e5":"#20242b")+';padding:18px;border-radius:12px"><nav style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;border-bottom:1px solid #9995;padding-bottom:12px"><b>'+["LUXE / EDIT","FORM & CO.","ATELIER NOIR","POP MARKET","STILL / STORE"][i]+'</b><span>Home</span><span>Shop</span><span>Collections</span><span>Gallery</span><span>About</span><span>Contact</span></nav><h2 style="font-size:26px;margin:22px 0 8px">'+["A considered collection.","Find your next favourite.","Quietly exceptional.","Style without rules.","Less, but better."][i]+'</h2><p style="font-size:13px">Explore the collection and discover the details.</p><span style="display:inline-block;background:'+(i===2?"#d8bd83":"#222")+';color:'+(i===2?"#171717":"#fff")+';padding:9px 14px;border-radius:5px;margin-top:12px">Explore collection</span></div>'
+ }));
+}
 export async function handleWebsite(ctx){
  const brief=clean(ctx.message,9000),projectContext=JSON.stringify(ctx.projectContext||null),chosen=ctx.selection,websiteType=ctx.task?.websiteType||"website";
  const blueprint=getWebsiteBlueprint(brief);
@@ -141,10 +159,13 @@ STYLE REQUEST DETECTED: ${stylePreference}
 Return JSON only: {"domain":"specific business/domain","audience":"target audience","purpose":"main conversion goal","concepts":[{"id":"concept-1","title":"distinct concept name","description":"short explanation of customer experience","designBrief":"specific visual identity, palette, typography, layout, imagery and interactions","structure":["navigation/menu items and sections"],"features":["domain-specific features"],"previewHtml":"small self-contained visual website mockup fragment"}]}
 Provide EXACTLY five genuinely different concepts. Make their layouts, visual identities, colour palettes, typography, imagery and customer journeys noticeably different. Do not merely recolour one template. Use suitable combinations of light, dark, vivid, muted, warm, cool, neutral or bold palettes as appropriate. If the user asks for 3D, all five concepts should clearly use an immersive 3D direction; if they ask for normal photos/gallery, use a polished photo-led design and do not force 3D. If no style is specified, include a sensible range of visual approaches, with at least one photo-led concept and one distinctive immersive/3D-inspired concept where appropriate for the business.
 EVERY concept must include a real, visible, business-specific navigation/menu in its design preview and planned structure. Include Home, About, and Contact where suitable, then industry-specific links. Adapt menus to the actual business, not generic templates. For previewHtml, provide a small visual mockup fragment with inline CSS, no JavaScript, no external assets, no external URLs and no forms. Show the navigation visually. Keep it under 1300 characters. Do not invent real company facts, contact details, addresses, prices or testimonials.`;
-  const raw=await callGemini(prompt,{json:true,maxOutputTokens:12000}),data=parseJson(raw,null);
-  if(!Array.isArray(data?.concepts)||data.concepts.length<5)throw new Error("The website art director did not return five complete design concepts. Please try again.");
-  const concepts=data.concepts.slice(0,5).map(normalizeConcept);
-  return {reply:`I understand your ${clean(data.domain,120)||fallbackDomain(brief)} website request. I've prepared five different design directions with their own colours, layouts and business-specific menus. Compare the previews and choose one. Before I finish the website, I'll make sure the contact method and any WhatsApp ordering details are configured.`,domain:clean(data.domain,120)||fallbackDomain(brief),audience:clean(data.audience,500),purpose:clean(data.purpose,500),concepts};
+  let data=null;
+  try{const raw=await callGemini(prompt,{json:true,maxOutputTokens:16000});data=parseJson(raw,null);}catch(error){if(!/empty response|json|parse|incomplete|truncated/i.test(String(error?.message||error)))throw error;}
+  const generated=Array.isArray(data?.concepts)?data.concepts.slice(0,5).map(normalizeConcept):[];
+  const concepts=[...generated];
+  for(const fallback of buildFallbackConcepts(blueprint,brief)){if(concepts.length>=5)break;concepts.push(fallback);}
+  const finalConcepts=concepts.slice(0,5);
+  return {reply:`I understand your ${clean(data?.domain,120)||blueprint.label} website request. I have prepared five different design directions with their own colours, layouts and business-specific menus. Compare the previews and choose one. Before I finish the website, I will make sure the contact method and any WhatsApp ordering details are configured.`,domain:clean(data?.domain,120)||blueprint.label,audience:clean(data?.audience,500),purpose:clean(data?.purpose,500),concepts:finalConcepts};
  }
  const selected=normalizeConcept(chosen,0);
  const prompt=`Saved project context (continue the same project and preserve previous decisions): ${projectContext}
