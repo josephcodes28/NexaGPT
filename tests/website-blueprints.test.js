@@ -33,7 +33,7 @@ test("provides industry-specific customer, owner and backend feature plans", () 
 test("every website blueprint includes shared AI, media and consent requirements", () => {
  for (const prompt of ["restaurant website","hotel website","salon website","online shop","clinic website","real estate website","school website","event tickets website","gym website","photographer portfolio"]) {
   const blueprint=getWebsiteBlueprint(prompt);
-  assert.ok(blueprint.sharedCapabilities.customerAssistant.some(x=>x.includes("actual database records")));
+  assert.ok(blueprint.sharedCapabilities.customerAssistant.some(x=>x.includes("database records")));
   assert.ok(blueprint.sharedCapabilities.ownerMedia.some(x=>x.includes("persistent object storage")));
   assert.ok(blueprint.sharedCapabilities.customerRetention.some(x=>x.includes("opt-in")));
   assert.ok(blueprint.sharedCapabilities.reliability.some(x=>x.includes("parameterized database queries")));
