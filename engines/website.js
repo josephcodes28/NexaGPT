@@ -26,7 +26,7 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
  if(!/S3_BUCKET/.test(readme)||!/CRON_SECRET/.test(readme))issues.push("README does not document media storage and reminder worker setup");
  if(!/GEMINI_API_KEY/.test(readme)||!/GEMINI_MODEL/.test(readme))issues.push("README does not document Gemini support configuration");
  if(!/timingSafeEqual/.test(server))issues.push("Owner API key comparison is not timing-safe");
- if(!/\\.length\\s*!==?\\s*[A-Za-z_$][\\w$]*\\.length/.test(server))issues.push("Owner API key comparison does not check equal buffer lengths before timingSafeEqual");
+ if(!/\.length\s*!==?\s*[A-Za-z_$][\w$]*\.length/.test(server))issues.push("Owner API key comparison does not check equal buffer lengths before timingSafeEqual");
  if(!/authorization|bearer/i.test(server))issues.push("Backend does not check a bearer authorization header");
  if(!/OWNER_API_KEY/.test(readme)||!/DATABASE_URL/.test(readme))issues.push("README does not document required owner/database environment variables");
  if(requireFrontend){
