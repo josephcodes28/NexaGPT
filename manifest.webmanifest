@@ -1,13 +1,13 @@
 {
-  "name": "NexaGPT — AI Assistant",
+  "name": "NexaGPT — Professional AI Workspace",
   "short_name": "NexaGPT",
-  "description": "Your AI assistant and creative project builder.",
+  "description": "A professional AI workspace for learning, research and website building.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#101116",
-  "theme_color": "#101116",
+  "background_color": "#171717",
+  "theme_color": "#171717",
   "icons": [
     {
       "src": "/icons/nexagpt.svg",
