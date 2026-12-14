@@ -13,6 +13,7 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
  if(!/DATABASE_URL/.test(server))issues.push("Backend does not read DATABASE_URL");
  if(!/CREATE TABLE/i.test(schema))issues.push("Database schema has no CREATE TABLE statement");
  if(!/"pg"\s*:/.test(pkg))issues.push("package.json does not declare pg");
+ if(!/"@aws-sdk\\/client-s3"\\s*:/.test(pkg)||!/"@aws-sdk\\/s3-request-presigner"\\s*:/.test(pkg))issues.push("package.json does not declare S3 upload dependencies");
  if(!/"start"\s*:/.test(pkg))issues.push("package.json has no start script");
  if(!/OWNER_API_KEY/.test(server))issues.push("Backend does not use OWNER_API_KEY");
  if(!/\/api\/support\/chat/.test(server))issues.push("Backend does not expose the customer support chat endpoint");
@@ -35,6 +36,8 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
   if(!/Authorization|Bearer/.test(js))issues.push("Frontend does not send the owner bearer token");
   if(!/\/api\/support\/chat/.test(js))issues.push("Frontend has no customer support chat connection");
   if(/GEMINI_API_KEY|process\.env\.GEMINI/i.test(js))issues.push("Provider API credentials or server environment access appear in frontend code");
+  if(!/api\\/admin\\/media\\/upload-url/.test(js))issues.push("Frontend has no authenticated gallery upload flow");
+  if(!/api\\/admin\\/reminders/.test(js))issues.push("Frontend has no owner reminder management flow");
  }
  return {valid:issues.length===0,issues};
 }
