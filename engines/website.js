@@ -6,7 +6,7 @@ function normalizeConcept(concept,index){return {...concept,id:concept?.id||`con
 export async function handleWebsite(ctx){
  const brief=clean(ctx.message,9000),projectContext=JSON.stringify(ctx.projectContext||null),chosen=ctx.selection,websiteType=ctx.task?.websiteType||"website";
  const blueprint=getWebsiteBlueprint(brief);
- if(websiteType==="backend"||websiteType==="fullstack"){
+ if(websiteType==="backend"){
   const mode=websiteType==="backend"?"BACKEND ONLY":"FULL-STACK FRONTEND AND BACKEND";
   const prompt=`You are NexaGPT's senior full-stack architect. Generate a complete, coherent ${mode} starter project for this business request.
 USER REQUEST: ${brief}
@@ -68,7 +68,7 @@ Preserve the existing website's identity, layout, content and working features u
 You are NexaGPT's senior website strategist, UX architect and art director. Understand the exact request and design for that specific industry. Never force every business into the same template.
 USER REQUEST:
 ${brief}
-WEBSITE SCOPE: ${websiteType.toUpperCase()} (this generation stage creates frontend files; do not claim server/database integrations unless implemented).\nINDUSTRY BLUEPRINT (follow the relevant defaults, adapt to the exact request): ${JSON.stringify(blueprint)}
+WEBSITE SCOPE: ${websiteType.toUpperCase()} (fullstack includes generated frontend and backend project files).\nINDUSTRY BLUEPRINT (follow the relevant defaults, adapt to the exact request): ${JSON.stringify(blueprint)}
 STYLE REQUEST DETECTED: ${stylePreference}
 Return JSON only: {"domain":"specific business/domain","audience":"target audience","purpose":"main conversion goal","concepts":[{"id":"concept-1","title":"distinct concept name","description":"short explanation of customer experience","designBrief":"specific visual identity, palette, typography, layout, imagery and interactions","structure":["navigation/menu items and sections"],"features":["domain-specific features"],"previewHtml":"small self-contained visual website mockup fragment"}]}
 Provide EXACTLY five genuinely different concepts. Make their layouts, visual identities, colour palettes, typography, imagery and customer journeys noticeably different. Do not merely recolour one template. Use suitable combinations of light, dark, vivid, muted, warm, cool, neutral or bold palettes as appropriate. If the user asks for 3D, all five concepts should clearly use an immersive 3D direction; if they ask for normal photos/gallery, use a polished photo-led design and do not force 3D. If no style is specified, include a sensible range of visual approaches, with at least one photo-led concept and one distinctive immersive/3D-inspired concept where appropriate for the business.
@@ -80,7 +80,7 @@ EVERY concept must include a real, visible, business-specific navigation/menu in
  }
  const selected=normalizeConcept(chosen,0);
  const prompt=`Saved project context (continue the same project and preserve previous decisions): ${projectContext}
-You are a senior frontend engineer, accessibility-minded UX designer and conversion specialist. Build a complete, polished, production-quality FRONTEND website. Generate all three files in full.
+You are a senior full-stack engineer, accessibility-minded UX designer and conversion specialist. Build a complete, polished, production-quality ${websiteType==="fullstack"?"FULL-STACK":"FRONTEND"} website. Generate all required files in full.
 ORIGINAL USER REQUEST:
 ${brief}
 USER'S SELECTED DESIGN:
@@ -88,11 +88,18 @@ ${selected.title}
 ${selected.designBrief}
 Structure: ${JSON.stringify(selected.structure)}
 Features: ${JSON.stringify(selected.features)}
-Return JSON only with exactly these keys: {"projectName":"...","summary":"...","indexHtml":"complete HTML document","styleCss":"complete CSS stylesheet","scriptJs":"complete JavaScript file","features":["..."],"ownerSetupNeeded":["details the owner must supply before launch"]}
-Requirements: honour the selected style and industry; implement the blueprint features that fit the request; include appropriate admin/backend integration points only as clearly labelled setup requirements, never simulated as a real server; build working responsive navigation with real section links; implement appropriate real frontend interactions such as product/cart/order summary, food ordering, booking enquiry, or quote form as applicable; all buttons must work; accessible labels and keyboard support; no dead links; never invent real contact details, prices, reviews or business facts. If WhatsApp is requested, use a clearly editable placeholder number and do not open a broken chat until configured. Contact/booking forms must validate and clearly disclose when they are only prepared locally rather than submitted to a backend. Do not claim payments, booking, database, authentication or backend integrations exist. Use mobile-first responsive layout and preserve normal page scrolling. Link HTML to style.css and script.js. No external JS libraries. All files must be complete with no TODOs or omissions.`;
+Return JSON only with these keys: {"projectName":"...","summary":"...","indexHtml":"complete HTML document","styleCss":"complete CSS stylesheet","scriptJs":"complete JavaScript file","serverJs":"complete Node.js HTTP API server using pg and DATABASE_URL","schemaSql":"complete PostgreSQL schema","packageJson":"complete package manifest declaring pg and start script","readmeMd":"complete setup and deployment guide","features":["..."],"ownerSetupNeeded":["details the owner must supply before launch"]}. For frontend-only, backend keys may be empty. For full-stack, all seven files are mandatory.
+Requirements: honour the selected style and industry; implement the blueprint features that fit the request; ${websiteType==="fullstack"?"Generate real server.js, schema.sql, package.json and README.md. Use Node built-in HTTP and PostgreSQL pg, parameterized SQL, validation, transactions for bookings/stock, environment variables for secrets, restricted configurable CORS, and health endpoint. Do not fake owner authentication, payments, WhatsApp automation or message sending; document required secure setup. Frontend requests must call API endpoints with visible loading/error/success states.":"Do not claim backend integrations; clearly label setup requirements."} build working responsive navigation with real section links; implement appropriate real frontend interactions such as product/cart/order summary, food ordering, booking enquiry, or quote form as applicable; all buttons must work; accessible labels and keyboard support; no dead links; never invent real contact details, prices, reviews or business facts. If WhatsApp is requested, use a clearly editable placeholder number and do not open a broken chat until configured. Contact/booking forms must validate and clearly disclose when they are only prepared locally rather than submitted to a backend. ${websiteType==="fullstack"?"Do not claim external payment, WhatsApp API, email/SMS or production authentication integrations are active unless implemented; document setup.":"Do not claim payments, booking submission, database, authentication or backend integrations exist."} Use mobile-first responsive layout and preserve normal page scrolling. Link HTML to style.css and script.js. No external JS libraries. All files must be complete with no TODOs or omissions.`;
  const raw=await callGemini(prompt,{json:true,maxOutputTokens:20000}),data=parseJson(raw,null);
  const html=clean(data?.indexHtml,120000),css=clean(data?.styleCss,120000),js=clean(data?.scriptJs,120000);
- if(!html||!css||!js)throw new Error("The website model did not return all three complete files. Try again; your selected concept has not been lost.");
- const setup=Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,10):[];
- return {reply:`I've created ${clean(data.projectName,120)||"your website"} using the selected design. Test the menu, product/order or booking actions, and contact buttons. Before publishing, provide any owner details listed below so WhatsApp/contact actions use the correct destination.`,artifact:{type:"website",title:clean(data.projectName,120)||"Website",summary:clean(data.summary,1200),files:{html,css,js},features:Array.isArray(data.features)?data.features.slice(0,24):[],ownerSetupNeeded:setup,selectedConcept:selected.title}};
+ if(!html||!css||!js)throw new Error("The website model did not return all three complete frontend files. Try again; your selected concept has not been lost.");
+ const files={"index.html":html,"style.css":css,"script.js":js};
+ if(websiteType==="fullstack"){
+  const backend={"server.js":clean(data?.serverJs,120000),"schema.sql":clean(data?.schemaSql,120000),"package.json":clean(data?.packageJson,120000),"README.md":clean(data?.readmeMd,120000)};
+  for(const [name,content] of Object.entries(backend)){if(!content)throw new Error("The full-stack builder did not return "+name+". Your selected concept has not been lost; retry generation.");files[name]=content;}
+  if(!/DATABASE_URL/.test(backend["server.js"])||!/CREATE TABLE/i.test(backend["schema.sql"])||!/"pg"/.test(backend["package.json"]))throw new Error("The generated backend is missing essential database configuration. Nothing was saved.");
+ }
+ const setup=Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,16):[];
+ const status=websiteType==="fullstack"?"a full-stack starter project":"a frontend website";
+ return {reply:`I've created ${clean(data.projectName,120)||"your website"} using the selected design as ${status}. ${websiteType==="fullstack"?"The backend files are included, but the server and database still need to be configured and deployed; follow README.md.":"Test the menu, product/order or booking actions, and contact buttons."} Before publishing, provide the owner details listed below. Do not treat integrations as live until they are configured and tested.`,artifact:{type:"website",title:clean(data.projectName,120)||"Website",summary:clean(data.summary,1200),files,features:Array.isArray(data.features)?data.features.slice(0,24):[],ownerSetupNeeded:setup,selectedConcept:selected.title}};
 }
