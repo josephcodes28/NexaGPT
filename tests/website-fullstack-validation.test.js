@@ -7,10 +7,10 @@ function validProject() {
   "index.html":'<main><a href="#admin">Owner dashboard</a><section id="admin">Owner</section><p>Messages may be stored.</p></main>',
   "style.css":"body{font-family:sans-serif}",
   "script.js":'const token=sessionStorage.getItem("ownerToken");fetch("/api/admin/orders",{headers:{Authorization:"Bearer "+token}});fetch("/api/support/chat",{method:"POST"});',
-  "server.js":'import crypto from "node:crypto";const secret=process.env.OWNER_API_KEY;const auth=req.headers.authorization||"";const token=auth.replace(/^Bearer /i,"");if(!crypto.timingSafeEqual(Buffer.from(token),Buffer.from(secret)))throw new Error("Unauthorized");const db=process.env.DATABASE_URL;const model=process.env.GEMINI_MODEL;const key=process.env.GEMINI_API_KEY;const supportRoute="/api/support/chat";',
-  "schema.sql":"CREATE TABLE orders(id SERIAL PRIMARY KEY); CREATE TABLE support_conversations(id SERIAL PRIMARY KEY);",
-  "package.json":'{"scripts":{"start":"node server.js"},"dependencies":{"pg":"^8.0.0"}}',
-  "README.md":"Set DATABASE_URL, OWNER_API_KEY, GEMINI_API_KEY and GEMINI_MODEL, then npm install and npm start."
+  "server.js":'import crypto from "node:crypto";const secret=process.env.OWNER_API_KEY;const auth=req.headers.authorization||"";const token=auth.replace(/^Bearer /i,"");const a=Buffer.from(token),b=Buffer.from(secret);if(a.length!==b.length||!crypto.timingSafeEqual(a,b))throw new Error("Unauthorized");const db=process.env.DATABASE_URL;const model=process.env.GEMINI_MODEL;const key=process.env.GEMINI_API_KEY;const supportRoute="/api/support/chat";const bucket=process.env.S3_BUCKET;const signed= new PutObjectCommand({});getSignedUrl(client,signed);const cron=process.env.CRON_SECRET;const reminderQueue="reminder_jobs";',
+  "schema.sql":"CREATE TABLE orders(id SERIAL PRIMARY KEY); CREATE TABLE support_conversations(id SERIAL PRIMARY KEY); CREATE TABLE media_assets(id SERIAL PRIMARY KEY); CREATE TABLE reminder_jobs(id SERIAL PRIMARY KEY);",
+  "package.json":'{"scripts":{"start":"node server.js"},"dependencies":{"pg":"^8.0.0","@aws-sdk/client-s3":"^3.0.0","@aws-sdk/s3-request-presigner":"^3.0.0"}}',
+  "README.md":"Set DATABASE_URL, OWNER_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, S3_BUCKET, AWS_REGION and CRON_SECRET, then npm install and npm start."
  };
 }
 
