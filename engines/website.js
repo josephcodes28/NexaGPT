@@ -42,25 +42,39 @@ OUTPUT FILES must be complete, mutually consistent and runnable after documented
  }
 
  const savedProject=ctx.projectContext?.project||null;
- const savedFiles=savedProject?.metadata?.latestArtifactFiles;
- if(!chosen && savedProject?.metadata?.artifactType==="website" && savedFiles?.html && savedFiles?.css && savedFiles?.js && ["edit","continue"].includes(ctx.task?.operation)){
+ const savedFiles=savedProject?.metadata?.latestArtifactFiles||{};
+ const currentFiles={
+  "index.html":savedFiles["index.html"]||savedFiles.html||"",
+  "style.css":savedFiles["style.css"]||savedFiles.css||"",
+  "script.js":savedFiles["script.js"]||savedFiles.js||"",
+  "server.js":savedFiles["server.js"]||"",
+  "schema.sql":savedFiles["schema.sql"]||"",
+  "package.json":savedFiles["package.json"]||"",
+  "README.md":savedFiles["README.md"]||""
+ };
+ const hasSavedFrontend=Boolean(currentFiles["index.html"]&&currentFiles["style.css"]&&currentFiles["script.js"]);
+ const hasSavedBackend=Boolean(currentFiles["server.js"]&&currentFiles["schema.sql"]&&currentFiles["package.json"]&&currentFiles["README.md"]);
+ if(!chosen && savedProject?.metadata?.artifactType==="website" && hasSavedFrontend && ["edit","continue"].includes(ctx.task?.operation)){
+  const preservedFiles=Object.fromEntries(Object.entries(currentFiles).filter(([,content])=>Boolean(content)));
   const prompt=`You are editing an EXISTING NexaGPT website project. Do not start a new project or return design concepts.
 PROJECT NAME: ${clean(savedProject.name,160)}
 SAVED PROJECT SUMMARY: ${clean(savedProject.summary,5000)}
 USER'S REQUESTED CHANGE: ${brief}
-CURRENT COMPLETE FILES:
-index.html:
-${savedFiles.html}
-style.css:
-${savedFiles.css}
-script.js:
-${savedFiles.js}
-Return JSON only: {"projectName":"...","summary":"...","html":"complete updated HTML","css":"complete updated CSS","js":"complete updated JavaScript","features":["..."],"ownerSetupNeeded":["..."]}.
-Preserve the existing website's identity, layout, content and working features unless the user asks to change them. Implement the requested change in the correct files, keep all three files complete, link style.css and script.js correctly, and do not silently remove existing features. Do not claim backend, database, payment processing, real booking submission or authentication unless actually implemented. Never invent real contact details or business facts.`;
-  const raw=await callGemini(prompt,{json:true,maxOutputTokens:20000}),data=parseJson(raw,null);
-  const html=clean(data?.html,120000),css=clean(data?.css,120000),js=clean(data?.js,120000);
-  if(!html||!css||!js)throw new Error("I couldn't safely update the existing website because the AI did not return all three complete files. The saved project remains unchanged.");
-  return {reply:`I've updated the existing website, ${clean(data.projectName,120)||clean(savedProject.name,120)}. The previous project was preserved and the requested changes were applied.`,artifact:{type:"website",title:clean(data.projectName,160)||clean(savedProject.name,160),summary:clean(data.summary,1200)||clean(savedProject.summary,1200),files:{html,css,js},features:Array.isArray(data.features)?data.features.slice(0,24):[],ownerSetupNeeded:Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,10):[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
+CURRENT COMPLETE PROJECT FILES (preserve every file unless the requested change requires editing it):
+${JSON.stringify(preservedFiles)}
+Return JSON only: {"projectName":"...","summary":"...","files":{"index.html":"complete HTML","style.css":"complete CSS","script.js":"complete JavaScript","server.js":"complete Node.js backend if the existing project has one","schema.sql":"complete SQL schema if the existing project has one","package.json":"complete package manifest if the existing project has one","README.md":"complete setup guide if the existing project has one"},"features":["..."],"ownerSetupNeeded":["..."]}.
+Preserve the existing project's identity, selected design, content, routes, database schema, API contracts and working features. Make only the requested changes. If this is a full-stack project, return ALL seven complete files and keep frontend API calls consistent with server routes and database columns. Do not silently remove backend functionality or downgrade it to frontend-only. Do not invent credentials, contact details, prices, testimonials, real customer data or completed integrations. Do not claim payments, authentication, messaging, database hosting or deployment are active unless the files genuinely implement them. Keep every returned file complete; no TODO placeholders or omitted sections.`;
+  const raw=await callGemini(prompt,{json:true,maxOutputTokens:24000}),data=parseJson(raw,null);
+  const returned=data?.files&&typeof data.files==="object"?data.files:{};
+  const required=hasSavedBackend?["index.html","style.css","script.js","server.js","schema.sql","package.json","README.md"]:["index.html","style.css","script.js"];
+  const updatedFiles={};
+  for(const name of required){
+   const value=returned[name];
+   if(typeof value!=="string"||!value.trim()||value.length>120000)throw new Error("I couldn't safely update the existing project because the AI did not return a complete "+name+" file. The saved project remains unchanged.");
+   updatedFiles[name]=value;
+  }
+  if(hasSavedBackend&&(!/DATABASE_URL/.test(updatedFiles["server.js"])||!/CREATE TABLE/i.test(updatedFiles["schema.sql"])||!/"pg"/.test(updatedFiles["package.json"])))throw new Error("The updated backend is missing essential database configuration. The saved project remains unchanged.");
+  return {reply:`I've updated the existing website, ${clean(data.projectName,120)||clean(savedProject.name,120)}. I preserved its existing ${hasSavedBackend?"frontend and backend files":"frontend files"} and applied the requested changes. The backend still needs its documented database and hosting setup before real customer data can be processed.`,artifact:{type:"website",title:clean(data.projectName,160)||clean(savedProject.name,160),summary:clean(data.summary,1200)||clean(savedProject.summary,1200),files:updatedFiles,features:Array.isArray(data.features)?data.features.slice(0,24):[],ownerSetupNeeded:Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,16):[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
  }
  if(!chosen){
   const stylePreference=requestedStyle(brief);
