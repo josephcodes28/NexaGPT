@@ -2,6 +2,20 @@ import { callGemini, parseJson, clean } from "../api/_shared.js";
 import { getWebsiteBlueprint } from "./website-blueprints.js";
 function fallbackDomain(message) { const match=String(message||"").match(/\b(barber|salon|fashion|restaurant|hotel|church|real estate|portfolio|school|education|healthcare|travel|e-?commerce|construction|architecture|gym|clinic|law firm|automotive)\b/i);return match?match[0]:"the business or project described"; }
 function requestedStyle(message) { const text=String(message||"").toLowerCase();if(/\b(3d|three[- ]dimensional|immersive| WebGL|three\.js)\b/i.test(text))return "3D / immersive";if(/\b(photo|photography|picture|image|gallery|portfolio gallery)\b/i.test(text))return "photo-led / gallery";if(/\b(minimal|clean|minimalist)\b/i.test(text))return "minimal / clean";if(/\b(luxury|premium|elegant)\b/i.test(text))return "luxury / premium";return "choose the most suitable visual style; include varied colour palettes across the five concepts";}
+export function normalizeSavedWebsiteFiles(savedFiles={}) {
+ const files={
+  "index.html":savedFiles["index.html"]||savedFiles.html||"",
+  "style.css":savedFiles["style.css"]||savedFiles.css||"",
+  "script.js":savedFiles["script.js"]||savedFiles.js||"",
+  "server.js":savedFiles["server.js"]||"",
+  "schema.sql":savedFiles["schema.sql"]||"",
+  "package.json":savedFiles["package.json"]||"",
+  "README.md":savedFiles["README.md"]||""
+ };
+ const hasFrontend=Boolean(files["index.html"]&&files["style.css"]&&files["script.js"]);
+ const hasBackend=Boolean(files["server.js"]&&files["schema.sql"]&&files["package.json"]&&files["README.md"]);
+ return {files,hasFrontend,hasBackend};
+}
 function normalizeConcept(concept,index){return {...concept,id:concept?.id||`concept-${index+1}`,kind:"website",title:clean(concept?.title,100)||`Design direction ${index+1}`,description:clean(concept?.description,700),designBrief:clean(concept?.designBrief||concept?.description,1600),structure:Array.isArray(concept?.structure)?concept.structure.slice(0,16):[],features:Array.isArray(concept?.features)?concept.features.slice(0,16):[],previewHtml:clean(concept?.previewHtml,9000)};}
 export async function handleWebsite(ctx){
  const brief=clean(ctx.message,9000),projectContext=JSON.stringify(ctx.projectContext||null),chosen=ctx.selection,websiteType=ctx.task?.websiteType||"website";
@@ -42,18 +56,7 @@ OUTPUT FILES must be complete, mutually consistent and runnable after documented
  }
 
  const savedProject=ctx.projectContext?.project||null;
- const savedFiles=savedProject?.metadata?.latestArtifactFiles||{};
- const currentFiles={
-  "index.html":savedFiles["index.html"]||savedFiles.html||"",
-  "style.css":savedFiles["style.css"]||savedFiles.css||"",
-  "script.js":savedFiles["script.js"]||savedFiles.js||"",
-  "server.js":savedFiles["server.js"]||"",
-  "schema.sql":savedFiles["schema.sql"]||"",
-  "package.json":savedFiles["package.json"]||"",
-  "README.md":savedFiles["README.md"]||""
- };
- const hasSavedFrontend=Boolean(currentFiles["index.html"]&&currentFiles["style.css"]&&currentFiles["script.js"]);
- const hasSavedBackend=Boolean(currentFiles["server.js"]&&currentFiles["schema.sql"]&&currentFiles["package.json"]&&currentFiles["README.md"]);
+ const {files:currentFiles,hasFrontend:hasSavedFrontend,hasBackend:hasSavedBackend}=normalizeSavedWebsiteFiles(savedProject?.metadata?.latestArtifactFiles||{});
  if(!chosen && savedProject?.metadata?.artifactType==="website" && hasSavedFrontend && ["edit","continue"].includes(ctx.task?.operation)){
   const preservedFiles=Object.fromEntries(Object.entries(currentFiles).filter(([,content])=>Boolean(content)));
   const prompt=`You are editing an EXISTING NexaGPT website project. Do not start a new project or return design concepts.
