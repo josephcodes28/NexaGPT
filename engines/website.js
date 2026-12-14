@@ -6,7 +6,40 @@ function normalizeConcept(concept,index){return {...concept,id:concept?.id||`con
 export async function handleWebsite(ctx){
  const brief=clean(ctx.message,9000),projectContext=JSON.stringify(ctx.projectContext||null),chosen=ctx.selection,websiteType=ctx.task?.websiteType||"website";
  const blueprint=getWebsiteBlueprint(brief);
- if(websiteType==="backend"||websiteType==="fullstack")return {reply:websiteType==="backend"?"I understood that you want a BACKEND-only system (server/API, database and business logic), not a frontend website. The current website engine does not yet generate or test backend-only projects, so I will not give you a frontend and pretend it is a backend. This capability still needs to be implemented.":"I understood that you want a FULL-STACK website (frontend plus a real backend, database and business logic). The current website engine currently generates frontend files only, so I will not claim that a frontend prototype is a complete full-stack system. Full-stack generation still needs to be implemented."};
+ if(websiteType==="backend"||websiteType==="fullstack"){
+  const mode=websiteType==="backend"?"BACKEND ONLY":"FULL-STACK FRONTEND AND BACKEND";
+  const prompt=`You are NexaGPT's senior full-stack architect. Generate a complete, coherent ${mode} starter project for this business request.
+USER REQUEST: ${brief}
+INDUSTRY BLUEPRINT: ${JSON.stringify(blueprint)}
+Return JSON only: {"projectName":"...","summary":"...","files":{"index.html":"...","style.css":"...","script.js":"...","server.js":"...","schema.sql":"...","package.json":"...","README.md":"..."},"features":["..."],"ownerSetupNeeded":["..."]}
+For FULL-STACK include all seven files. For BACKEND ONLY include server.js, schema.sql, package.json and README.md.
+BACKEND REQUIREMENTS:
+- Use Node.js built-in HTTP server (no Express dependency) and PostgreSQL via the pg package.
+- package.json must declare pg and start script.
+- server.js must read DATABASE_URL and PORT from environment; never hardcode secrets.
+- Implement parameterized SQL, input validation, JSON responses, safe error handling, CORS restricted to an OWNER-CONFIGURED allowed origin, and health endpoint.
+- Include real industry-relevant API endpoints and schema tables: restaurants need products/menu, orders and order items; hotels need rooms, availability/reservations and guests; salons need services, staff schedules and appointments; ecommerce needs products, inventory, orders and order items.
+- Include server-side validation and prevent double-booking/overselling where relevant using database transactions and constraints.
+- Add owner/admin authentication as a clearly documented TODO/setup requirement if secure authentication is not fully implemented. Do not invent a weak homemade password system.
+- Do not claim payment processing, WhatsApp API automation, email/SMS delivery, AI customer replies or production security are active unless genuinely implemented. Document exactly which integrations and credentials the owner must configure.
+- Customer reminders and marketing must require recorded opt-in, include unsubscribe handling, and respect privacy.
+- No fake business data, addresses, prices, owner credentials or testimonials.
+FRONTEND REQUIREMENTS (FULL-STACK only):
+- Produce complete responsive index.html, style.css and script.js with accessible mobile UI.
+- Connect forms/actions to the generated API endpoints using a configurable API_BASE_URL.
+- Clearly show loading, success and failure states; never show success if API request fails.
+- Build the industry-specific booking/order/catalogue flow from the blueprint.
+- WhatsApp order handoff, if requested, must be a user-triggered wa.me link with editable owner number and a properly encoded summary; label it as handoff, not automatic delivery or backend automation.
+- No placeholder forms that pretend to submit.
+OUTPUT FILES must be complete, mutually consistent and runnable after documented environment setup. README must give exact install, database setup, environment and run steps, and list limitations. Do not use markdown fences inside JSON values.`;
+  const raw=await callGemini(prompt,{json:true,maxOutputTokens:24000}),data=parseJson(raw,null);
+  const files=data?.files&&typeof data.files==="object"?data.files:{};
+  const required=websiteType==="fullstack"?["index.html","style.css","script.js","server.js","schema.sql","package.json","README.md"]:["server.js","schema.sql","package.json","README.md"];
+  const cleanFiles={};
+  for(const name of required){const value=files[name];if(typeof value!=="string"||!value.trim()||value.length>120000)throw new Error("The full-stack builder did not return a complete "+name+" file. Nothing was saved; please retry.");cleanFiles[name]=value;}
+  if(websiteType==="fullstack"&&(!/DATABASE_URL/.test(cleanFiles["server.js"])||!/CREATE TABLE/i.test(cleanFiles["schema.sql"])||!/"pg"/.test(cleanFiles["package.json"])))throw new Error("The generated backend is missing essential database configuration or schema details. Nothing was saved.");
+  return {reply:`I've generated a ${mode.toLowerCase()} starter project for ${clean(data.projectName,120)||blueprint.label}. These are project files, not yet a hosted customer backend. Follow README.md to install dependencies, configure the database and deploy it. Owner credentials, payment and messaging integrations still require secure setup and testing.`,artifact:{type:"website",title:clean(data.projectName,160)||blueprint.label+" project",summary:clean(data.summary,1200),files:cleanFiles,features:Array.isArray(data.features)?data.features.slice(0,24):[],ownerSetupNeeded:Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,16):[],selectedConcept:"Full-stack project"}};
+ }
 
  const savedProject=ctx.projectContext?.project||null;
  const savedFiles=savedProject?.metadata?.latestArtifactFiles;
