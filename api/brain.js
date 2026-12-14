@@ -173,7 +173,7 @@ export default async function handler(req, res) {
             latestFiles: Object.keys(artifact.files || {}).slice(0, 12),
             latestArtifactFiles: (() => {
               const files = artifact.files && typeof artifact.files === "object" ? artifact.files : {};
-              const entries = Object.entries(files).slice(0, 5);
+              const entries = Object.entries(files).slice(0, 8);
               if (!entries.length || entries.some(([name, content]) =>
                 !clean(name, 80) || typeof content !== "string" || content.length > 120000
               )) return {};
