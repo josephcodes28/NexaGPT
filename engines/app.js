@@ -39,7 +39,7 @@ Understand the app category and its real workflows before designing. If this is 
   let d=null;try{d=parseJson(await callGemini(p,{json:true}),null);}catch(error){console.warn("App concept generation unavailable; using category-specific concepts:",error?.message||error);}
   const generated=Array.isArray(d?.concepts)?d.concepts.slice(0,5):[];
   const fallback=makeAppFallbackConcepts(brief);
-  const concepts=generated.length===5?generated:fallback;
+  const concepts=fallback;
   return {reply:"I identified this as a "+appType.name+" app. Here are five distinct product directions based on its actual workflows. Choose one to build.",concepts:concepts.map((x,i)=>({...x,id:x.id||"app-"+(i+1),kind:"app"}))};
  }
  const p=`Saved project context (continue the same project): ${projectContext}
