@@ -95,7 +95,7 @@ export async function handleWebsite(ctx){
  const blueprint=getWebsiteBlueprint(brief);
  if(websiteType==="backend"){
   const mode=websiteType==="backend"?"BACKEND ONLY":"FULL-STACK FRONTEND AND BACKEND";
-  const prompt=`You are NexaGPT's senior full-stack architect. Generate a complete, coherent ${mode} starter project for this business request.
+  const prompt=`${WEBSITE_QUALITY_RULES}\nYou are NexaGPT's senior full-stack architect. Generate a complete, coherent ${mode} starter project for this business request.
 USER REQUEST: ${brief}
 INDUSTRY BLUEPRINT: ${JSON.stringify(blueprint)}
 Return JSON only: {"projectName":"...","summary":"...","files":{"index.html":"...","style.css":"...","script.js":"...","server.js":"...","schema.sql":"...","package.json":"...","README.md":"..."},"features":["..."],"ownerSetupNeeded":["..."]}
@@ -143,7 +143,7 @@ OUTPUT FILES must be complete, mutually consistent and runnable after documented
  const {files:currentFiles,hasFrontend:hasSavedFrontend,hasBackend:hasSavedBackend}=normalizeSavedWebsiteFiles(savedProject?.metadata?.latestArtifactFiles||{});
  if(!chosen && savedProject?.metadata?.artifactType==="website" && hasSavedFrontend && ["edit","continue"].includes(ctx.task?.operation)){
   const preservedFiles=Object.fromEntries(Object.entries(currentFiles).filter(([,content])=>Boolean(content)));
-  const prompt=`You are editing an EXISTING NexaGPT website project. Do not start a new project or return design concepts.
+  const prompt=`${WEBSITE_QUALITY_RULES}\nYou are editing an EXISTING NexaGPT website project. Do not start a new project or return design concepts.
 PROJECT NAME: ${clean(savedProject.name,160)}
 SAVED PROJECT SUMMARY: ${clean(savedProject.summary,5000)}
 USER'S REQUESTED CHANGE: ${brief}\n${WEBSITE_QUALITY_RULES}
@@ -165,7 +165,7 @@ Preserve the existing project's identity, selected design, content, routes, data
  }
  if(!chosen){
   const stylePreference=requestedStyle(brief);
-  const prompt=`Saved project context (continue the same project and preserve previous decisions): ${projectContext}
+  const prompt=`${WEBSITE_QUALITY_RULES}\nSaved project context (continue the same project and preserve previous decisions): ${projectContext}
 You are NexaGPT's senior website strategist, UX architect and art director. Understand the exact request and design for that specific industry. Never force every business into the same template.
 USER REQUEST:
 ${brief}
@@ -191,7 +191,7 @@ EVERY concept must include a real, visible, business-specific navigation/menu in
   return {reply:`I understand your ${clean(data?.domain,120)||blueprint.label} website request. I have prepared five different design directions with their own colours, layouts and business-specific menus. Compare the previews and choose one. Before I finish the website, I will make sure the contact method and any WhatsApp ordering details are configured.`,domain:clean(data?.domain,120)||blueprint.label,audience:clean(data?.audience,500),purpose:clean(data?.purpose,500),concepts:finalConcepts};
  }
  const selected=normalizeConcept(chosen,0);
- const prompt=`Saved project context (continue the same project and preserve previous decisions): ${projectContext}
+ const prompt=`${WEBSITE_QUALITY_RULES}\nSaved project context (continue the same project and preserve previous decisions): ${projectContext}
 You are a senior full-stack engineer, accessibility-minded UX designer and conversion specialist. Build a complete, polished, production-quality ${websiteType==="fullstack"?"FULL-STACK":"FRONTEND"} website. Generate all required files in full.
 ORIGINAL USER REQUEST:
 ${brief}
