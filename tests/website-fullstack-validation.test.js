@@ -42,17 +42,17 @@ test("rejects a frontend without a session-only owner token and bearer header",(
  const result=validateFullStackWebsiteFiles(files);
  assert.ok(result.issues.some(issue=>issue.includes("sessionStorage")));
  assert.ok(result.issues.some(issue=>issue.includes("bearer token")));
- assert.ok(result.issues.some(issue=>issue.includes("customer support chat")));
+
 });
 
-test("rejects a backend that does not configure Gemini support",()=>{
+test("does not require optional Gemini support for every backend",()=>{
  const files=validProject();
  files["server.js"]=files["server.js"].replace("GEMINI_API_KEY","");
  const result=validateFullStackWebsiteFiles(files);
- assert.ok(result.issues.some(issue=>issue.includes("Gemini customer support")));
+ assert.equal(result.valid,true,result.issues.join("; "));
 });
 
-test("allows backend-only output to omit frontend but still requires secure owner API",()=>{
+test("allows backend-only output to omit frontend and unrelated optional integrations",()=>{
  const files=validProject();
  delete files["index.html"];delete files["style.css"];delete files["script.js"];
  const result=validateFullStackWebsiteFiles(files,{requireFrontend:false});
