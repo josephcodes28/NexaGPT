@@ -84,9 +84,9 @@
     const wrap = document.createElement("section");
     wrap.className = isGame ? "artifact game-artifact" : "artifact";
     const files = artifact.files || {};
-    const html = files.html || artifact.indexHtml || "";
-    const css = files.css || artifact.styleCss || "";
-    const js = files.js || artifact.scriptJs || "";
+    const html = files["index.html"] || files.html || artifact.indexHtml || artifact.indexHtmlContent || "";
+    const css = files["style.css"] || files.css || artifact.styleCss || "";
+    const js = files["script.js"] || files.js || artifact.scriptJs || "";
     const doc = makePreviewDocument(html, css, js, isGame);
     const setup = Array.isArray(artifact.ownerSetupNeeded) ? artifact.ownerSetupNeeded : [];
     wrap.innerHTML = `<div class="artifact-heading"><h3>${esc(artifact.title || "Project preview")}</h3><p>${esc(artifact.summary || "Preview your project below.")}</p></div>${isGame ? '<p class="game-preview-hint">Android game preview · expand to fill your phone screen</p>' : ""}${setup.length ? `<div class="owner-setup"><strong>Details to confirm before publishing</strong><ul>${setup.map(item => `<li>${esc(item)}</li>`).join("")}</ul></div>` : ""}<div class="preview-actions"><button class="secondary-btn" type="button" data-full>${isGame ? "Play full screen" : "Full screen"}</button><button class="secondary-btn" type="button" data-download>Download files</button></div><iframe title="Generated project preview" class="project-preview" ${isGame ? 'allow="fullscreen; autoplay; gamepad"' : ""} sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe>`;
