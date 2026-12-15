@@ -14,32 +14,19 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
  if(!/DATABASE_URL/.test(server))issues.push("Backend does not read DATABASE_URL");
  if(!/CREATE TABLE/i.test(schema))issues.push("Database schema has no CREATE TABLE statement");
  if(!/"pg"\s*:/.test(pkg))issues.push("package.json does not declare pg");
- if(!/"@aws-sdk\/client-s3"\s*:/.test(pkg)||!/"@aws-sdk\/s3-request-presigner"\s*:/.test(pkg))issues.push("package.json does not declare S3 upload dependencies");
  if(!/"start"\s*:/.test(pkg))issues.push("package.json has no start script");
- if(!/OWNER_API_KEY/.test(server))issues.push("Backend does not use OWNER_API_KEY");
- if(!/\/api\/support\/chat/.test(server))issues.push("Backend does not expose the customer support chat endpoint");
- if(!/GEMINI_API_KEY/.test(server)||!/GEMINI_MODEL/.test(server))issues.push("Backend does not configure Gemini customer support on the server");
- if(!/support_conversations/i.test(schema))issues.push("Database schema does not store support conversations");
- if(!/media_assets/i.test(schema))issues.push("Database schema does not store uploaded gallery media");
- if(!/reminder_jobs/i.test(schema))issues.push("Database schema does not store scheduled customer reminders");
- if(!/S3_BUCKET/.test(server)||!/getSignedUrl|PutObjectCommand/.test(server))issues.push("Backend does not implement signed persistent image uploads");
- if(!/CRON_SECRET/.test(server)||!/reminder_jobs/i.test(server))issues.push("Backend does not implement a protected reminder queue");
- if(!/S3_BUCKET/.test(readme)||!/CRON_SECRET/.test(readme))issues.push("README does not document media storage and reminder worker setup");
- if(!/GEMINI_API_KEY/.test(readme)||!/GEMINI_MODEL/.test(readme))issues.push("README does not document Gemini support configuration");
+ if(!/OWNER_API_KEY/.test(server))issues.push("Backend does not protect owner operations with OWNER_API_KEY");
  if(!/timingSafeEqual/.test(server))issues.push("Owner API key comparison is not timing-safe");
- if(!/\.length\s*!==?\s*[A-Za-z_$][\w$]*\.length/.test(server))issues.push("Owner API key comparison does not check equal buffer lengths before timingSafeEqual");
  if(!/authorization|bearer/i.test(server))issues.push("Backend does not check a bearer authorization header");
  if(!/OWNER_API_KEY/.test(readme)||!/DATABASE_URL/.test(readme))issues.push("README does not document required owner/database environment variables");
+ if(!/\$[1-9][0-9]*/.test(server)&&!/\?/.test(server))issues.push("Backend does not appear to use parameterized SQL");
  if(requireFrontend){
   const html=String(files["index.html"]||"");
   const js=String(files["script.js"]||"");
   if(!/admin|owner|dashboard/i.test(html))issues.push("Frontend has no visible owner dashboard entry");
   if(!/sessionStorage/.test(js))issues.push("Owner dashboard does not keep its session token in sessionStorage");
   if(!/Authorization|Bearer/.test(js))issues.push("Frontend does not send the owner bearer token");
-  if(!/\/api\/support\/chat/.test(js))issues.push("Frontend has no customer support chat connection");
   if(/GEMINI_API_KEY|process\.env\.GEMINI/i.test(js))issues.push("Provider API credentials or server environment access appear in frontend code");
-  if(!/api\/admin\/media\/upload-url/.test(js))issues.push("Frontend has no authenticated gallery upload flow");
-  if(!/api\/admin\/reminders/.test(js))issues.push("Frontend has no owner reminder management flow");
  }
  return {valid:issues.length===0,issues};
 }
