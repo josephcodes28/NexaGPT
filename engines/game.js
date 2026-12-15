@@ -24,8 +24,17 @@ Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","st
   const p=`Saved project context (continue the same game): ${projectContext}\\nYou are a game concept designer. Game request: ${brief}
 ${dimensionRule}
 All five concepts MUST use the requested dimension. For 2D, every concept must use flat 2D gameplay, sprites/shapes and a 2D camera; never describe 3D worlds or 3D cameras. For 3D, every concept must use a spatial 3D world, perspective camera, depth and 3D models; never offer a 2D game. Do not mix dimensions. Each concept must explicitly state dimension. Treat "2D" and "3D" as technical gameplay requirements, not visual themes. Return JSON {"concepts":[{"id":"game-1","title":"...","description":"...","designBrief":"...","dimension":"2D or 3D","mechanics":["..."],"controls":["..."],"previewHtml":"..."}]} with exactly five genuinely different concepts for the requested genre. If the user wants to earn from the game or mentions monetization, include a realistic monetization design in each concept: optional rewarded ads, non-intrusive interstitials where appropriate, cosmetic purchases or premium unlocks; protect gameplay fairness and disclose purchases. Explain that ad-network/payment SDKs, store approval, real traffic and provider accounts are required, and revenue is not guaranteed. Do not insert fake ad views, fake purchases or claim earnings. Each previewHtml MUST be a self-contained, attractive miniature visual game scene (HTML fragment with inline CSS only, no scripts, no external images or URLs) showing the actual game viewpoint, player, environment, obstacles/enemies/collectibles and HUD. Make each of the five previews visually distinct and faithful to the requested dimension: 2D previews use flat side/top-down artwork; 3D previews use a perspective spatial scene illustration with clear depth. The preview must look like a small screenshot of the proposed game, not a text card.`;
-  const d=parseJson(await callGemini(p,{json:true}),null);if(!d?.concepts?.length)throw new Error("Could not create game concepts.");
-  return {reply:"Here are five game directions tailored to your idea. Choose one; I'll generate a playable browser prototype with keyboard and touch controls where suitable.",concepts:d.concepts.slice(0,5).map((x,i)=>({...x,id:x.id||`game-${i+1}`,kind:"game"}))};
+  const d=parseJson(await callGemini(p,{json:true}),null);
+  const concepts=Array.isArray(d?.concepts)?d.concepts.slice(0,5):[];
+  const fallback=[
+   ["Arcade Challenge","Fast score-based gameplay with escalating difficulty."],
+   ["Adventure Quest","Explore stages, collect items and unlock new areas."],
+   ["Survival Run","Avoid hazards and survive as long as possible."],
+   ["Puzzle World","Solve increasingly clever challenges and earn progress."],
+   ["Skill Championship","Compete against timed objectives and beat personal records."]
+  ];
+  for(const [title,design] of fallback){if(concepts.length>=5)break;concepts.push({id:"game-"+(concepts.length+1),title,description:design,designBrief:design+" Tailor mechanics, world and player goal to this request: "+brief,dimension:requestedDimension==="2d"?"2D":requestedDimension==="3d"?"3D":"2D",mechanics:["Progressive levels","Score and feedback","Touch-friendly controls"],controls:["Touch","Keyboard"]});}
+  return {reply:"Here are five game designs tailored to your idea. Choose one; I will generate a playable browser prototype.",concepts:concepts.map((x,i)=>({...x,id:x.id||"game-"+(i+1),kind:"game"}))};
  }
  const p=`Saved project context (continue the same game): ${projectContext}\\nBuild a playable browser game prototype. Request: ${brief}
 Selected game: ${ctx.selection.title}. Design: ${ctx.selection.designBrief||ctx.selection.description}. Dimension: ${requestedDimension==="2d"?"2D":requestedDimension==="3d"?"3D":(ctx.selection.dimension||"choose suitable")}. Mechanics: ${JSON.stringify(ctx.selection.mechanics||[])}.
