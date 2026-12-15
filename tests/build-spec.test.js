@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {detectGameGenre,makeGameFallbackConcepts,detectAppType,makeAppFallbackConcepts,buildQualityContract} from "../lib/build-spec.js";
+import {buildFallbackWebsiteFiles} from "../engines/website.js";
+import {getWebsiteBlueprint} from "../engines/website-blueprints.js";
 
 test("football requests produce five football game concepts",()=>{
  const genre=detectGameGenre("Build me a 3D football game like Dream League");
@@ -39,4 +41,24 @@ test("quality contract requires validation and genuine 3D rendering",()=>{
  const contract=buildQualityContract("game");
  assert.match(contract,/Validate all required files/);
  assert.match(contract,/actual WebGL\/Three\.js/);
+});
+
+test("website fallback creates an industry-specific restaurant site",()=>{
+ const files=buildFallbackWebsiteFiles(getWebsiteBlueprint("Build a restaurant website"),"Build a restaurant website",{title:"Restaurant"});
+ assert.ok(files["index.html"].includes("Good food. Better moments."));
+ assert.ok(files["index.html"].includes("Starters & small plates"));
+ assert.ok(files["index.html"].includes("Restaurant dishes and dining room"));
+ assert.ok(files["script.js"].includes("addEventListener"));
+});
+test("website fallback creates an industry-specific hotel site",()=>{
+ const files=buildFallbackWebsiteFiles(getWebsiteBlueprint("Build a hotel booking website"),"Build a hotel booking website",{title:"Hotel"});
+ assert.ok(files["index.html"].includes("Stay somewhere special."));
+ assert.ok(files["index.html"].includes("Standard rooms"));
+ assert.ok(files["index.html"].includes("Enquire about dates."));
+});
+test("website fallback creates an industry-specific ecommerce site",()=>{
+ const files=buildFallbackWebsiteFiles(getWebsiteBlueprint("Build an ecommerce clothing store"),"Build an ecommerce clothing store",{title:"Store"});
+ assert.ok(files["index.html"].includes("Find your next favourite."));
+ assert.ok(files["index.html"].includes("New arrivals"));
+ assert.ok(files["index.html"].includes("Product and retail collection"));
 });
