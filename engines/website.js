@@ -208,13 +208,23 @@ EVERY concept must include a real, visible, business-specific navigation/menu in
   try{const raw=await callGemini(prompt,{json:true,maxOutputTokens:16000});data=parseJson(raw,null);}catch(error){if(!/empty response|json|parse|incomplete|truncated/i.test(String(error?.message||error)))throw error;}
   const fallbackConcepts=buildFallbackConcepts(blueprint,brief);
   let generated=Array.isArray(data?.concepts)?data.concepts.slice(0,5).map(normalizeConcept):[];
-  if(blueprint.industry==="barber"){
-   const barberTerms=/barber|barbershop|haircut|hair cut|fade|beard|groom|clipper|stylist|salon|shave|taper/i;
-   generated=generated.map((concept,index)=>{
-    const text=[concept.title,concept.description,concept.designBrief,...concept.structure,...concept.features].join(" ");
-    return barberTerms.test(text)?concept:fallbackConcepts[index];
-   });
-  }
+  const industryTerms={
+   barber:/barber|barbershop|haircut|hair cut|fade|beard|groom|clipper|stylist|salon|shave|taper/i,
+   restaurant:/restaurant|menu|dish|food|dining|cuisine|kitchen|cafe|café|catering|takeaway|reservation/i,
+   hotel:/hotel|resort|guesthouse|accommodation|room|suite|hospitality|check.?in|check.?out/i,
+   ecommerce:/e.?commerce|online shop|store|product|cart|checkout|catalog|collection|inventory|retail/i,
+   clinic:/clinic|health|medical|patient|doctor|dental|practitioner|appointment|care/i,
+   realestate:/real estate|property|properties|listing|agent|viewing|rent|sale|residential/i,
+   school:/school|education|student|admission|campus|class|learning|programme|program/i,
+   events:/event|ticket|concert|conference|venue|attendee|registration|festival/i,
+   fitness:/gym|fitness|trainer|training|workout|class|membership|wellness|exercise/i,
+   portfolio:/portfolio|creative|project|case study|photographer|artist|designer|studio|work gallery/i
+  };
+  const industryPattern=industryTerms[blueprint.industry];
+  if(industryPattern)generated=generated.map((concept,index)=>{
+   const text=[concept.title,concept.description,concept.designBrief,...concept.structure,...concept.features].join(" ");
+   return industryPattern.test(text)?concept:fallbackConcepts[index];
+  });
   const concepts=[...generated];
   for(const fallback of buildFallbackConcepts(blueprint,brief)){if(concepts.length>=5)break;concepts.push(fallback);}
   const finalConcepts=concepts.slice(0,5);
