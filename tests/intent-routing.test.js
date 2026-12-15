@@ -2,6 +2,21 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { detectIntent, normalizeTask, routeFromSavedProject } from "../lib/dispatcher.js";
 
+test("understands explicit website, app and game build requests even when AI classification is wrong", () => {
+  const examples = [
+    ["Build me a professional clothing store website", "website"],
+    ["Create a full-stack hotel booking website", "website"],
+    ["Make me a banking app for Android", "app"],
+    ["Build an app for real-time customer payments", "app"],
+    ["Create a 3D racing game people can play", "game"],
+    ["Build a mobile game with rewarded ads", "game"]
+  ];
+  for (const [message, expected] of examples) {
+    assert.equal(detectIntent(message), expected, message);
+    assert.equal(normalizeTask({ route: "chat" }, message).route, expected, message);
+  }
+});
+
 test("routes 2D and 3D game requests to the game engine", () => {
   assert.equal(detectIntent("Create a 2D platform game"), "game");
   assert.equal(detectIntent("Build a 3D driving game"), "game");
