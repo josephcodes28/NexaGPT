@@ -326,13 +326,42 @@
       return;
     }
 
+    const supplied = Array.isArray(concepts) ? concepts.slice(0, 5) : [];
+    const kind = String(supplied.find(item => item?.kind)?.kind || "website").toLowerCase();
+    const product = kind === "app" ? "app" : kind === "game" ? "game" : "website";
+    const defaults = ["Classic", "Modern", "Premium", "Bold", "Minimal"];
+    while (supplied.length < 5) {
+      const n = supplied.length + 1;
+      supplied.push({
+        id: kind + "-fallback-" + n,
+        kind,
+        title: defaults[n - 1] + " " + product + " concept",
+        description: "A distinct design direction. Select it to build the " + product + ".",
+        designBrief: "Create a polished " + product + " with working core interactions."
+      });
+    }
+
     const grid = document.createElement("div");
     grid.className = "concept-grid";
-    concepts.forEach((concept, index) => {
+    supplied.forEach((concept, index) => {
       const card = document.createElement("article");
       card.className = "concept-card";
-      card.innerHTML = `<span class="concept-number">CONCEPT ${index + 1}</span><strong>${esc(concept.title)}</strong><p>${esc(concept.description)}</p><button class="primary-btn" type="button">Choose this design</button>`;
-      card.querySelector("button").onclick = () => sendSelection(originalPrompt, concept);
+      const number = document.createElement("span");
+      number.className = "concept-number";
+      number.textContent = product.toUpperCase() + " · CONCEPT " + (index + 1);
+      const preview = document.createElement("div");
+      preview.className = "concept-preview concept-preview-fallback";
+      preview.textContent = concept.title || product;
+      const title = document.createElement("strong");
+      title.textContent = concept.title || "Design concept";
+      const description = document.createElement("p");
+      description.textContent = concept.description || "";
+      const button = document.createElement("button");
+      button.className = "primary-btn";
+      button.type = "button";
+      button.textContent = "Choose this " + product;
+      button.addEventListener("click", () => sendSelection(originalPrompt, concept));
+      card.append(number, preview, title, description, button);
       grid.appendChild(card);
     });
     host.appendChild(grid);
