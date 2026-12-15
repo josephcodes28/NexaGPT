@@ -91,7 +91,7 @@ export function buildFallbackConcepts(blueprint,brief){
  }));
 }
 
-function buildFallbackWebsiteFiles(blueprint, brief, selected) {
+export function buildFallbackWebsiteFiles(blueprint, brief, selected) {
  const barber=blueprint.industry==="barber";
  const profiles={
   barber:{services:["Classic haircut","Skin fade","Beard trim","Haircut + beard"],heading:"Precision cuts. Confident style.",eyebrow:"THE ART OF GROOMING",hero:"Expert cuts, clean fades and thoughtful grooming in a relaxed studio. Your look deserves attention.",heroCta:"BOOK AN APPOINTMENT",aboutTitle:"Craft first. Always.",about:"A great cut is attention to detail, a conversation and a finish that feels like you.",bookingTitle:"Save your seat.",photoAlt:"Barber studio and haircut portfolio",serviceIntro:"Careful work, attention to detail and a finish that feels like you.",galleryTitle:"Fresh from the chair",business:"THE BARBER STUDIO",photos:["https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1000&q=85","https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1000&q=85","https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=1000&q=85","https://images.unsplash.com/photo-1503919005314-30d93d07d823?auto=format&fit=crop&w=1000&q=85"]},
