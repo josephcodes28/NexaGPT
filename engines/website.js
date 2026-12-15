@@ -17,7 +17,7 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
  if(!/"start"\s*:/.test(pkg))issues.push("package.json has no start script");
  if(!/OWNER_API_KEY/.test(server))issues.push("Backend does not protect owner operations with OWNER_API_KEY");
  if(!/timingSafeEqual/.test(server))issues.push("Owner API key comparison is not timing-safe");
- if(!/[A-Za-z_$][\\w$]*\\.length\\s*!==?\\s*[A-Za-z_$][\\w$]*\\.length/.test(server))issues.push("Owner API key comparison does not check equal buffer lengths before timingSafeEqual");
+ if(!/[A-Za-z_$][\w$]*\.length\s*!==?\s*[A-Za-z_$][\w$]*\.length/.test(server))issues.push("Owner API key comparison does not check equal buffer lengths before timingSafeEqual");
  if(!/authorization|bearer/i.test(server))issues.push("Backend does not check a bearer authorization header");
  if(!/OWNER_API_KEY/.test(readme)||!/DATABASE_URL/.test(readme))issues.push("README does not document required owner/database environment variables");
  if(!/\$[1-9][0-9]*/.test(server)&&!/\?/.test(server))issues.push("Backend does not appear to use parameterized SQL");
