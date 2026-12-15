@@ -1,4 +1,5 @@
 import {callGemini,parseJson,clean} from "../api/_shared.js";
+import {makeAppFallbackConcepts,detectAppType,buildQualityContract} from "../lib/build-spec.js";
 const APP_QUALITY_RULES = "NON-NEGOTIABLE APP QUALITY RULES:\n- Build a complete professional app tailored to the exact request, not a rough collection of unrelated screens.\n- EVERY visible button, tab, menu item, input, filter, switch, navigation item and interactive control must perform its stated purpose. No dead buttons, fake links, placeholder handlers or decorative controls presented as functional.\n- Implement complete user journeys and realistic local state for frontend prototypes. Validate forms, update records/views, support back/close/cancel actions, and show clear loading, success and error states. Never fake external payments, authentication, messages or server saves.\n- Include all relevant visual assets: actual image URLs or self-contained SVG artwork, meaningful icons, correct alt text, consistent sizing and polished empty states. No broken or empty image placeholders.\n- Maintain one consistent visual design system, responsive mobile-first layout, accessible touch targets and keyboard operation.\n- Check every visible control and main user journey. If a feature needs a backend/provider that is not implemented, label it demo/setup-required and explain what is needed.";
 export async function handleApp(ctx){
  const brief=clean(ctx.message,9000);
@@ -26,15 +27,7 @@ Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","st
 Understand the app category and its real workflows before designing. If this is banking/fintech, design a secure fintech product with account overview, transaction history, beneficiary management and transfer review only as clearly labelled prototype screens; never claim to connect to a bank, move money, verify balances or perform real transfers. Include a security architecture and required regulated banking/payment partner integrations in the designBrief. For any app needing live data, identify the backend/API, database, authentication, authorization, audit logging and deployment components required; do not pretend local demo data is live. Return JSON {"concepts":[{"id":"app-1","title":"...","description":"...","designBrief":"...","screens":["..."],"features":["..."]}]} exactly five genuinely different app product/design directions tailored to the request.`;
   const d=parseJson(await callGemini(p,{json:true}),null);
   const concepts=Array.isArray(d?.concepts)?d.concepts.slice(0,5):[];
-  const fallback=[
-   ["Essential Dashboard","A clean overview with important actions first."],
-   ["Customer First","A friendly flow focused on onboarding and customer tasks."],
-   ["Professional Suite","A structured workspace with detailed tools."],
-   ["Premium Experience","A polished premium interface with strong visual hierarchy."],
-   ["Simple Mobile","A fast, thumb-friendly mobile-first interface."]
-  ];
-  for(const [title,design] of fallback){if(concepts.length>=5)break;concepts.push({id:"app-"+(concepts.length+1),title,description:design,designBrief:design+" Tailor screens and workflows to this request: "+brief,screens:["Home","Main workflow","Activity","Profile"],features:["Responsive layout","Working local interactions","Clear navigation"]});}
-  return {reply:"I understand the app you want. Choose one of these five app designs. I will build the selected app prototype.",concepts:concepts.map((x,i)=>({...x,id:x.id||"app-"+(i+1),kind:"app"}))};
+  const concepts=makeAppFallbackConcepts(brief);\n  return {reply:"I identified this as a "+appType.name+" app. Here are five distinct product directions based on its actual workflows. Choose one to build.",concepts:concepts.map((x,i)=>({...x,id:x.id||"app-"+(i+1),kind:"app"}))};
  }
  const p=`Saved project context (continue the same project): ${projectContext}\\nCreate a working, responsive browser-based app prototype from this request: ${brief}\n${APP_QUALITY_RULES}
 Selected direction: ${ctx.selection.title}. ${ctx.selection.designBrief||ctx.selection.description}
