@@ -25,7 +25,26 @@
         body,html{touch-action:pan-y}`;
     parsed.head.appendChild(style);
     const script = parsed.createElement("script");
-    if (/^\s*(?:import\s|export\s)/m.test(js || "")) script.type = "module";
+    const usesModuleSyntax = /^\s*(?:import\s|export\s)/m.test(js || "");
+    if (usesModuleSyntax) {
+      script.type = "module";
+      // Generated Three.js projects often use the documented bare specifiers
+      // "three" and "three/addons/...". srcdoc has no bundler, so provide an
+      // explicit import map before the module script when one was not supplied.
+      const needsThreeMap = /(?:from\s*|import\s*)["']three(?:\/[^"']*)?["']/.test(js || "");
+      const hasImportMap = Boolean(parsed.querySelector('script[type="importmap"]'));
+      if (needsThreeMap && !hasImportMap) {
+        const importMap = parsed.createElement("script");
+        importMap.type = "importmap";
+        importMap.textContent = JSON.stringify({
+          imports: {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+          }
+        });
+        parsed.head.appendChild(importMap);
+      }
+    }
     script.textContent = js || "";
     parsed.body.appendChild(script);
     return "<!doctype html>\n" + parsed.documentElement.outerHTML;
