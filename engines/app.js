@@ -23,11 +23,13 @@ Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","st
   return {reply:`I've updated the existing app, ${d.projectName||savedProject.name}, and preserved its previous direction.`,artifact:{type:"app",title:d.projectName||savedProject.name,summary:d.summary||savedProject.summary,files:{html:d.indexHtml,css:d.styleCss,js:d.scriptJs},features:d.features||[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
  }
  if(!ctx.selection){
-  const p=`Saved project context (continue the same project): ${projectContext}\\nAct as a senior product designer. App request: ${brief}\n${APP_QUALITY_RULES}
+  const appType=detectAppType(brief);\n  const p=`Saved project context (continue the same project): ${projectContext}\\nAct as a senior product designer. App category: ${appType.name}. Required workflows: ${appType.workflows.join("; ")}. Integration limits: ${appType.notes}. App request: ${brief}\n${buildQualityContract("app")}\n${APP_QUALITY_RULES}
 Understand the app category and its real workflows before designing. If this is banking/fintech, design a secure fintech product with account overview, transaction history, beneficiary management and transfer review only as clearly labelled prototype screens; never claim to connect to a bank, move money, verify balances or perform real transfers. Include a security architecture and required regulated banking/payment partner integrations in the designBrief. For any app needing live data, identify the backend/API, database, authentication, authorization, audit logging and deployment components required; do not pretend local demo data is live. Return JSON {"concepts":[{"id":"app-1","title":"...","description":"...","designBrief":"...","screens":["..."],"features":["..."]}]} exactly five genuinely different app product/design directions tailored to the request.`;
   const d=parseJson(await callGemini(p,{json:true}),null);
-  const concepts=Array.isArray(d?.concepts)?d.concepts.slice(0,5):[];
-  const concepts=makeAppFallbackConcepts(brief);\n  return {reply:"I identified this as a "+appType.name+" app. Here are five distinct product directions based on its actual workflows. Choose one to build.",concepts:concepts.map((x,i)=>({...x,id:x.id||"app-"+(i+1),kind:"app"}))};
+  const generated=Array.isArray(d?.concepts)?d.concepts.slice(0,5):[];
+  const fallback=makeAppFallbackConcepts(brief);
+  const concepts=generated.length===5?generated:fallback;
+  return {reply:"I identified this as a "+appType.name+" app. Here are five distinct product directions based on its actual workflows. Choose one to build.",concepts:concepts.map((x,i)=>({...x,id:x.id||"app-"+(i+1),kind:"app"}))};
  }
  const p=`Saved project context (continue the same project): ${projectContext}\\nCreate a working, responsive browser-based app prototype from this request: ${brief}\n${APP_QUALITY_RULES}
 Selected direction: ${ctx.selection.title}. ${ctx.selection.designBrief||ctx.selection.description}
