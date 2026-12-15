@@ -8,10 +8,18 @@ test("website builder always has five distinct concepts when the art director re
  const concepts=buildFallbackConcepts(getWebsiteBlueprint(brief),brief);
  assert.equal(concepts.length,5);
  assert.equal(new Set(concepts.map(x=>x.title)).size,5);
- assert.ok(concepts.every(x=>x.designBrief.length>50&&x.structure.includes("Shop")&&x.features.length>0&&x.previewHtml.includes("<nav")));
+ assert.ok(concepts.every(x=>x.designBrief.length>50&&x.structure.length>=4&&x.features.length>0&&x.previewHtml.includes("<nav")));
 });
 test("fallback concepts follow the requested business industry",()=>{
  const brief="Build a hotel booking website with rooms and reservations";
  const concepts=buildFallbackConcepts(getWebsiteBlueprint(brief),brief);
  assert.ok(concepts.every(x=>x.designBrief.includes("room categories")||x.designBrief.includes("availability search")||x.features.some(f=>/room|availability|booking/i.test(f))));
+});
+
+test("barber fallback concepts are all real barber-shop directions",()=>{
+ const brief="Build a professional barber salon website with haircut gallery and appointment booking";
+ const concepts=buildFallbackConcepts(getWebsiteBlueprint(brief),brief);
+ assert.equal(concepts.length,5);
+ assert.ok(concepts.every(x=>/barber|grooming/i.test(x.designBrief)&&/barber|grooming/i.test(x.description)&&x.features.some(f=>/haircut|barber|booking|fade/i.test(f))));
+ assert.equal(new Set(concepts.map(x=>x.title)).size,5);
 });
