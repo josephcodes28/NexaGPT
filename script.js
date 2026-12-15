@@ -517,7 +517,11 @@
       if (voiceMode) speakReply(data.reply || "The task finished.");
     } catch (error) {
       typing.remove();
-      add("assistant", `I couldn't complete that request: ${error.message}`);
+      const message = String(error?.message || "");
+      const friendly = error instanceof TypeError || /failed to fetch|networkerror|load failed|fetch failed/i.test(message)
+        ? "I couldn't connect to the NexaGPT server. Your request may not have reached the AI. Please check your internet connection, refresh NexaGPT, and sign in again if asked. Then send the request once more. I will not automatically retry because that could use your AI request twice."
+        : `I couldn't complete that request: ${message || "An unexpected error occurred."}`;
+      add("assistant", friendly);
     } finally {
       busy = false;
       send.disabled = false;
