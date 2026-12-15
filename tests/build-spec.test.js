@@ -62,3 +62,16 @@ test("website fallback creates an industry-specific ecommerce site",()=>{
  assert.ok(files["index.html"].includes("New arrivals"));
  assert.ok(files["index.html"].includes("Product and retail collection"));
 });
+
+test("3D game fallback concepts render a visible perspective preview",()=>{
+ const concepts=makeGameFallbackConcepts("Build a 3D football game","3d");
+ assert.equal(concepts.length,5);
+ assert.ok(concepts.every(x=>x.previewHtml.includes("perspective:520px")));
+ assert.ok(concepts.every(x=>x.previewHtml.includes("MISSION 01")));
+});
+test("2D game fallback concepts render a visible 2D preview",()=>{
+ const concepts=makeGameFallbackConcepts("Build a target shooting game","2d");
+ assert.equal(concepts.length,5);
+ assert.ok(concepts.every(x=>x.previewHtml.includes("LEVEL 01")));
+ assert.ok(concepts.every(x=>!x.previewHtml.includes("perspective:520px")));
+});
