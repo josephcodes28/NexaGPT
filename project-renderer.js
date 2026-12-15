@@ -30,26 +30,44 @@
     return "<!doctype html>\n" + parsed.documentElement.outerHTML;
   }
 
+  function conceptFallbackPreview(concept, kind, index) {
+    const palettes = [['#f5eee4','#24211d','#c58b42'],['#edf3fa','#17243a','#3977c8'],['#111827','#f8fafc','#d6b36a'],['#fce9e5','#34252c','#e56b55'],['#e9eee7','#26352d','#71977b']];
+    const p = palettes[index % palettes.length];
+    const title = esc(concept.title || (kind + ' concept'));
+    if (kind === 'app') return '<div style="height:135px;background:'+p[0]+';color:'+p[1]+';padding:9px;display:flex;justify-content:center;font:11px Arial"><div style="width:72px;border:4px solid '+p[1]+';border-radius:13px;background:#fff;padding:7px;box-shadow:0 3px 12px #0003"><b style="font-size:8px">'+title+'</b><div style="height:23px;background:'+p[2]+';border-radius:5px;margin:7px 0"></div><div style="height:6px;background:#d8dde5;margin:5px 0;border-radius:4px"></div><div style="height:6px;background:#d8dde5;margin:5px 0;border-radius:4px"></div><div style="display:flex;gap:4px;margin-top:8px"><i style="height:18px;flex:1;background:#e8edf3;border-radius:4px"></i><i style="height:18px;flex:1;background:#e8edf3;border-radius:4px"></i></div></div></div>';
+    if (kind === 'game') return '<div style="height:135px;position:relative;overflow:hidden;background:linear-gradient(160deg,'+p[0]+','+p[2]+');color:'+p[1]+';font:10px Arial;padding:8px"><b>'+title+'</b><span style="float:right">SCORE 0120</span><div style="position:absolute;left:12%;bottom:20px;width:19px;height:28px;background:'+p[1]+';border-radius:8px 8px 4px 4px"></div><div style="position:absolute;left:48%;bottom:14px;width:24px;height:18px;background:#fff8;border-radius:4px;transform:rotate(25deg)"></div><div style="position:absolute;right:12%;bottom:20px;width:23px;height:23px;border-radius:50%;background:#ffe08a;box-shadow:0 0 14px #fff"></div><div style="position:absolute;left:0;right:0;bottom:0;height:12px;background:'+p[1]+';opacity:.75"></div><span style="position:absolute;right:10px;bottom:17px">▶ PLAY</span></div>';
+    return '<div style="height:135px;background:'+p[0]+';color:'+p[1]+';padding:13px;font:10px Arial"><div style="display:flex;justify-content:space-between;border-bottom:1px solid #999;padding-bottom:7px"><b>'+title+'</b><span>HOME　 ABOUT　 CONTACT</span></div><h2 style="font-size:18px;margin:17px 0 5px">A better experience starts here.</h2><p style="margin:0 0 9px">Discover services, products and useful details.</p><span style="background:'+p[2]+';color:white;padding:6px 10px;border-radius:4px">Explore</span></div>';
+  }
+
   function mountConcepts(container, concepts, metadata = {}) {
-    const grid = document.createElement("div");
-    grid.className = "concept-grid";
-    (concepts || []).slice(0, 5).forEach((concept, index) => {
-      const card = document.createElement("article");
-      card.className = "concept-card" + (concept.kind === "game" ? " game-concept-card" : "");
+    const grid = document.createElement('div');
+    grid.className = 'concept-grid';
+    const supplied = Array.isArray(concepts) ? concepts.slice(0, 5) : [];
+    const kind = (supplied.find(item => item && item.kind)?.kind || metadata.kind || 'website').toLowerCase();
+    const labels = { website: 'website', app: 'app', game: 'game' };
+    while (supplied.length < 5) {
+      const n = supplied.length + 1;
+      supplied.push({ id: kind + '-fallback-' + n, kind, title: ['Classic','Modern','Premium','Bold','Minimal'][n - 1] + ' ' + labels[kind] + ' concept', description: 'A distinct visual direction. Select it to generate the complete ' + labels[kind] + '.', designBrief: 'Create a distinct, polished ' + labels[kind] + ' design with working core interactions.' });
+    }
+    supplied.forEach((concept, index) => {
+      concept = { ...concept, kind: (concept.kind || kind).toLowerCase() };
+      const card = document.createElement('article');
+      card.className = 'concept-card' + (concept.kind === 'game' ? ' game-concept-card' : '') + (concept.kind === 'app' ? ' app-concept-card' : '');
       const preview = concept.previewHtml
-        ? `<iframe class="concept-preview" title="${esc(concept.title)} visual sample" sandbox=""></iframe>`
-        : `<div class="concept-preview-fallback"><span>${esc(concept.title)}</span><small>${esc((concept.structure || concept.mechanics || []).slice(0, 3).join(" · "))}</small></div>`;
-      card.innerHTML = `<span class="concept-number">CONCEPT ${index + 1}${concept.dimension ? " · " + esc(concept.dimension) : ""}</span>${preview}<strong>${esc(concept.title)}</strong><p>${esc(concept.description)}</p><button class="primary-btn" type="button">Choose this game</button>`;
+        ? '<iframe class="concept-preview" title="' + esc(concept.title) + ' visual sample" sandbox=""></iframe>'
+        : '<div class="concept-preview concept-preview-fallback"></div>';
+      card.innerHTML = '<span class="concept-number">' + labels[concept.kind] + ' · CONCEPT ' + (index + 1) + (concept.dimension ? ' · ' + esc(concept.dimension) : '') + '</span>' + preview + '<strong>' + esc(concept.title) + '</strong><p>' + esc(concept.description || '') + '</p><button class="primary-btn" type="button">Choose this ' + (labels[concept.kind] || 'design') + '</button>';
       if (concept.previewHtml) {
-        const frame = card.querySelector("iframe");
-        frame.srcdoc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Arial,sans-serif}*{box-sizing:border-box}</style></head><body>${concept.previewHtml}</body></html>`;
+        const frame = card.querySelector('iframe');
+        frame.srcdoc = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Arial,sans-serif}*{box-sizing:border-box}</style></head><body>' + concept.previewHtml + '</body></html>';
+      } else {
+        card.querySelector('.concept-preview').innerHTML = conceptFallbackPreview(concept, concept.kind, index);
       }
-      card.querySelector("button").addEventListener("click", () => container.dispatchEvent(new CustomEvent("nexa:concept-selected", { bubbles: true, detail: { concept, metadata } })));
+      card.querySelector('button').addEventListener('click', () => container.dispatchEvent(new CustomEvent('nexa:concept-selected', { bubbles: true, detail: { concept, metadata } })));
       grid.appendChild(card);
     });
     container.appendChild(grid);
   }
-
   function downloadFile(name, content) {
     const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
     const anchor = document.createElement("a");
