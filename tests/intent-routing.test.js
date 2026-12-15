@@ -90,6 +90,11 @@ test("routes school subjects and step-by-step learning to the learning engine", 
 });
 
 
+test("routes online income discovery to opportunity research", () => {
+  assert.equal(detectIntent("Find ways to make money online"), "ideas");
+  assert.equal(detectIntent("Show me online income ideas I can start"), "ideas");
+});
+
 test("routes niche discovery and current creator trends to ideas research", () => {
   assert.equal(detectIntent("Find me profitable niches that are going viral now"), "ideas");
   assert.equal(detectIntent("What content niches are trending on TikTok?"), "ideas");
