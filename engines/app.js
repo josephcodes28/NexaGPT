@@ -1,6 +1,12 @@
 import {callGemini,parseJson,clean} from "../api/_shared.js";
 import {makeAppFallbackConcepts,detectAppType,buildQualityContract} from "../lib/build-spec.js";
-const APP_QUALITY_RULES = "NON-NEGOTIABLE APP QUALITY RULES:\n- Build a complete professional app tailored to the exact request, not a rough collection of unrelated screens.\n- EVERY visible button, tab, menu item, input, filter, switch, navigation item and interactive control must perform its stated purpose. No dead buttons, fake links, placeholder handlers or decorative controls presented as functional.\n- Implement complete user journeys and realistic local state for frontend prototypes. Validate forms, update records/views, support back/close/cancel actions, and show clear loading, success and error states. Never fake external payments, authentication, messages or server saves.\n- Include all relevant visual assets: actual image URLs or self-contained SVG artwork, meaningful icons, correct alt text, consistent sizing and polished empty states. No broken or empty image placeholders.\n- Maintain one consistent visual design system, responsive mobile-first layout, accessible touch targets and keyboard operation.\n- Check every visible control and main user journey. If a feature needs a backend/provider that is not implemented, label it demo/setup-required and explain what is needed.";
+const APP_QUALITY_RULES = "NON-NEGOTIABLE APP QUALITY RULES:
+- Build a complete professional app tailored to the exact request, not a rough collection of unrelated screens.
+- EVERY visible button, tab, menu item, input, filter, switch, navigation item and interactive control must perform its stated purpose. No dead buttons, fake links, placeholder handlers or decorative controls presented as functional.
+- Implement complete user journeys and realistic local state for frontend prototypes. Validate forms, update records/views, support back/close/cancel actions, and show clear loading, success and error states. Never fake external payments, authentication, messages or server saves.
+- Include all relevant visual assets: actual image URLs or self-contained SVG artwork, meaningful icons, correct alt text, consistent sizing and polished empty states. No broken or empty image placeholders.
+- Maintain one consistent visual design system, responsive mobile-first layout, accessible touch targets and keyboard operation.
+- Check every visible control and main user journey. If a feature needs a backend/provider that is not implemented, label it demo/setup-required and explain what is needed.";
 export async function handleApp(ctx){
  const brief=clean(ctx.message,9000);
  const projectContext=JSON.stringify(ctx.projectContext||null);
@@ -9,7 +15,8 @@ export async function handleApp(ctx){
  const savedProject=ctx.projectContext?.project||null;
  const savedFiles=savedProject?.metadata?.latestArtifactFiles;
  if(!ctx.selection && savedProject?.metadata?.artifactType==="app" && savedFiles?.html && savedFiles?.css && savedFiles?.js && ["edit","continue"].includes(ctx.task?.operation)){
-  const p=`Edit the EXISTING app prototype, not a new app. Project: ${clean(savedProject.name,160)}. Summary: ${clean(savedProject.summary,4000)}. User change: ${brief}\n${APP_QUALITY_RULES}
+  const p=`Edit the EXISTING app prototype, not a new app. Project: ${clean(savedProject.name,160)}. Summary: ${clean(savedProject.summary,4000)}. User change: ${brief}
+${APP_QUALITY_RULES}
 Current complete files:
 index.html:
 ${savedFiles.html}
@@ -23,15 +30,21 @@ Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","st
   return {reply:`I've updated the existing app, ${d.projectName||savedProject.name}, and preserved its previous direction.`,artifact:{type:"app",title:d.projectName||savedProject.name,summary:d.summary||savedProject.summary,files:{html:d.indexHtml,css:d.styleCss,js:d.scriptJs},features:d.features||[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
  }
  if(!ctx.selection){
-  const appType=detectAppType(brief);\n  const p=`Saved project context (continue the same project): ${projectContext}\\nAct as a senior product designer. App category: ${appType.name}. Required workflows: ${appType.workflows.join("; ")}. Integration limits: ${appType.notes}. App request: ${brief}\n${buildQualityContract("app")}\n${APP_QUALITY_RULES}
+  const appType=detectAppType(brief);
+  const p=`Saved project context (continue the same project): ${projectContext}
+Act as a senior product designer. App category: ${appType.name}. Required workflows: ${appType.workflows.join("; ")}. Integration limits: ${appType.notes}. App request: ${brief}
+${buildQualityContract("app")}
+${APP_QUALITY_RULES}
 Understand the app category and its real workflows before designing. If this is banking/fintech, design a secure fintech product with account overview, transaction history, beneficiary management and transfer review only as clearly labelled prototype screens; never claim to connect to a bank, move money, verify balances or perform real transfers. Include a security architecture and required regulated banking/payment partner integrations in the designBrief. For any app needing live data, identify the backend/API, database, authentication, authorization, audit logging and deployment components required; do not pretend local demo data is live. Return JSON {"concepts":[{"id":"app-1","title":"...","description":"...","designBrief":"...","screens":["..."],"features":["..."]}]} exactly five genuinely different app product/design directions tailored to the request.`;
-  const d=parseJson(await callGemini(p,{json:true}),null);
+  let d=null;try{d=parseJson(await callGemini(p,{json:true}),null);}catch(error){console.warn("App concept generation unavailable; using category-specific concepts:",error?.message||error);}
   const generated=Array.isArray(d?.concepts)?d.concepts.slice(0,5):[];
   const fallback=makeAppFallbackConcepts(brief);
   const concepts=generated.length===5?generated:fallback;
   return {reply:"I identified this as a "+appType.name+" app. Here are five distinct product directions based on its actual workflows. Choose one to build.",concepts:concepts.map((x,i)=>({...x,id:x.id||"app-"+(i+1),kind:"app"}))};
  }
- const p=`Saved project context (continue the same project): ${projectContext}\\nCreate a working, responsive browser-based app prototype from this request: ${brief}\n${APP_QUALITY_RULES}
+ const p=`Saved project context (continue the same project): ${projectContext}
+Create a working, responsive browser-based app prototype from this request: ${brief}
+${APP_QUALITY_RULES}
 Selected direction: ${ctx.selection.title}. ${ctx.selection.designBrief||ctx.selection.description}
 Return JSON with projectName, summary, indexHtml, styleCss, scriptJs, optional serverJs, schemaSql, packageJson, readmeMd, features. Make navigation and core interactions work. If the user requested a full-stack/backend app, include all four backend files: Node.js built-in HTTP server, PostgreSQL via pg, parameterized SQL, input validation, secure owner endpoints guarded by OWNER_API_KEY using crypto.timingSafeEqual after equal-length checks, app-specific database tables, and a documented deployment setup. Add POST /api/support/chat using GEMINI_API_KEY and GEMINI_MODEL server-side, rate limits, bounded input and support_conversations storage; never expose keys in frontend. Add a durable reminder_jobs queue with explicit opt-in, unsubscribe and CRON_SECRET-protected worker; never claim messages are sent without a configured provider confirmation. Do not fake payments or external integrations. Clearly label simulated frontend data. For banking/fintech apps, mark all balances and transactions as DEMO data, do not collect real banking credentials or card PINs, do not create fake payment success, and provide a production integration checklist for a licensed bank/payment provider, server-side authorization, encryption, audit logs, fraud controls and applicable regulatory review. Never store secrets in frontend code.`;
  const d=parseJson(await callGemini(p,{json:true,maxOutputTokens:24000}),null);if(!d?.indexHtml||!d?.styleCss||!d?.scriptJs)throw new Error("App generation did not return all frontend files.");
