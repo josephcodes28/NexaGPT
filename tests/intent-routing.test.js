@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { detectIntent, normalizeTask, routeFromSavedProject } from "../lib/dispatcher.js";
+import { parseBingRssResults } from "../lib/shared.js";
 
 test("understands explicit website, app and game build requests even when AI classification is wrong", () => {
   const examples = [
@@ -116,4 +117,14 @@ test("uses saved project type when short edit requests have no explicit project 
   assert.equal(routeFromSavedProject("Add three new levels", { project: { metadata: { artifactType: "game" } } }), "game");
   assert.equal(routeFromSavedProject("Explain how the project works", { project: { metadata: { artifactType: "website" } } }), "");
   assert.equal(routeFromSavedProject("Add online ordering", null), "");
+});
+
+
+test("parses live Bing RSS search results and rejects unsafe URLs", () => {
+  const xml = `<?xml version="1.0"?><rss><channel><item><title>Remote job vacancy</title><link>https://careers.example.com/jobs/123</link><description>Remote role accepting applicants in Nigeria.</description></item><item><title>Unsafe</title><link>http://127.0.0.1/admin</link><description>Local URL</description></item></channel></rss>`;
+  const results = parseBingRssResults(xml);
+  assert.equal(results.length, 1);
+  assert.equal(results[0].title, "Remote job vacancy");
+  assert.equal(results[0].url, "https://careers.example.com/jobs/123");
+  assert.match(results[0].snippet, /Nigeria/);
 });
