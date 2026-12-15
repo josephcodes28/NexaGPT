@@ -1,12 +1,6 @@
 import {callGemini,parseJson,clean} from "../api/_shared.js";
 import {makeAppFallbackConcepts,detectAppType,buildQualityContract} from "../lib/build-spec.js";
-const APP_QUALITY_RULES = "NON-NEGOTIABLE APP QUALITY RULES:
-- Build a complete professional app tailored to the exact request, not a rough collection of unrelated screens.
-- EVERY visible button, tab, menu item, input, filter, switch, navigation item and interactive control must perform its stated purpose. No dead buttons, fake links, placeholder handlers or decorative controls presented as functional.
-- Implement complete user journeys and realistic local state for frontend prototypes. Validate forms, update records/views, support back/close/cancel actions, and show clear loading, success and error states. Never fake external payments, authentication, messages or server saves.
-- Include all relevant visual assets: actual image URLs or self-contained SVG artwork, meaningful icons, correct alt text, consistent sizing and polished empty states. No broken or empty image placeholders.
-- Maintain one consistent visual design system, responsive mobile-first layout, accessible touch targets and keyboard operation.
-- Check every visible control and main user journey. If a feature needs a backend/provider that is not implemented, label it demo/setup-required and explain what is needed.";
+const APP_QUALITY_RULES = "NON-NEGOTIABLE APP QUALITY RULES:\n- Build a complete professional app tailored to the exact request, not a rough collection of unrelated screens.\n- EVERY visible button, tab, menu item, input, filter, switch, navigation item and interactive control must perform its stated purpose. No dead buttons, fake links, placeholder handlers or decorative controls presented as functional.\n- Implement complete user journeys and realistic local state for frontend prototypes. Validate forms, update records/views, support back/close/cancel actions, and show clear loading, success and error states. Never fake external payments, authentication, messages or server saves.\n- Include all relevant visual assets: actual image URLs or self-contained SVG artwork, meaningful icons, correct alt text, consistent sizing and polished empty states. No broken or empty image placeholders.\n- Maintain one consistent visual design system, responsive mobile-first layout, accessible touch targets and keyboard operation.\n- Check every visible control and main user journey. If a feature needs a backend/provider that is not implemented, label it demo/setup-required and explain what is needed.";
 export async function handleApp(ctx){
  const brief=clean(ctx.message,9000);
  const projectContext=JSON.stringify(ctx.projectContext||null);
