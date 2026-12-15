@@ -33,8 +33,9 @@ Understand the app category and its real workflows before designing. If this is 
   let d=null;try{d=parseJson(await callGemini(p,{json:true}),null);}catch(error){console.warn("App concept generation unavailable; using category-specific concepts:",error?.message||error);}
   const generated=Array.isArray(d?.concepts)?d.concepts.slice(0,5):[];
   const fallback=makeAppFallbackConcepts(brief);
-  const concepts=fallback;
-  return {reply:"I identified this as a "+appType.name+" app. Here are five distinct product directions based on its actual workflows. Choose one to build.",concepts:concepts.map((x,i)=>({...x,id:x.id||"app-"+(i+1),kind:"app"}))};
+  const validGenerated=generated.length===5 && generated.every(x=>x && typeof x.title==="string" && x.title.trim() && typeof x.designBrief==="string" && x.designBrief.trim());
+  const concepts=validGenerated?generated.map((x,i)=>({...x,id:"app-"+(i+1),kind:"app",screens:Array.isArray(x.screens)?x.screens:appType.workflows.slice(0,5),features:Array.isArray(x.features)?x.features:appType.workflows})):fallback;
+  return {reply:"I identified this as a "+appType.name+" app. Here are five "+(validGenerated?"AI-designed":"category-specific fallback")+" product directions based on its actual workflows. Choose one to build.",concepts:concepts.map((x,i)=>({...x,id:x.id||"app-"+(i+1),kind:"app"}))};
  }
  const p=`Saved project context (continue the same project): ${projectContext}
 Create a working, responsive browser-based app prototype from this request: ${brief}
