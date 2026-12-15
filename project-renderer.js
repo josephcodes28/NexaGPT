@@ -25,6 +25,7 @@
         body,html{touch-action:pan-y}`;
     parsed.head.appendChild(style);
     const script = parsed.createElement("script");
+    if (/^\\s*(?:import\\s|export\\s)/m.test(js || "")) script.type = "module";
     script.textContent = js || "";
     parsed.body.appendChild(script);
     return "<!doctype html>\n" + parsed.documentElement.outerHTML;
