@@ -22,8 +22,17 @@ Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","st
  if(!ctx.selection){
   const p=`Saved project context (continue the same project): ${projectContext}\\nAct as a senior product designer. App request: ${brief}
 Understand the app category and its real workflows before designing. If this is banking/fintech, design a secure fintech product with account overview, transaction history, beneficiary management and transfer review only as clearly labelled prototype screens; never claim to connect to a bank, move money, verify balances or perform real transfers. Include a security architecture and required regulated banking/payment partner integrations in the designBrief. For any app needing live data, identify the backend/API, database, authentication, authorization, audit logging and deployment components required; do not pretend local demo data is live. Return JSON {"concepts":[{"id":"app-1","title":"...","description":"...","designBrief":"...","screens":["..."],"features":["..."]}]} exactly five genuinely different app product/design directions tailored to the request.`;
-  const d=parseJson(await callGemini(p,{json:true}),null);if(!d?.concepts?.length)throw new Error("Could not create app concepts.");
-  return {reply:"I understand the app you want. Choose one of these five product and interface directions. I'll build the selected frontend app.",concepts:d.concepts.slice(0,5).map((x,i)=>({...x,id:x.id||`app-${i+1}`,kind:"app"}))};
+  const d=parseJson(await callGemini(p,{json:true}),null);
+  const concepts=Array.isArray(d?.concepts)?d.concepts.slice(0,5):[];
+  const fallback=[
+   ["Essential Dashboard","A clean overview with important actions first."],
+   ["Customer First","A friendly flow focused on onboarding and customer tasks."],
+   ["Professional Suite","A structured workspace with detailed tools."],
+   ["Premium Experience","A polished premium interface with strong visual hierarchy."],
+   ["Simple Mobile","A fast, thumb-friendly mobile-first interface."]
+  ];
+  for(const [title,design] of fallback){if(concepts.length>=5)break;concepts.push({id:"app-"+(concepts.length+1),title,description:design,designBrief:design+" Tailor screens and workflows to this request: "+brief,screens:["Home","Main workflow","Activity","Profile"],features:["Responsive layout","Working local interactions","Clear navigation"]});}
+  return {reply:"I understand the app you want. Choose one of these five app designs. I will build the selected app prototype.",concepts:concepts.map((x,i)=>({...x,id:x.id||"app-"+(i+1),kind:"app"}))};
  }
  const p=`Saved project context (continue the same project): ${projectContext}\\nCreate a working, responsive browser-based app prototype from this request: ${brief}
 Selected direction: ${ctx.selection.title}. ${ctx.selection.designBrief||ctx.selection.description}
