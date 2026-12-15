@@ -4,7 +4,8 @@ export async function handleIdeas(ctx) {
   const prompt = [
     "You are NexaGPT live niche and creator-trend research strategist. Use Google Search grounding for current trends.",
     "User request: " + brief,
-    "Give 8-10 specific niches. For each: audience, current evidence of demand, original video concepts, hooks, production difficulty, monetization possibilities without income promises.",
+    "Give 8-10 realistic online income opportunities. Cover service selling/freelancing, digital products, content creation, affiliate/referral models, remote work and small online businesses where relevant. For each: buyer/customer, exact offer, first steps, skills/tools, startup cost band, estimated time-to-first-customer (not a promise), Nigeria payment/provider constraints, competition and scam risks.",
+    "Rank by low startup cost, phone-first feasibility, speed of validating a paying customer and evidence of demand. Never promise earnings, customers, passive income or viral growth. Clearly distinguish sourced figures from estimates.",
     "Separate currently gaining trends, evergreen niches and speculative ideas. Include dates and source-backed demand signals where available.",
     "Prioritize Nigeria and Africa while noting global opportunities separately. Do not assume a global trend is popular locally.",
     "Compare saturation, originality, cost and suitability for a beginner using a phone.",
