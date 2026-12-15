@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {detectGameGenre,makeGameFallbackConcepts,detectAppType,makeAppFallbackConcepts,buildQualityContract} from "../lib/build-spec.js";
-import {buildFallbackWebsiteFiles} from "../engines/website.js";
+import {buildFallbackWebsiteFiles,validateFullStackWebsiteFiles} from "../engines/website.js";
 import {getWebsiteBlueprint} from "../engines/website-blueprints.js";
 
 test("football requests produce five football game concepts",()=>{
@@ -74,4 +74,26 @@ test("2D game fallback concepts render a visible 2D preview",()=>{
  assert.equal(concepts.length,5);
  assert.ok(concepts.every(x=>x.previewHtml.includes("LEVEL 01")));
  assert.ok(concepts.every(x=>!x.previewHtml.includes("perspective:520px")));
+});
+
+test("backend validation accepts a focused API without unrelated storage and chatbot integrations",()=>{
+ const files={
+  "server.js":"const database=process.env.DATABASE_URL; const owner=process.env.OWNER_API_KEY; crypto.timingSafeEqual(a,b); const auth=req.headers.authorization; const rows=await db.query('SELECT * FROM bookings WHERE id = $1',[id]);",
+  "schema.sql":"CREATE TABLE bookings (id serial primary key, customer text not null);",
+  "package.json":'{"scripts":{"start":"node server.js"},"dependencies":{"pg":"^8.0.0"}}',
+  "README.md":"Set DATABASE_URL and OWNER_API_KEY before running."
+ };
+ const result=validateFullStackWebsiteFiles(files,{requireFrontend:false});
+ assert.equal(result.valid,true,result.issues.join("; "));
+});
+test("full-stack validation still requires frontend files and owner dashboard protection",()=>{
+ const result=validateFullStackWebsiteFiles({
+  "server.js":"process.env.DATABASE_URL; process.env.OWNER_API_KEY; timingSafeEqual; authorization; query $1",
+  "schema.sql":"CREATE TABLE customers(id serial);",
+  "package.json":'{"scripts":{"start":"node server.js"},"dependencies":{"pg":"^8.0.0"}}',
+  "README.md":"DATABASE_URL OWNER_API_KEY"
+ });
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(x=>x==="Missing complete index.html"));
+ assert.ok(result.issues.some(x=>x==="Frontend has no visible owner dashboard entry"));
 });
