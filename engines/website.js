@@ -59,20 +59,34 @@ export function normalizeSavedWebsiteFiles(savedFiles={}) {
 function normalizeConcept(concept,index){return {...concept,id:concept?.id||`concept-${index+1}`,kind:"website",title:clean(concept?.title,100)||`Design direction ${index+1}`,description:clean(concept?.description,700),designBrief:clean(concept?.designBrief||concept?.description,1600),structure:Array.isArray(concept?.structure)?concept.structure.slice(0,16):[],features:Array.isArray(concept?.features)?concept.features.slice(0,16):[],previewHtml:clean(concept?.previewHtml,9000)};}
 
 export function buildFallbackConcepts(blueprint,brief){
- const styles=[
-  ["Editorial Boutique","Warm ivory, charcoal and muted gold; editorial serif headlines, generous whitespace, asymmetrical product photography and magazine-like cards."],
-  ["Modern Studio","Crisp white, graphite and electric cobalt; geometric sans typography, strong grid, compact filters and clear conversion-focused shopping."],
-  ["Midnight Luxury","Deep navy, near-black and champagne; refined typography, cinematic imagery, premium cards and restrained motion."],
-  ["Colour Pop Market","Warm coral, cream and vivid teal; friendly rounded typography, bold category tiles and playful discovery."],
-  ["Minimal Gallery","Soft stone, sage and black; quiet typography, large image-led layouts and spacious product details."]
+ const barber=blueprint.industry==="barber";
+ const barberStyles=[
+  ["The Classic Barbershop","Charcoal, warm ivory and copper. Traditional barber-pole accents, bold condensed headings, leather-chair photography, clear service menu and appointment call-to-action."],
+  ["Urban Fade Studio","Bright white, black and electric lime. Sharp editorial grid, close-up fade photography, bold typography, service cards and fast mobile booking."],
+  ["The Gentlemen's Club","Midnight navy, brass and cream. Heritage serif headings, refined borders, premium grooming photography, barber profiles and a calm appointment journey."],
+  ["Modern Groom Lab","Stone, forest green and soft beige. Minimal architecture, clean sans typography, large portfolio gallery, transparent service menu and simple booking."],
+  ["Street Cut Collective","Deep burgundy, graphite and white. High-energy street editorial style, oversized headings, bold haircut gallery, team profiles and prominent booking." ]
  ];
- const nav=["Home","Shop","Collections","Gallery","About","Contact"];
+ const generalStyles=[
+  ["Editorial Signature","Warm ivory, charcoal and copper; editorial typography, generous spacing and a strong service-led customer journey."],
+  ["Modern Studio","Crisp white, graphite and cobalt; precise grid, clear navigation and conversion-focused service cards."],
+  ["Midnight Premium","Deep navy, near-black and champagne; refined typography, cinematic photography and premium details."],
+  ["Colour Pop","Warm coral, cream and vivid teal; friendly typography, bold visual sections and energetic calls to action."],
+  ["Minimal Gallery","Soft stone, sage and black; quiet typography, large image-led layouts and spacious details."]
+ ];
+ const styles=barber?barberStyles:generalStyles;
+ const nav=barber?["Home","Services","Our Barbers","Gallery","Book Now","Contact"]:["Home","Services","Gallery","About","Contact"];
+ const business=barber?"BARBER / GROOMING STUDIO":blueprint.label.toUpperCase();
+ const headings=barber?["A sharper cut. A better you.","Precision fades. No shortcuts.","The art of a proper cut.","Your style, carefully crafted.","Fresh cuts. Real culture."]:["A better experience starts here.","Made for the way you work.","A more thoughtful experience.","Discover something different.","Simple, clear and memorable."];
+ const backgrounds=barber?["#f2e9dc","#f7f8f4","#101b2b","#e8e8dc","#321d25"]:["#f5f0e8","#fff","#101827","#fff0e9","#f1f2eb"];
+ const foregrounds=barber?["#211f1c","#171a18","#f7f1e5","#243027","#fff8f2"]:["#20242b","#20242b","#f7f1e5","#34252c","#26352d"];
+ const accents=barber?["#bd7845","#9abf43","#c6a46b","#66836b","#d16c57"]:["#c58b42","#3977c8","#d6b36a","#e56b55","#71977b"];
  return styles.map(([title,design],i)=>({
   id:"concept-"+(i+1),kind:"website",title,
-  description:"A distinct "+blueprint.label+" experience with a different visual identity and customer journey.",
-  designBrief:design+" Adapt to this request: "+clean(brief,260)+". Include: "+blueprint.customerFeatures.slice(0,5).join("; ")+".",
-  structure:nav,features:blueprint.customerFeatures.slice(0,8),
-  previewHtml:'<div style="font-family:Arial;background:'+["#f5f0e8","#fff","#101827","#fff0e9","#f1f2eb"][i]+';color:'+(i===2?"#f7f1e5":"#20242b")+';padding:18px;border-radius:12px"><nav style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;border-bottom:1px solid #9995;padding-bottom:12px"><b>'+["LUXE / EDIT","FORM & CO.","ATELIER NOIR","POP MARKET","STILL / STORE"][i]+'</b><span>Home</span><span>Shop</span><span>Collections</span><span>Gallery</span><span>About</span><span>Contact</span></nav><h2 style="font-size:26px;margin:22px 0 8px">'+["A considered collection.","Find your next favourite.","Quietly exceptional.","Style without rules.","Less, but better."][i]+'</h2><p style="font-size:13px">Explore the collection and discover the details.</p><span style="display:inline-block;background:'+(i===2?"#d8bd83":"#222")+';color:'+(i===2?"#171717":"#fff")+';padding:9px 14px;border-radius:5px;margin-top:12px">Explore collection</span></div>'
+  description:barber?"A complete barber-shop direction focused on haircuts, grooming services, barber profiles, haircut photos and appointment booking.":"A distinct "+blueprint.label+" experience with its own visual identity and customer journey.",
+  designBrief:design+" Build specifically for "+business+". The site must visibly feature haircut and beard services, barber/stylist profiles, a real haircut portfolio gallery and appointment booking. Adapt to this request: "+clean(brief,260)+".",
+  structure:nav,features:barber?["haircut and beard service menu","barber profiles","haircut and fade gallery","appointment booking form","WhatsApp booking handoff when a number is supplied","mobile navigation"]:blueprint.customerFeatures.slice(0,8),
+  previewHtml:'<div style="font-family:Arial,sans-serif;background:'+backgrounds[i]+';color:'+foregrounds[i]+';padding:14px;border-radius:9px;min-height:190px"><div style="font-size:8px;letter-spacing:2px;color:'+accents[i]+';font-weight:bold">'+business+'</div><nav style="display:flex;gap:9px;flex-wrap:wrap;font-size:8px;border-bottom:1px solid currentColor;padding:9px 0;opacity:.85">'+nav.map(x=>'<span>'+x+'</span>').join("")+'</nav><h2 style="font-size:22px;line-height:1.05;margin:20px 0 7px;max-width:240px">'+headings[i]+'</h2><p style="font-size:9px;max-width:230px;line-height:1.5">'+(barber?"Professional cuts, fades and grooming. Choose your service and book your next appointment.":"Explore our services and discover a better experience.")+'</p><div style="display:flex;gap:6px;margin-top:12px"><span style="background:'+accents[i]+';color:#fff;padding:8px 10px;border-radius:3px;font-size:8px;font-weight:bold">'+(barber?"BOOK AN APPOINTMENT":"GET STARTED")+'</span><span style="border:1px solid currentColor;padding:8px 10px;border-radius:3px;font-size:8px">VIEW '+(barber?"HAIRCUTS":"SERVICES")+'</span></div><div style="display:flex;gap:5px;margin-top:15px"><div style="height:35px;flex:1;background:'+accents[i]+';opacity:.28;border-radius:3px"></div><div style="height:35px;flex:1;background:'+accents[i]+';opacity:.48;border-radius:3px"></div><div style="height:35px;flex:1;background:'+accents[i]+';opacity:.68;border-radius:3px"></div></div></div>'
  }));
 }
 export async function handleWebsite(ctx){
@@ -161,7 +175,15 @@ Provide EXACTLY five genuinely different concepts. Make their layouts, visual id
 EVERY concept must include a real, visible, business-specific navigation/menu in its design preview and planned structure. Include Home, About, and Contact where suitable, then industry-specific links. Adapt menus to the actual business, not generic templates. For previewHtml, provide a small visual mockup fragment with inline CSS, no JavaScript, no external assets, no external URLs and no forms. Show the navigation visually. Keep it under 1300 characters. Do not invent real company facts, contact details, addresses, prices or testimonials.`;
   let data=null;
   try{const raw=await callGemini(prompt,{json:true,maxOutputTokens:16000});data=parseJson(raw,null);}catch(error){if(!/empty response|json|parse|incomplete|truncated/i.test(String(error?.message||error)))throw error;}
-  const generated=Array.isArray(data?.concepts)?data.concepts.slice(0,5).map(normalizeConcept):[];
+  const fallbackConcepts=buildFallbackConcepts(blueprint,brief);
+  let generated=Array.isArray(data?.concepts)?data.concepts.slice(0,5).map(normalizeConcept):[];
+  if(blueprint.industry==="barber"){
+   const barberTerms=/barber|barbershop|haircut|hair cut|fade|beard|groom|clipper|stylist|salon|shave|taper/i;
+   generated=generated.map((concept,index)=>{
+    const text=[concept.title,concept.description,concept.designBrief,...concept.structure,...concept.features].join(" ");
+    return barberTerms.test(text)?concept:fallbackConcepts[index];
+   });
+  }
   const concepts=[...generated];
   for(const fallback of buildFallbackConcepts(blueprint,brief)){if(concepts.length>=5)break;concepts.push(fallback);}
   const finalConcepts=concepts.slice(0,5);
@@ -176,6 +198,7 @@ INDUSTRY BLUEPRINT (must be implemented, not merely mentioned): ${JSON.stringify
 USER'S SELECTED DESIGN:
 ${selected.title}
 ${selected.designBrief}
+Visual preview reference (match this visual direction, not just its name): ${clean(selected.previewHtml,1800)}
 Structure: ${JSON.stringify(selected.structure)}
 Features: ${JSON.stringify(selected.features)}
 Return JSON only with these keys: {"projectName":"...","summary":"...","indexHtml":"complete HTML document","styleCss":"complete CSS stylesheet","scriptJs":"complete JavaScript file","serverJs":"complete Node.js HTTP API server using pg and DATABASE_URL","schemaSql":"complete PostgreSQL schema","packageJson":"complete package manifest declaring pg and start script","readmeMd":"complete setup and deployment guide","features":["..."],"ownerSetupNeeded":["details the owner must supply before launch"]}. For frontend-only, backend keys may be empty. For full-stack, all seven files are mandatory.
