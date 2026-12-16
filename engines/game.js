@@ -34,7 +34,7 @@ Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","st
   const d={};
   for(let i=0;i<3;i++){
    const [name,key]=[["index.html","indexHtml"],["style.css","styleCss"],["script.js","scriptJs"]][i];
-   const staged=p+"\\n\\nSTAGED EDIT FILE: Return JSON only with a property named content containing the COMPLETE replacement contents of "+name+". Also include projectName, summary and controls on the first response. Preserve the existing game mechanics and all working controls. Do not return other files or markdown fences.";
+   const staged=p+"\n\nSTAGED EDIT FILE: Return JSON only with a property named content containing the COMPLETE replacement contents of "+name+". Also include projectName, summary and controls on the first response. Preserve the existing game mechanics and all working controls. Do not return other files or markdown fences.";
    const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800}),null);
    if(typeof result?.content!=="string"||!result.content.trim())throw new Error("The existing game was not changed because the staged edit could not complete "+name+".");
    d[key]=result.content;
