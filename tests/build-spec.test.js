@@ -4,6 +4,7 @@ import {detectGameGenre,makeGameFallbackConcepts,detectAppType,makeAppFallbackCo
 import {buildFallbackWebsiteFiles,validateFullStackWebsiteFiles} from "../engines/website.js";
 import {getWebsiteBlueprint} from "../engines/website-blueprints.js";
 import {validateGameFiles} from "../engines/game.js";
+import {validateAppFrontend} from "../engines/app.js";
 
 test("football requests produce five football game concepts",()=>{
  const genre=detectGameGenre("Build me a 3D football game like Dream League");
@@ -111,4 +112,19 @@ test("game validator requires genuine 2D and 3D renderers",()=>{
  assert.equal(validateGameFiles(base,"2d").valid,true);
  assert.equal(validateGameFiles({...base,"index.html":"<html><body><main>Game</main></body></html>","script.js":"console.log('hello'); // game initialization and update loop\n".repeat(4)},"3d").valid,false);
  assert.equal(validateGameFiles({...base,"index.html":"<html><body><main>Game</main></body></html>","script.js":"const renderer=new THREE.WebGLRenderer(); // render game scene and update frame\n".repeat(4)},"3d").valid,true);
+});
+
+test("app validator rejects blank or incomplete interfaces",()=>{
+ const result=validateAppFrontend({"index.html":"<html><body></body></html>","style.css":"","script.js":""});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.includes("App stylesheet is missing or incomplete"));
+ assert.ok(result.issues.includes("App JavaScript is missing or incomplete"));
+});
+test("app validator accepts a complete visible app shell",()=>{
+ const result=validateAppFrontend({
+  "index.html":"<!doctype html><html><head><title>App</title></head><body><main><h1>Account overview</h1><button>Continue</button></main></body></html>",
+  "style.css":"body{font-family:Arial;background:#101010;color:white}main{max-width:600px;margin:auto;padding:24px}button{padding:14px}",
+  "script.js":"document.querySelector('button').addEventListener('click',()=>{document.querySelector('h1').textContent='Welcome';});"
+ });
+ assert.equal(result.valid,true,result.issues.join("; "));
 });
