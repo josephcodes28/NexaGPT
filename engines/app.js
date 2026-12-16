@@ -33,17 +33,32 @@ script.js:
 ${savedFiles.js}
 Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","styleCss":"complete CSS","scriptJs":"complete JavaScript","features":["..."]}. Preserve the existing app and all working features, implement the requested change, keep all files complete. Do not claim real backend, authentication or payments.`;
   const d={};
-  for(let i=0;i<3;i++){
-   const [name,key]=[["index.html","indexHtml"],["style.css","styleCss"],["script.js","scriptJs"]][i];
-   const staged=p+"\n\nSTAGED EDIT FILE: Return JSON only with a property named content containing the COMPLETE replacement contents of "+name+". Also include projectName, summary and features on the first response. Preserve the existing app workflows and all working controls. Do not return other files or markdown fences.";
+  const hasSavedBackend=Boolean(savedFiles["server.js"]&&savedFiles["schema.sql"]&&savedFiles["package.json"]&&savedFiles["README.md"]);
+  const editFiles=[["index.html","indexHtml"],["style.css","styleCss"],["script.js","scriptJs"]];
+  if(hasSavedBackend)editFiles.push(["server.js","serverJs"],["schema.sql","schemaSql"],["package.json","packageJson"],["README.md","readmeMd"]);
+  for(let i=0;i<editFiles.length;i++){
+   const [name,key]=editFiles[i];
+   const staged=p+"\n\nSTAGED EDIT FILE: Return JSON only with a property named content containing the COMPLETE replacement contents of "+name+". Also include projectName, summary and features on the first response. Preserve all existing app workflows, database tables, API routes, security protections and working controls. Keep backend contracts consistent across files. Do not return other files or markdown fences.";
    const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800}),null);
    if(typeof result?.content!=="string"||!result.content.trim())throw new Error("The existing app was not changed because the staged edit could not complete "+name+".");
    d[key]=result.content;
    if(i===0){d.projectName=clean(result.projectName,120);d.summary=clean(result.summary,1200);d.features=Array.isArray(result.features)?result.features:[];}
   }
-  const editValidation=validateAppFrontend({"index.html":d.indexHtml,"style.css":d.styleCss,"script.js":d.scriptJs});
-  if(!editValidation.valid)throw new Error("The edited app failed completeness checks: "+editValidation.issues.join("; ")+". The previous project remains unchanged.");
-  return {reply:`I've updated the existing app, ${d.projectName||savedProject.name}, and preserved its previous direction.`,artifact:{type:"app",title:d.projectName||savedProject.name,summary:d.summary||savedProject.summary,files:{html:d.indexHtml,css:d.styleCss,js:d.scriptJs},features:d.features||[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
+  const files={html:d.indexHtml,css:d.styleCss,js:d.scriptJs};
+  if(hasSavedBackend){
+   files["server.js"]=d.serverJs;files["schema.sql"]=d.schemaSql;files["package.json"]=d.packageJson;files["README.md"]=d.readmeMd;
+   const server=files["server.js"],schema=files["schema.sql"],pkg=files["package.json"],readme=files["README.md"];
+   const issues=[];
+   if(!/DATABASE_URL/.test(server))issues.push("database connection");
+   if(!/OWNER_API_KEY/.test(server)||!/timingSafeEqual/.test(server))issues.push("secure owner authentication");
+   if(!/authorization|bearer/i.test(server))issues.push("owner authorization header");
+   if(!/CREATE TABLE/i.test(schema))issues.push("database schema");
+   if(!/\$[1-9][0-9]*/.test(server)&&!/\?/.test(server))issues.push("parameterized SQL");
+   if(!/"pg"\s*:/.test(pkg)||!/"start"\s*:/.test(pkg))issues.push("Node/PostgreSQL package setup");
+   if(!/DATABASE_URL/.test(readme)||!/OWNER_API_KEY/.test(readme))issues.push("backend setup documentation");
+   if(issues.length)throw new Error("The existing full-stack app edit was not saved because it failed checks for "+issues.join(", ")+". The previous project remains unchanged.");
+  }
+  return {reply:"I've updated the existing app, "+(d.projectName||savedProject.name)+", and preserved its previous direction"+(hasSavedBackend?" and backend files":"" )+".",artifact:{type:"app",title:d.projectName||savedProject.name,summary:d.summary||savedProject.summary,files,features:d.features||[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
  }
  if(!ctx.selection){
   const appType=detectAppType(brief);
