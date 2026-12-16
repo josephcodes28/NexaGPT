@@ -277,15 +277,15 @@ Requirements: honour the selected style and industry; implement the blueprint fe
   ];
   for(let index=0;index<stages.length;index++){
    const [name,tokenBudget]=stages[index];
-   const prior=Object.entries(files).map(([fileName,value])=>"FILE "+fileName+":\\n"+value).join("\\n\\n");
+   const prior=Object.entries(files).map(([fileName,value])=>"FILE "+fileName+":\n"+value).join("\n\n");
    const stagePrompt=[
     prompt,
-    "STAGED OUTPUT OVERRIDE: Generate ONLY "+name+". Return exactly one valid JSON object: {\\"content\\":\\"complete file contents\\"}. Do not return other files or markdown fences.",
+     "STAGED OUTPUT OVERRIDE: Generate ONLY "+name+". Return exactly one valid JSON object: {\"content\":\"complete file contents\"}. Do not return other files or markdown fences.",
     "File "+(index+1)+" of "+stages.length+". Preserve the exact API routes, SQL table/column names, environment variable names and request/response formats from previous files.",
-    "Selected design: "+selected.title+"\\n"+selected.designBrief+"\\nOriginal request: "+brief,
-    prior?"PREVIOUS FILES — MATCH THESE CONTRACTS EXACTLY:\\n"+prior:"Establish a compact PostgreSQL schema and matching API routes for this "+blueprint.label+" business.",
+     "Selected design: "+selected.title+"\n"+selected.designBrief+"\nOriginal request: "+brief,
+     prior?"PREVIOUS FILES — MATCH THESE CONTRACTS EXACTLY:\n"+prior:"Establish a compact PostgreSQL schema and matching API routes for this "+blueprint.label+" business.",
     name==="index.html"?"Include complete customer-facing sections, responsive navigation, an owner dashboard entry/sign-in panel, and accessible customer support UI. Link style.css and script.js.":""
-   ].filter(Boolean).join("\\n\\n");
+    ].filter(Boolean).join("\n\n");
    const raw=await callGemini(stagePrompt,{json:true,maxOutputTokens:tokenBudget});
    const result=parseJson(raw,null);
    if(!result||typeof result.content!=="string"||!result.content.trim()||result.content.length>120000)
