@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {detectGameGenre,makeGameFallbackConcepts,detectAppType,makeAppFallbackConcepts,buildQualityContract} from "../lib/build-spec.js";
-import {buildFallbackWebsiteFiles,validateFullStackWebsiteFiles} from "../engines/website.js";
+import {buildFallbackWebsiteFiles,validateFullStackWebsiteFiles,validateWebsiteFrontend} from "../engines/website.js";
 import {getWebsiteBlueprint} from "../engines/website-blueprints.js";
 import {validateGameFiles} from "../engines/game.js";
 import {validateAppFrontend} from "../engines/app.js";
@@ -127,4 +127,22 @@ test("app validator accepts a complete visible app shell",()=>{
   "script.js":"document.querySelector('button').addEventListener('click',()=>{document.querySelector('h1').textContent='Welcome';});"
  });
  assert.equal(result.valid,true,result.issues.join("; "));
+});
+
+test("website frontend validator accepts a complete industry fallback",()=>{
+ const files=buildFallbackWebsiteFiles(getWebsiteBlueprint("Build a barber shop website"),"Build a barber shop website",{title:"Barber"});
+ const result=validateWebsiteFrontend(files);
+ assert.equal(result.valid,true,result.issues.join("; "));
+});
+test("website frontend validator rejects dead links and missing section targets",()=>{
+ const files=buildFallbackWebsiteFiles(getWebsiteBlueprint("Build a barber shop website"),"Build a barber shop website",{title:"Barber"});
+ const deadLink={...files,"index.html":files["index.html"].replace('href="#booking"','href="#"')};
+ assert.ok(validateWebsiteFrontend(deadLink).issues.some(issue=>issue.includes('dead href')));
+ const missingSection={...files,"index.html":files["index.html"].replace('href="#services"','href="#missing-section"')};
+ assert.ok(validateWebsiteFrontend(missingSection).issues.some(issue=>issue.includes("missing section")));
+});
+test("website frontend validator rejects gallery images without alt text",()=>{
+ const files=buildFallbackWebsiteFiles(getWebsiteBlueprint("Build a restaurant website"),"Build a restaurant website",{title:"Restaurant"});
+ const broken={...files,"index.html":files["index.html"].replace('alt="Restaurant dishes and dining room"','')};
+ assert.ok(validateWebsiteFrontend(broken).issues.some(issue=>issue.includes("alt text")));
 });
