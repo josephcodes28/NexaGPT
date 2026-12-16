@@ -195,25 +195,25 @@ OUTPUT FILES must be complete, mutually consistent and runnable after documented
  const {files:currentFiles,hasFrontend:hasSavedFrontend,hasBackend:hasSavedBackend}=normalizeSavedWebsiteFiles(savedProject?.metadata?.latestArtifactFiles||{});
  if(!chosen && savedProject?.metadata?.artifactType==="website" && hasSavedFrontend && ["edit","continue"].includes(ctx.task?.operation)){
   const preservedFiles=Object.fromEntries(Object.entries(currentFiles).filter(([,content])=>Boolean(content)));
-  const prompt=`${WEBSITE_QUALITY_RULES}\nYou are editing an EXISTING NexaGPT website project. Do not start a new project or return design concepts.
-PROJECT NAME: ${clean(savedProject.name,160)}
-SAVED PROJECT SUMMARY: ${clean(savedProject.summary,5000)}
-USER'S REQUESTED CHANGE: ${brief}\n${WEBSITE_QUALITY_RULES}
-CURRENT COMPLETE PROJECT FILES (preserve every file unless the requested change requires editing it):
-${JSON.stringify(preservedFiles)}
-Return JSON only: {"projectName":"...","summary":"...","files":{"index.html":"complete HTML","style.css":"complete CSS","script.js":"complete JavaScript","server.js":"complete Node.js backend if the existing project has one","schema.sql":"complete SQL schema if the existing project has one","package.json":"complete package manifest if the existing project has one","README.md":"complete setup guide if the existing project has one"},"features":["..."],"ownerSetupNeeded":["..."]}.
-Preserve the existing project's identity, selected design, content, routes, database schema, API contracts and working features. Make only the requested changes. If this is a full-stack project, return ALL seven complete files and keep frontend API calls consistent with server routes and database columns. Do not silently remove backend functionality or downgrade it to frontend-only. Do not invent credentials, contact details, prices, testimonials, real customer data or completed integrations. Do not claim payments, authentication, messaging, database hosting or deployment are active unless the files genuinely implement them. Keep every returned file complete; no TODO placeholders or omitted sections.`;
-  const raw=await callGemini(prompt,{json:true,maxOutputTokens:24000}),data=parseJson(raw,null);
-  const returned=data?.files&&typeof data.files==="object"?data.files:{};
+  const editPrompt=WEBSITE_QUALITY_RULES+"\nYou are editing an EXISTING NexaGPT website project. Do not start a new project or return design concepts."+
+   "\nPROJECT NAME: "+clean(savedProject.name,160)+"\nSAVED PROJECT SUMMARY: "+clean(savedProject.summary,5000)+
+   "\nUSER'S REQUESTED CHANGE: "+brief+"\nCURRENT COMPLETE PROJECT FILES:\n"+JSON.stringify(preservedFiles)+
+   "\nPreserve the existing project's identity, selected design, content, routes, database schema, API contracts and working features. Make only the requested changes. If full-stack, keep frontend API calls consistent with server routes and database columns. Do not silently remove backend functionality. Do not invent credentials, contact details, prices, testimonials, real customer data or completed integrations. Do not claim payments, authentication, messaging, database hosting or deployment are active unless the files genuinely implement them. Every file must be complete, with no TODO placeholders or omitted sections.";
   const required=hasSavedBackend?["index.html","style.css","script.js","server.js","schema.sql","package.json","README.md"]:["index.html","style.css","script.js"];
   const updatedFiles={};
-  for(const name of required){
-   const value=returned[name];
-   if(typeof value!=="string"||!value.trim()||value.length>120000)throw new Error("I couldn't safely update the existing project because the AI did not return a complete "+name+" file. The saved project remains unchanged.");
-   updatedFiles[name]=value;
+  let data={};
+  for(let index=0;index<required.length;index++){
+   const name=required[index];
+   const staged=editPrompt+"\n\nSTAGED EDIT FILE: Return JSON only with one property named content containing the COMPLETE replacement contents of "+name+". Include projectName, summary, features and ownerSetupNeeded in the first response. Do not return other files or markdown fences. Preserve all existing API routes, database tables, security and working controls. This is file "+(index+1)+" of "+required.length+".";
+   const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800}),null);
+   if(!result||typeof result.content!=="string"||!result.content.trim()||result.content.length>120000)throw new Error("I couldn't safely update the existing project because the AI did not return a complete "+name+" file. The saved project remains unchanged.");
+   updatedFiles[name]=result.content;
+   if(index===0)data={projectName:clean(result.projectName,120),summary:clean(result.summary,1200),features:Array.isArray(result.features)?result.features:[],ownerSetupNeeded:Array.isArray(result.ownerSetupNeeded)?result.ownerSetupNeeded:[]};
   }
+  const frontendValidation=validateWebsiteFrontend(updatedFiles);
+  if(!frontendValidation.valid)throw new Error("The edited website failed frontend checks: "+frontendValidation.issues.join("; ")+". The saved project remains unchanged.");
   if(hasSavedBackend){const validation=validateFullStackWebsiteFiles(updatedFiles);if(!validation.valid)throw new Error("The edited project failed safety checks: "+validation.issues.join("; ")+". The saved project remains unchanged.");}
-  return {reply:`I've updated the existing website, ${clean(data.projectName,120)||clean(savedProject.name,120)}. I preserved its existing ${hasSavedBackend?"frontend and backend files":"frontend files"} and applied the requested changes. The backend still needs its documented database and hosting setup before real customer data can be processed.`,artifact:{type:"website",title:clean(data.projectName,160)||clean(savedProject.name,160),summary:clean(data.summary,1200)||clean(savedProject.summary,1200),files:updatedFiles,features:Array.isArray(data.features)?data.features.slice(0,24):[],ownerSetupNeeded:Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,16):[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
+  return {reply:"I've updated the existing website, "+(data.projectName||clean(savedProject.name,120))+". I preserved its existing "+(hasSavedBackend?"frontend and backend files":"frontend files")+" and applied the requested changes. The backend still needs its documented database and hosting setup before real customer data can be processed.",artifact:{type:"website",title:data.projectName||clean(savedProject.name,160),summary:data.summary||clean(savedProject.summary,1200),files:updatedFiles,features:data.features.slice(0,24),ownerSetupNeeded:data.ownerSetupNeeded.slice(0,16),selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
  }
  if(!chosen){
   const stylePreference=requestedStyle(brief);
