@@ -19,8 +19,15 @@ ${savedFiles.css}
 script.js:
 ${savedFiles.js}
 Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","styleCss":"complete CSS","scriptJs":"complete JavaScript","features":["..."]}. Preserve the existing app and all working features, implement the requested change, keep all files complete. Do not claim real backend, authentication or payments.`;
-  const d=parseJson(await callGemini(p,{json:true,maxOutputTokens:20000}),null);
-  if(!d?.indexHtml||!d?.styleCss||!d?.scriptJs)throw new Error("The existing app was not changed because complete replacement files were not returned.");
+  const d={};
+  for(let i=0;i<3;i++){
+   const [name,key]=[["index.html","indexHtml"],["style.css","styleCss"],["script.js","scriptJs"]][i];
+   const staged=p+"\\n\\nSTAGED EDIT FILE: Return JSON only with a property named content containing the COMPLETE replacement contents of "+name+". Also include projectName, summary and features on the first response. Preserve the existing app workflows and all working controls. Do not return other files or markdown fences.";
+   const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800}),null);
+   if(typeof result?.content!=="string"||!result.content.trim())throw new Error("The existing app was not changed because the staged edit could not complete "+name+".");
+   d[key]=result.content;
+   if(i===0){d.projectName=clean(result.projectName,120);d.summary=clean(result.summary,1200);d.features=Array.isArray(result.features)?result.features:[];}
+  }
   return {reply:`I've updated the existing app, ${d.projectName||savedProject.name}, and preserved its previous direction.`,artifact:{type:"app",title:d.projectName||savedProject.name,summary:d.summary||savedProject.summary,files:{html:d.indexHtml,css:d.styleCss,js:d.scriptJs},features:d.features||[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
  }
  if(!ctx.selection){
