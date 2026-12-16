@@ -45,6 +45,8 @@ Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","st
    if(i===0){d.projectName=clean(result.projectName,120);d.summary=clean(result.summary,1200);d.features=Array.isArray(result.features)?result.features:[];}
   }
   const files={html:d.indexHtml,css:d.styleCss,js:d.scriptJs};
+  const frontendCheck=validateAppFrontend(files);
+  if(!frontendCheck.valid)throw new Error("The edited app failed frontend checks: "+frontendCheck.issues.join("; ")+". The previous project remains unchanged.");
   if(hasSavedBackend){
    files["server.js"]=d.serverJs;files["schema.sql"]=d.schemaSql;files["package.json"]=d.packageJson;files["README.md"]=d.readmeMd;
    const server=files["server.js"],schema=files["schema.sql"],pkg=files["package.json"],readme=files["README.md"];
