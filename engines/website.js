@@ -174,7 +174,7 @@ OUTPUT FILES must be complete, mutually consistent and runnable after documented
   let data={};
   for(let index=0;index<required.length;index++){
    const name=required[index];
-   const filePrompt=prompt+"\\n\\nSTAGED FILE GENERATION: Return JSON only with exactly one required key, \\"content\\", containing the COMPLETE contents of "+name+". Do not return other files. Keep imports, routes, database tables and API contracts consistent with the project requirements. The output must be a valid JSON object and must not use markdown fences. This is file "+(index+1)+" of "+required.length+".";
+   const filePrompt=prompt+"\n\nSTAGED FILE GENERATION: Return JSON only with one property named content, containing the COMPLETE contents of "+name+". Do not return other files. Keep imports, routes, database tables and API contracts consistent with the project requirements. The output must be a valid JSON object and must not use markdown fences. This is file "+(index+1)+" of "+required.length+".";
    const raw=await callGemini(filePrompt,{json:true,maxOutputTokens:2800});
    const result=parseJson(raw,null);
    if(!result||typeof result.content!=="string"||!result.content.trim()){
@@ -185,7 +185,6 @@ OUTPUT FILES must be complete, mutually consistent and runnable after documented
     data={projectName:clean(result.projectName,120),summary:clean(result.summary,1200),features:Array.isArray(result.features)?result.features:[],ownerSetupNeeded:Array.isArray(result.ownerSetupNeeded)?result.ownerSetupNeeded:[]};
    }
   }
-  const required=websiteType==="fullstack"?["index.html","style.css","script.js","server.js","schema.sql","package.json","README.md"]:["server.js","schema.sql","package.json","README.md"];
   const cleanFiles={};
   for(const name of required){const value=files[name];if(typeof value!=="string"||!value.trim()||value.length>120000)throw new Error("The full-stack builder did not return a complete "+name+" file. Nothing was saved; please retry.");cleanFiles[name]=value;}
   const validation=validateFullStackWebsiteFiles(cleanFiles,{requireFrontend:websiteType==="fullstack"});if(!validation.valid)throw new Error("The generated backend did not pass its safety and completeness checks: "+validation.issues.join("; ")+". Nothing was saved; please retry.");
