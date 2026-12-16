@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {detectGameGenre,makeGameFallbackConcepts,detectAppType,makeAppFallbackConcepts,buildQualityContract} from "../lib/build-spec.js";
 import {buildFallbackWebsiteFiles,validateFullStackWebsiteFiles} from "../engines/website.js";
 import {getWebsiteBlueprint} from "../engines/website-blueprints.js";
+import {validateGameFiles} from "../engines/game.js";
 
 test("football requests produce five football game concepts",()=>{
  const genre=detectGameGenre("Build me a 3D football game like Dream League");
@@ -96,4 +97,18 @@ test("full-stack validation still requires frontend files and owner dashboard pr
  assert.equal(result.valid,false);
  assert.ok(result.issues.some(x=>x==="Missing complete index.html"));
  assert.ok(result.issues.some(x=>x==="Frontend has no visible owner dashboard entry"));
+});
+
+test("game validator rejects blank and incomplete generated projects",()=>{
+ const result=validateGameFiles({"index.html":"<html><body></body></html>","style.css":"","script.js":""},"2d");
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.includes("HTML body is empty"));
+ assert.ok(result.issues.includes("Stylesheet is missing or incomplete"));
+ assert.ok(result.issues.includes("Gameplay script is missing or incomplete"));
+});
+test("game validator requires genuine 2D and 3D renderers",()=>{
+ const base={"index.html":"<html><body><canvas id='game'></canvas></body></html>","style.css":"body{margin:0;min-height:100vh;background:#111;color:white}".padEnd(130," "),"script.js":"const canvas=document.querySelector('canvas'); const ctx=canvas.getContext('2d');".padEnd(130," ")};
+ assert.equal(validateGameFiles(base,"2d").valid,true);
+ assert.equal(validateGameFiles({...base,"index.html":"<html><body><main>Game</main></body></html>","script.js":"console.log('hello');".padEnd(130," ")},"3d").valid,false);
+ assert.equal(validateGameFiles({...base,"index.html":"<html><body><main>Game</main></body></html>","script.js":"const renderer=new THREE.WebGLRenderer();".padEnd(130," ")},"3d").valid,true);
 });
