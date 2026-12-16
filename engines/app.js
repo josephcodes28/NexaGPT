@@ -1,6 +1,19 @@
 import {callGemini,parseJson,clean} from "../api/_shared.js";
 import {makeAppFallbackConcepts,detectAppType,buildQualityContract} from "../lib/build-spec.js";
 const APP_QUALITY_RULES = "NON-NEGOTIABLE APP QUALITY RULES:\n- Build a complete professional app tailored to the exact request, not a rough collection of unrelated screens.\n- EVERY visible button, tab, menu item, input, filter, switch, navigation item and interactive control must perform its stated purpose. No dead buttons, fake links, placeholder handlers or decorative controls presented as functional.\n- Implement complete user journeys and realistic local state for frontend prototypes. Validate forms, update records/views, support back/close/cancel actions, and show clear loading, success and error states. Never fake external payments, authentication, messages or server saves.\n- Include all relevant visual assets: actual image URLs or self-contained SVG artwork, meaningful icons, correct alt text, consistent sizing and polished empty states. No broken or empty image placeholders.\n- Maintain one consistent visual design system, responsive mobile-first layout, accessible touch targets and keyboard operation.\n- Check every visible control and main user journey. If a feature needs a backend/provider that is not implemented, label it demo/setup-required and explain what is needed.";
+export function validateAppFrontend(files={}){
+ const html=String(files["index.html"]||files.html||"");
+ const css=String(files["style.css"]||files.css||"");
+ const js=String(files["script.js"]||files.js||"");
+ const body=html.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i)?.[1]||"";
+ const visible=body.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi," ").replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi," ").replace(/<!--[\s\S]*?-->/g," ").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
+ const issues=[];
+ if(!/<html\b/i.test(html)||!body)issues.push("App must contain a complete HTML and body document");
+ if(visible.length<25&&!/<(?:canvas|form|button|input|main|nav)\b/i.test(body))issues.push("App has no meaningful visible interface");
+ if(css.trim().length<120)issues.push("App stylesheet is missing or incomplete");
+ if(js.trim().length<80)issues.push("App JavaScript is missing or incomplete");
+ return {valid:issues.length===0,issues};
+}
 export async function handleApp(ctx){
  const brief=clean(ctx.message,9000);
  const projectContext=JSON.stringify(ctx.projectContext||null);
@@ -28,6 +41,8 @@ Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","st
    d[key]=result.content;
    if(i===0){d.projectName=clean(result.projectName,120);d.summary=clean(result.summary,1200);d.features=Array.isArray(result.features)?result.features:[];}
   }
+  const editValidation=validateAppFrontend({"index.html":d.indexHtml,"style.css":d.styleCss,"script.js":d.scriptJs});
+  if(!editValidation.valid)throw new Error("The edited app failed completeness checks: "+editValidation.issues.join("; ")+". The previous project remains unchanged.");
   return {reply:`I've updated the existing app, ${d.projectName||savedProject.name}, and preserved its previous direction.`,artifact:{type:"app",title:d.projectName||savedProject.name,summary:d.summary||savedProject.summary,files:{html:d.indexHtml,css:d.styleCss,js:d.scriptJs},features:d.features||[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
  }
  if(!ctx.selection){
@@ -62,5 +77,7 @@ Return JSON with projectName, summary, indexHtml, styleCss, scriptJs, optional s
  if(!d.indexHtml||!d.styleCss||!d.scriptJs)throw new Error("App generation did not return all frontend files.");
  const files={"index.html":d.indexHtml,"style.css":d.styleCss,"script.js":d.scriptJs};
  if(fullStack){const backend={"server.js":clean(d.serverJs,120000),"schema.sql":clean(d.schemaSql,120000),"package.json":clean(d.packageJson,120000),"README.md":clean(d.readmeMd,120000)};for(const [name,content] of Object.entries(backend)){if(!content)throw new Error("The full-stack app builder did not return "+name+". Your selected design has not been lost; retry generation.");}if(!/DATABASE_URL/.test(backend["server.js"])||!/OWNER_API_KEY/.test(backend["server.js"])||!/timingSafeEqual/.test(backend["server.js"])||!/GEMINI_API_KEY/.test(backend["server.js"])||!/support_conversations/i.test(backend["schema.sql"])||!/reminder_jobs/i.test(backend["schema.sql"])||!/"pg"\s*:/.test(backend["package.json"])||!/CRON_SECRET/.test(backend["README.md"]))throw new Error("The full-stack app backend did not pass required security and support checks. Your selected design has not been lost; retry generation.");Object.assign(files,backend);}
+ const frontendValidation=validateAppFrontend(files);
+ if(!frontendValidation.valid)throw new Error("The generated app failed completeness checks: "+frontendValidation.issues.join("; ")+". No incomplete app was saved.");
  return {reply:`Your ${fullStack?"full-stack app starter":"app prototype"}, ${d.projectName||""}, is ready to test in the preview. ${fullStack?"Configure the server, database and provider credentials using README.md before real customer use.":"This is a frontend prototype; live accounts, payments and customer messaging are not active."}`,artifact:{type:"app",title:d.projectName||"App prototype",summary:d.summary,files,features:d.features||[]}};
 }
