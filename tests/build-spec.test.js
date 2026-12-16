@@ -107,8 +107,8 @@ test("game validator rejects blank and incomplete generated projects",()=>{
  assert.ok(result.issues.includes("Gameplay script is missing or incomplete"));
 });
 test("game validator requires genuine 2D and 3D renderers",()=>{
- const base={"index.html":"<html><body><canvas id='game'></canvas></body></html>","style.css":"body{margin:0;min-height:100vh;background:#111;color:white}".padEnd(130," "),"script.js":"const canvas=document.querySelector('canvas'); const ctx=canvas.getContext('2d');".padEnd(130," ")};
+ const base={"index.html":"<html><body><canvas id='game'></canvas></body></html>","style.css":"body{margin:0;min-height:100vh;background:#111;color:white}/* responsive game layout and accessible controls */".repeat(3),"script.js":"const canvas=document.querySelector('canvas'); const ctx=canvas.getContext('2d'); // resize and draw game frame\n".repeat(3)};
  assert.equal(validateGameFiles(base,"2d").valid,true);
- assert.equal(validateGameFiles({...base,"index.html":"<html><body><main>Game</main></body></html>","script.js":"console.log('hello');".padEnd(130," ")},"3d").valid,false);
- assert.equal(validateGameFiles({...base,"index.html":"<html><body><main>Game</main></body></html>","script.js":"const renderer=new THREE.WebGLRenderer();".padEnd(130," ")},"3d").valid,true);
+ assert.equal(validateGameFiles({...base,"index.html":"<html><body><main>Game</main></body></html>","script.js":"console.log('hello'); // game initialization and update loop\n".repeat(4)},"3d").valid,false);
+ assert.equal(validateGameFiles({...base,"index.html":"<html><body><main>Game</main></body></html>","script.js":"const renderer=new THREE.WebGLRenderer(); // render game scene and update frame\n".repeat(4)},"3d").valid,true);
 });
