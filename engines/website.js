@@ -50,14 +50,14 @@ export function validateWebsiteFrontend(files={}) {
  const html=String(files["index.html"]||"");
  const css=String(files["style.css"]||"");
  const js=String(files["script.js"]||"");
- const body=html.match(/<body\\b[^>]*>([\\s\\S]*?)<\\/body\\s*>/i)?.[1]||"";
- const visible=body.replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script\\s*>/gi," ")
-  .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style\\s*>/gi," ")
-  .replace(/<!--[\\s\\S]*?-->/g," ")
-  .replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\\s+/g," ").trim();
- const hasVisualContent=visible.length>=35||/<(?:img|picture|video|canvas|form|button)\\b/i.test(body);
+ const body=html.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i)?.[1]||"";
+ const visible=body.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi," ")
+  .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi," ")
+  .replace(/<!--[\s\S]*?-->/g," ")
+  .replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\s+/g," ").trim();
+ const hasVisualContent=visible.length>=35||/<(?:img|picture|video|canvas|form|button)\b/i.test(body);
  const issues=[];
- if(!/<html\\b/i.test(html)||!body)issues.push("HTML must contain a complete html and body document");
+ if(!/<html\b/i.test(html)||!body)issues.push("HTML must contain a complete html and body document");
  if(!hasVisualContent)issues.push("HTML body has no meaningful visible content");
  if(css.trim().length<120)issues.push("Stylesheet is missing or incomplete");
  if(js.trim().length<40)issues.push("JavaScript file is missing or incomplete");
