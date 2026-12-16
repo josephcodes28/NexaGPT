@@ -40,7 +40,7 @@ Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","st
    d[key]=result.content;
    if(i===0){d.projectName=clean(result.projectName,120);d.summary=clean(result.summary,1200);d.controls=Array.isArray(result.controls)?result.controls:[];}
   }
-  const validation=validateGameFiles({"index.html":d.indexHtml,"style.css":d.styleCss,"script.js":d.scriptJs},"game");
+  const validation=validateGameFiles({"index.html":d.indexHtml,"style.css":d.styleCss,"script.js":d.scriptJs},requestedDimension);
   if(!validation.valid)throw new Error("The edited game failed completeness checks: "+validation.issues.join("; ")+". The previous project remains unchanged.");
   return {reply:`I've updated the existing game, ${d.projectName||savedProject.name}, while preserving its existing game direction.`,artifact:{type:"game",title:d.projectName||savedProject.name,summary:d.summary||savedProject.summary,files:{html:d.indexHtml,css:d.styleCss,js:d.scriptJs},features:d.controls||[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
  }
