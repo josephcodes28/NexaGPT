@@ -31,6 +31,51 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
  }
  return {valid:issues.length===0,issues};
 }
+export function normalizeSavedWebsiteFiles(savedFiles={}) {
+ const files={
+  "index.html":savedFiles["index.html"]||savedFiles.html||"",
+  "style.css":savedFiles["style.css"]||savedFiles.css||"",
+  "script.js":savedFiles["script.js"]||savedFiles.js||"",
+  "server.js":savedFiles["server.js"]||"",
+  "schema.sql":savedFiles["schema.sql"]||"",
+  "package.json":savedFiles["package.json"]||"",
+  "README.md":savedFiles["README.md"]||""
+ };
+ const hasFrontend=Boolean(files["index.html"]&&files["style.css"]&&files["script.js"]);
+ const hasBackend=Boolean(files["server.js"]&&files["schema.sql"]&&files["package.json"]&&files["README.md"]);
+ return {files,hasFrontend,hasBackend};
+}
+
+export function validateWebsiteFrontend(files={}) {
+ const html=String(files["index.html"]||"");
+ const css=String(files["style.css"]||"");
+ const js=String(files["script.js"]||"");
+ const body=html.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i)?.[1]||"";
+ const visible=body.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi," ")
+  .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi," ")
+  .replace(/<!--[\s\S]*?-->/g," ")
+  .replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\s+/g," ").trim();
+ const hasVisualContent=visible.length>=35||/<(?:img|picture|video|canvas|form|button)\b/i.test(body);
+ const issues=[];
+ if(!/<html\b/i.test(html)||!body)issues.push("HTML must contain a complete html and body document");
+ if(!hasVisualContent)issues.push("HTML body has no meaningful visible content");
+ if(css.trim().length<120)issues.push("Stylesheet is missing or incomplete");
+ if(js.trim().length<40)issues.push("JavaScript file is missing or incomplete");
+ if(/\bhref\s*=\s*(["'])#\1/i.test(html))issues.push("HTML contains a dead href=\"#\" link");
+ if(/\bsrc\s*=\s*(["'])\s*\1/i.test(html))issues.push("HTML contains an empty asset src");
+ const imageTags=html.match(/<img\b[^>]*>/gi)||[];
+ for(let i=0;i<imageTags.length;i++){
+  if(!/\balt\s*=\s*(["'])[^"']+\1/i.test(imageTags[i])){issues.push("Image "+(i+1)+" is missing meaningful alt text");break;}
+ }
+ const fragmentLinks=[...html.matchAll(/\bhref\s*=\s*(["'])#([^"'\s]+)\1/gi)].map(match=>match[2]);
+ for(const target of fragmentLinks){
+  if(!html.includes('id="'+target+'"')&&!html.includes("id='"+target+"'")){
+   issues.push("Navigation points to a missing section: #"+target);break;
+  }
+ }
+ return {valid:issues.length===0,issues};
+}
+
 function normalizeConcept(concept,index){return {...concept,id:concept?.id||`concept-${index+1}`,kind:"website",title:clean(concept?.title,100)||`Design direction ${index+1}`,description:clean(concept?.description,700),designBrief:clean(concept?.designBrief||concept?.description,1600),structure:Array.isArray(concept?.structure)?concept.structure.slice(0,16):[],features:Array.isArray(concept?.features)?concept.features.slice(0,16):[],previewHtml:clean(concept?.previewHtml,9000)};}
 
 export function buildFallbackConcepts(blueprint,brief){
