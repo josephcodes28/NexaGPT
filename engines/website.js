@@ -166,8 +166,25 @@ FRONTEND REQUIREMENTS (FULL-STACK only):
 - WhatsApp order handoff, if requested, must be a user-triggered wa.me link with editable owner number and a properly encoded summary; label it as handoff, not automatic delivery or backend automation.
 - No placeholder forms that pretend to submit.
 OUTPUT FILES must be complete, mutually consistent and runnable after documented environment setup. README must give exact install, database setup, environment and run steps, and list limitations. Do not use markdown fences inside JSON values.`;
-  const raw=await callGemini(prompt,{json:true,maxOutputTokens:24000}),data=parseJson(raw,null);
-  const files=data?.files&&typeof data.files==="object"?data.files:{};
+  // Generate one project file per request. The Groq safety fallback is capped
+  // at 3,000 output tokens, so asking it for seven complete files in one JSON
+  // response silently makes truncation likely. Keep each response bounded.
+  const required=websiteType==="fullstack"?["index.html","style.css","script.js","server.js","schema.sql","package.json","README.md"]:["server.js","schema.sql","package.json","README.md"];
+  const files={};
+  let data={};
+  for(let index=0;index<required.length;index++){
+   const name=required[index];
+   const filePrompt=prompt+"\\n\\nSTAGED FILE GENERATION: Return JSON only with exactly one required key, \\"content\\", containing the COMPLETE contents of "+name+". Do not return other files. Keep imports, routes, database tables and API contracts consistent with the project requirements. The output must be a valid JSON object and must not use markdown fences. This is file "+(index+1)+" of "+required.length+".";
+   const raw=await callGemini(filePrompt,{json:true,maxOutputTokens:2800});
+   const result=parseJson(raw,null);
+   if(!result||typeof result.content!=="string"||!result.content.trim()){
+    throw new Error("The staged full-stack builder could not produce a complete "+name+" file. No incomplete project was saved; retry after the AI provider is available.");
+   }
+   files[name]=result.content;
+   if(index===0){
+    data={projectName:clean(result.projectName,120),summary:clean(result.summary,1200),features:Array.isArray(result.features)?result.features:[],ownerSetupNeeded:Array.isArray(result.ownerSetupNeeded)?result.ownerSetupNeeded:[]};
+   }
+  }
   const required=websiteType==="fullstack"?["index.html","style.css","script.js","server.js","schema.sql","package.json","README.md"]:["server.js","schema.sql","package.json","README.md"];
   const cleanFiles={};
   for(const name of required){const value=files[name];if(typeof value!=="string"||!value.trim()||value.length>120000)throw new Error("The full-stack builder did not return a complete "+name+" file. Nothing was saved; please retry.");cleanFiles[name]=value;}
