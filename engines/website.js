@@ -61,17 +61,20 @@ export function validateWebsiteFrontend(files={}) {
  if(!hasVisualContent)issues.push("HTML body has no meaningful visible content");
  if(css.trim().length<120)issues.push("Stylesheet is missing or incomplete");
  if(js.trim().length<40)issues.push("JavaScript file is missing or incomplete");
- // Catch common defects that previously made generated sites look complete
+ // Catch common defects that can make a generated site look complete
  // while leaving customers with broken navigation or missing gallery assets.
- if(/\\bhref\\s*=\\s*(["'])#\\1/i.test(html))issues.push("HTML contains a dead href=\"#\" link");
- if(/\\bsrc\\s*=\\s*(["'])\\s*\\1/i.test(html))issues.push("HTML contains an empty asset src");
- const imageTags=html.match(/<img\\b[^>]*>/gi)||[];
+ if(/\bhref\s*=\s*(["'])#\1/i.test(html))issues.push("HTML contains a dead href=\"#\" link");
+ if(/\bsrc\s*=\s*(["'])\s*\1/i.test(html))issues.push("HTML contains an empty asset src");
+ const imageTags=html.match(/<img\b[^>]*>/gi)||[];
  for(let i=0;i<imageTags.length;i++){
-  if(!/\\balt\\s*=\\s*(["'])[^"']+\\1/i.test(imageTags[i])){issues.push("Image "+(i+1)+" is missing meaningful alt text");break;}
+  if(!/\balt\s*=\s*(["'])[^"']+\1/i.test(imageTags[i])){issues.push("Image "+(i+1)+" is missing meaningful alt text");break;}
  }
- const fragmentLinks=[...html.matchAll(/\\bhref\\s*=\\s*(["'])#([^"'\\s]+)\\1/gi)].map(match=>match[2]);
+ const fragmentLinks=[...html.matchAll(/\bhref\s*=\s*(["'])#([^"'\s]+)\1/gi)].map(match=>match[2]);
  for(const target of fragmentLinks){
-  const escaped=target.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\ if(js.trim().length<40)issues.push("JavaScript file is missing or incomplete");
+  if(!html.includes('id="'+target+'"')&&!html.includes("id='"+target+"'")){
+   issues.push("Navigation points to a missing section: #"+target);break;
+  }
+ }
  return {valid:issues.length===0,issues};");
   if(!new RegExp('\\\\bid\\\\s*=\\\\s*(["\\\\'])'+escaped+'\\\\1',"i").test(html)){
    issues.push("Navigation points to a missing section: #"+target);break;
