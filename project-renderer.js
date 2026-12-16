@@ -10,6 +10,41 @@
     const parsed = new DOMParser().parseFromString(source, "text/html");
     if (!parsed.head) parsed.documentElement.insertBefore(parsed.createElement("head"), parsed.body || null);
     if (!parsed.body) parsed.documentElement.appendChild(parsed.createElement("body"));
+
+    // The generated CSS and JS are embedded below. Leaving their original
+    // relative file references in srcdoc can load NexaGPT's own app assets
+    // instead of the generated project assets, causing broken/blank previews.
+    const isBundledProjectAsset = (value, expected) => {
+      try {
+        const path = new URL(value, "https://preview.invalid/").pathname;
+        return path.split("/").pop().toLowerCase() === expected;
+      } catch { return String(value || "").split(/[?#]/)[0].split("/").pop().toLowerCase() === expected; }
+    };
+    parsed.querySelectorAll('link[rel~="stylesheet"][href]').forEach(link => {
+      if (isBundledProjectAsset(link.getAttribute("href"), "style.css")) link.remove();
+    });
+    parsed.querySelectorAll("script[src]").forEach(scriptNode => {
+      if (isBundledProjectAsset(scriptNode.getAttribute("src"), "script.js")) scriptNode.remove();
+    });
+
+    // Surface JavaScript failures inside the preview instead of leaving users
+    // with a silent white screen and no explanation.
+    const diagnostics = parsed.createElement("script");
+    diagnostics.textContent = `(() => {
+      const show = (message) => {
+        let panel = document.getElementById("__nexa_preview_error");
+        if (!panel) {
+          panel = document.createElement("pre");
+          panel.id = "__nexa_preview_error";
+          panel.style.cssText = "position:fixed;z-index:2147483647;left:8px;right:8px;bottom:8px;max-height:35vh;overflow:auto;margin:0;padding:12px;border:1px solid #b45309;border-radius:10px;background:#fff7ed;color:#7c2d12;font:12px/1.5 monospace;white-space:pre-wrap";
+          (document.body || document.documentElement).appendChild(panel);
+        }
+        panel.textContent = "Preview script error: " + String(message || "Unknown error").slice(0, 900);
+      };
+      window.addEventListener("error", event => show(event.message || event.error?.message || "Script failed to load"));
+      window.addEventListener("unhandledrejection", event => show(event.reason?.message || event.reason || "Async script failed"));
+    })();`;
+    parsed.head.insertBefore(diagnostics, parsed.head.firstChild);
     const style = parsed.createElement("style");
     style.textContent = game
       ? `${css || ""}
