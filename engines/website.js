@@ -45,6 +45,24 @@ export function normalizeSavedWebsiteFiles(savedFiles={}) {
  const hasBackend=Boolean(files["server.js"]&&files["schema.sql"]&&files["package.json"]&&files["README.md"]);
  return {files,hasFrontend,hasBackend};
 }
+
+export function validateWebsiteFrontend(files={}) {
+ const html=String(files["index.html"]||"");
+ const css=String(files["style.css"]||"");
+ const js=String(files["script.js"]||"");
+ const body=html.match(/<body\\b[^>]*>([\\s\\S]*?)<\\/body\\s*>/i)?.[1]||"";
+ const visible=body.replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script\\s*>/gi," ")
+  .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style\\s*>/gi," ")
+  .replace(/<!--[\\s\\S]*?-->/g," ")
+  .replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\\s+/g," ").trim();
+ const hasVisualContent=visible.length>=35||/<(?:img|picture|video|canvas|form|button)\\b/i.test(body);
+ const issues=[];
+ if(!/<html\\b/i.test(html)||!body)issues.push("HTML must contain a complete html and body document");
+ if(!hasVisualContent)issues.push("HTML body has no meaningful visible content");
+ if(css.trim().length<120)issues.push("Stylesheet is missing or incomplete");
+ if(js.trim().length<40)issues.push("JavaScript file is missing or incomplete");
+ return {valid:issues.length===0,issues};
+}
 function normalizeConcept(concept,index){return {...concept,id:concept?.id||`concept-${index+1}`,kind:"website",title:clean(concept?.title,100)||`Design direction ${index+1}`,description:clean(concept?.description,700),designBrief:clean(concept?.designBrief||concept?.description,1600),structure:Array.isArray(concept?.structure)?concept.structure.slice(0,16):[],features:Array.isArray(concept?.features)?concept.features.slice(0,16):[],previewHtml:clean(concept?.previewHtml,9000)};}
 
 export function buildFallbackConcepts(blueprint,brief){
@@ -235,7 +253,12 @@ Requirements: honour the selected style and industry; implement the blueprint fe
  let data=null,generationError="";
  try{const raw=await callGemini(prompt,{json:true,maxOutputTokens:20000});data=parseJson(raw,null);}catch(error){generationError=clean(error?.message||"AI generation failed",700);}
  let html=clean(data?.indexHtml,120000),css=clean(data?.styleCss,120000),js=clean(data?.scriptJs,120000);
- if(!html||!css||!js){if(websiteType==="fullstack")throw new Error("The AI could not return the complete full-stack project. No incomplete project was saved. "+generationError);const fallbackFiles=buildFallbackWebsiteFiles(blueprint,brief,selected);html=fallbackFiles["index.html"];css=fallbackFiles["style.css"];js=fallbackFiles["script.js"];}
+ const frontendCheck=validateWebsiteFrontend({"index.html":html,"style.css":css,"script.js":js});
+ if(!frontendCheck.valid){
+  if(websiteType==="fullstack")throw new Error("The AI did not return a complete, visible full-stack website frontend: "+frontendCheck.issues.join("; ")+". No incomplete project was saved. "+generationError);
+  const fallbackFiles=buildFallbackWebsiteFiles(blueprint,brief,selected);
+  html=fallbackFiles["index.html"];css=fallbackFiles["style.css"];js=fallbackFiles["script.js"];
+ }
  const files={"index.html":html,"style.css":css,"script.js":js};
  if(websiteType==="fullstack"){
   const backend={"server.js":clean(data?.serverJs,120000),"schema.sql":clean(data?.schemaSql,120000),"package.json":clean(data?.packageJson,120000),"README.md":clean(data?.readmeMd,120000)};
