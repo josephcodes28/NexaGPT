@@ -31,8 +31,17 @@ ${savedFiles.css}
 script.js:
 ${savedFiles.js}
 Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","styleCss":"complete CSS","scriptJs":"complete JavaScript","controls":["..."]}. Preserve all working gameplay, implement the requested change, keep all files complete and mobile-first. Do not claim Play Store publishing or hosting has occurred.`;
-  const d=parseJson(await callGemini(p,{json:true,maxOutputTokens:20000}),null);
-  if(!d?.indexHtml||!d?.styleCss||!d?.scriptJs)throw new Error("The existing game was not changed because complete replacement files were not returned.");
+  const d={};
+  for(let i=0;i<3;i++){
+   const [name,key]=[["index.html","indexHtml"],["style.css","styleCss"],["script.js","scriptJs"]][i];
+   const staged=p+"\\n\\nSTAGED EDIT FILE: Return JSON only with a property named content containing the COMPLETE replacement contents of "+name+". Also include projectName, summary and controls on the first response. Preserve the existing game mechanics and all working controls. Do not return other files or markdown fences.";
+   const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800}),null);
+   if(typeof result?.content!=="string"||!result.content.trim())throw new Error("The existing game was not changed because the staged edit could not complete "+name+".");
+   d[key]=result.content;
+   if(i===0){d.projectName=clean(result.projectName,120);d.summary=clean(result.summary,1200);d.controls=Array.isArray(result.controls)?result.controls:[];}
+  }
+  const validation=validateGameFiles({"index.html":d.indexHtml,"style.css":d.styleCss,"script.js":d.scriptJs},"game");
+  if(!validation.valid)throw new Error("The edited game failed completeness checks: "+validation.issues.join("; ")+". The previous project remains unchanged.");
   return {reply:`I've updated the existing game, ${d.projectName||savedProject.name}, while preserving its existing game direction.`,artifact:{type:"game",title:d.projectName||savedProject.name,summary:d.summary||savedProject.summary,files:{html:d.indexHtml,css:d.styleCss,js:d.scriptJs},features:d.controls||[],selectedConcept:clean(savedProject.metadata?.selectedConcept,120)}};
  }
  const dimensionRule=requestedDimension==="2d"?"STRICT DIMENSION: This must be a genuine 2D game. Use a 2D camera and flat 2D sprites/shapes; do not create a 3D scene.":requestedDimension==="3d"?"STRICT DIMENSION: This must be a genuine 3D game with a 3D world, perspective camera, depth, and 3D objects. Do not deliver a 2D game or merely a 3D-styled interface.":"Choose the dimension that best fits the request, and clearly state whether it is 2D or 3D.";
