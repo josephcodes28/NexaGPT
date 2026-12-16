@@ -266,20 +266,48 @@ Structure: ${JSON.stringify(selected.structure)}
 Features: ${JSON.stringify(selected.features)}
 Return JSON only with these keys: {"projectName":"...","summary":"...","indexHtml":"complete HTML document","styleCss":"complete CSS stylesheet","scriptJs":"complete JavaScript file","serverJs":"complete Node.js HTTP API server using pg and DATABASE_URL","schemaSql":"complete PostgreSQL schema","packageJson":"complete package manifest declaring pg and start script","readmeMd":"complete setup and deployment guide","features":["..."],"ownerSetupNeeded":["details the owner must supply before launch"]}. For frontend-only, backend keys may be empty. For full-stack, all seven files are mandatory.
 Requirements: honour the selected style and industry; implement the blueprint features that fit the request; ${websiteType==="fullstack"?"Generate real server.js, schema.sql, package.json and README.md. Use Node built-in HTTP and PostgreSQL pg, parameterized SQL, validation, transactions for bookings/stock, environment variables for secrets, restricted configurable CORS, and health endpoint. Add an owner dashboard in the frontend and protected admin API endpoints using an OWNER_API_KEY environment secret with Node crypto timingSafeEqual; never expose the key in source code, require HTTPS in production, and document that this is a single-owner MVP key rather than multi-user auth. Implement owner CRUD/list operations for industry records and order/booking status updates; the frontend must prompt the owner for the key, keep it only in sessionStorage, send it as a bearer token, and display real loading/error/success states. Add POST /api/support/chat using GEMINI_API_KEY and GEMINI_MODEL server-side, rate-limit it, store support conversations, disclose storage to customers, and allow owners to review conversations behind owner authentication. Never expose provider keys in browser code. Implement owner-managed gallery uploads using S3-compatible persistent storage, short-lived signed upload URLs, authenticated upload authorization, MIME/size validation, media_assets records, and genuine progress/error states; include AWS SDK S3 client and presigner dependencies and document AWS_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY and public asset base URL. Never use ephemeral serverless disk for customer uploads. Implement a durable PostgreSQL reminder_jobs queue with recorded customer opt-in, consent timestamp, channel, scheduled time, unsubscribe token and status; add authenticated owner schedule/list/cancel controls and a CRON_SECRET-protected due-reminders endpoint. Only send through a configured provider adapter, honor unsubscribe and quiet hours, and never claim delivery without provider confirmation. Document provider setup and show pending setup if no sender is configured. Do not fake payments, WhatsApp automation or message sending; document required secure setup.":"Do not claim backend integrations; clearly label setup requirements."} build working responsive navigation with real section links; implement appropriate real frontend interactions such as product/cart/order summary, food ordering, booking enquiry, or quote form as applicable; all buttons must work; accessible labels and keyboard support; no dead links; never invent real contact details, prices, reviews or business facts. If WhatsApp is requested, use a clearly editable placeholder number and do not open a broken chat until configured. Contact/booking forms must validate and clearly disclose when they are only prepared locally rather than submitted to a backend. ${websiteType==="fullstack"?"Do not claim external payment, WhatsApp API, email/SMS or production authentication integrations are active unless implemented; document setup.":"Do not claim payments, booking submission, database, authentication or backend integrations exist."} Use mobile-first responsive layout and preserve normal page scrolling. Link HTML to style.css and script.js. No external JS libraries. All files must be complete with no TODOs or omissions.`;
- let data=null,generationError="";
- try{const raw=await callGemini(prompt,{json:true,maxOutputTokens:20000});data=parseJson(raw,null);}catch(error){generationError=clean(error?.message||"AI generation failed",700);}
- let html=clean(data?.indexHtml,120000),css=clean(data?.styleCss,120000),js=clean(data?.scriptJs,120000);
- const frontendCheck=validateWebsiteFrontend({"index.html":html,"style.css":css,"script.js":js});
- if(!frontendCheck.valid){
-  if(websiteType==="fullstack")throw new Error("The AI did not return a complete, visible full-stack website frontend: "+frontendCheck.issues.join("; ")+". No incomplete project was saved. "+generationError);
-  const fallbackFiles=buildFallbackWebsiteFiles(blueprint,brief,selected);
-  html=fallbackFiles["index.html"];css=fallbackFiles["style.css"];js=fallbackFiles["script.js"];
- }
- const files={"index.html":html,"style.css":css,"script.js":js};
+ // Generate full-stack projects in bounded stages. One oversized JSON response
+ // can be truncated by fallback models, leaving selected websites incomplete.
+ const data={projectName:clean(selected.title,120)||"Business Website",summary:"Complete website project generated in validated stages.",features:selected.features||[],ownerSetupNeeded:["Configure DATABASE_URL and OWNER_API_KEY on the backend host.","Configure Gemini support and S3-compatible image storage before enabling those integrations.","Connect and test a real messaging/payment provider before accepting live transactions."]};
+ const files={};
  if(websiteType==="fullstack"){
-  const backend={"server.js":clean(data?.serverJs,120000),"schema.sql":clean(data?.schemaSql,120000),"package.json":clean(data?.packageJson,120000),"README.md":clean(data?.readmeMd,120000)};
-  for(const [name,content] of Object.entries(backend)){if(!content)throw new Error("The full-stack builder did not return "+name+". Your selected concept has not been lost; retry generation.");files[name]=content;}
-  const validation=validateFullStackWebsiteFiles(files);if(!validation.valid)throw new Error("The generated project did not pass its owner-dashboard and backend safety checks: "+validation.issues.join("; ")+". Your selected concept has not been lost; retry generation.");
+  const stages=[
+   ["schema.sql",1800],["server.js",2800],["package.json",1000],
+   ["README.md",1800],["index.html",2200],["style.css",2800],["script.js",2200]
+  ];
+  for(let index=0;index<stages.length;index++){
+   const [name,tokenBudget]=stages[index];
+   const prior=Object.entries(files).map(([fileName,value])=>"FILE "+fileName+":\\n"+value).join("\\n\\n");
+   const stagePrompt=[
+    prompt,
+    "STAGED OUTPUT OVERRIDE: Generate ONLY "+name+". Return exactly one valid JSON object: {\\"content\\":\\"complete file contents\\"}. Do not return other files or markdown fences.",
+    "File "+(index+1)+" of "+stages.length+". Preserve the exact API routes, SQL table/column names, environment variable names and request/response formats from previous files.",
+    "Selected design: "+selected.title+"\\n"+selected.designBrief+"\\nOriginal request: "+brief,
+    prior?"PREVIOUS FILES — MATCH THESE CONTRACTS EXACTLY:\\n"+prior:"Establish a compact PostgreSQL schema and matching API routes for this "+blueprint.label+" business.",
+    name==="index.html"?"Include complete customer-facing sections, responsive navigation, an owner dashboard entry/sign-in panel, and accessible customer support UI. Link style.css and script.js.":""
+   ].filter(Boolean).join("\\n\\n");
+   const raw=await callGemini(stagePrompt,{json:true,maxOutputTokens:tokenBudget});
+   const result=parseJson(raw,null);
+   if(!result||typeof result.content!=="string"||!result.content.trim()||result.content.length>120000)
+    throw new Error("The staged website builder could not produce a complete "+name+" file. No project was saved; retry when the AI provider is available.");
+   files[name]=result.content;
+  }
+ }else{
+  const raw=await callGemini(prompt,{json:true,maxOutputTokens:12000});
+  const generated=parseJson(raw,null);
+  files["index.html"]=clean(generated?.indexHtml,120000);
+  files["style.css"]=clean(generated?.styleCss,120000);
+  files["script.js"]=clean(generated?.scriptJs,120000);
+  data.projectName=clean(generated?.projectName,120)||data.projectName;
+  data.summary=clean(generated?.summary,1200)||data.summary;
+  if(Array.isArray(generated?.features))data.features=generated.features;
+  if(Array.isArray(generated?.ownerSetupNeeded))data.ownerSetupNeeded=generated.ownerSetupNeeded;
+ }
+ const frontendCheck=validateWebsiteFrontend(files);
+ if(!frontendCheck.valid)throw new Error("The generated website frontend did not pass completeness checks: "+frontendCheck.issues.join("; ")+". No incomplete project was saved.");
+ if(websiteType==="fullstack"){
+  const validation=validateFullStackWebsiteFiles(files);
+  if(!validation.valid)throw new Error("The generated full-stack website did not pass owner-dashboard and backend safety checks: "+validation.issues.join("; ")+". No incomplete project was saved.");
  }
  const setup=Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,16):[];
  const status=websiteType==="fullstack"?"a full-stack starter project":"a frontend website";
