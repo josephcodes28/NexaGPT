@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": "24.x"
   },
   "scripts": {
     "check": "node --check voice-live.js && node --check audio-processors/capture.worklet.js && node --check audio-processors/playback.worklet.js && node --check api/live-session.js && node --check api/brain.js && node --check api/business.js && node --check api/businessos.js && node --check api/business-finance.js && node --check api/business-customers.js && node --check lib/business-data.js && node --check lib/usage-store.js && node --check api/account.js && node --check api/billing/initialize.js && node --check api/billing/verify.js && node --check api/billing/webhook.js && node --check api/projects.js &&  node --check lib/memory-store.js && node --check lib/auth.js && node --check lib/dispatcher.js && node --check engines/website.js && node --check engines/website-blueprints.js && node --check engines/app.js && node --check engines/game.js && node --check engines/jobs.js && node --check engines/autopilot.js && node --check engines/research.js && node --check engines/learn.js && node --check engines/media.js && node --check engines/ideas.js && node --check engines/business.js && node --check auth-client-entry.js && node --check scripts/build-auth.js && node --check script.js && node --check project-renderer.js && node --check workspace.js && node --check tests/intent-routing.test.js && node --check tests/build-spec.test.js",
