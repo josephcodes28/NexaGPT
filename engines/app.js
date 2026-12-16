@@ -46,10 +46,11 @@ Return JSON with projectName, summary, indexHtml, styleCss, scriptJs, optional s
  const appFiles=fullStack?["index.html","style.css","script.js","server.js","schema.sql","package.json","README.md"]:["index.html","style.css","script.js"];
  for(let i=0;i<appFiles.length;i++){
   const name=appFiles[i],key=({"index.html":"indexHtml","style.css":"styleCss","script.js":"scriptJs","server.js":"serverJs","schema.sql":"schemaSql","package.json":"packageJson","README.md":"readmeMd"})[name];
-  const staged=p+"\\n\\nSTAGED FILE: Return JSON only with one property named content containing the COMPLETE contents of "+name+". Do not return any other files. Keep this file consistent with the selected app and its API/database contract. No markdown fences.";
+  const staged=p+"\n\nSTAGED FILE: Return JSON only with a property named content containing the COMPLETE contents of "+name+". Also include projectName, summary and features on the first file response. Do not return any other files. Keep this file consistent with the selected app and its API/database contract. No markdown fences.";
   const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800}),null);
   if(typeof result?.content!=="string"||!result.content.trim())throw new Error("The app builder could not complete "+name+". No incomplete app was saved.");
   d[key]=result.content;
+  if(i===0){d.projectName=clean(result.projectName,120);d.summary=clean(result.summary,1200);d.features=Array.isArray(result.features)?result.features:[];d.controls=Array.isArray(result.controls)?result.controls:[];}
  }
  if(!d.indexHtml||!d.styleCss||!d.scriptJs)throw new Error("App generation did not return all frontend files.");
  const files={"index.html":d.indexHtml,"style.css":d.styleCss,"script.js":d.scriptJs};
