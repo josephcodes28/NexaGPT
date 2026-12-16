@@ -24,13 +24,15 @@ export async function handleApp(ctx){
  if(!ctx.selection && savedProject?.metadata?.artifactType==="app" && savedFiles?.html && savedFiles?.css && savedFiles?.js && ["edit","continue"].includes(ctx.task?.operation)){
   const p=`Edit the EXISTING app prototype, not a new app. Project: ${clean(savedProject.name,160)}. Summary: ${clean(savedProject.summary,4000)}. User change: ${brief}
 ${APP_QUALITY_RULES}
-Current complete files:
+Current complete frontend files:
 index.html:
 ${savedFiles.html}
 style.css:
 ${savedFiles.css}
 script.js:
 ${savedFiles.js}
+Current backend files, when present:
+${JSON.stringify(Object.fromEntries(["server.js","schema.sql","package.json","README.md"].filter(name=>savedFiles[name]).map(name=>[name,savedFiles[name]])))}
 Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","styleCss":"complete CSS","scriptJs":"complete JavaScript","features":["..."]}. Preserve the existing app and all working features, implement the requested change, keep all files complete. Do not claim real backend, authentication or payments.`;
   const d={};
   const hasSavedBackend=Boolean(savedFiles["server.js"]&&savedFiles["schema.sql"]&&savedFiles["package.json"]&&savedFiles["README.md"]);
