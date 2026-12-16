@@ -1,7 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildFallbackConcepts } from "../engines/website.js";
+import { buildFallbackConcepts, buildFallbackWebsiteFiles, validateWebsiteFrontend } from "../engines/website.js";
 import { getWebsiteBlueprint } from "../engines/website-blueprints.js";
+
+test("frontend validator rejects an empty or white-screen document",()=>{
+ const result=validateWebsiteFrontend({"index.html":"<!doctype html><html><head></head><body></body></html>","style.css":"body{}","script.js":"// empty"});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>/visible content/i.test(issue)));
+});
+
+test("industry fallback website passes visible-content validation",()=>{
+ const brief="Build a barber salon website with haircut gallery and appointment booking";
+ const blueprint=getWebsiteBlueprint(brief);
+ const files=buildFallbackWebsiteFiles(blueprint,brief,{title:"Urban Fade Studio"});
+ assert.equal(validateWebsiteFrontend(files).valid,true);
+ assert.match(files["index.html"],/<body/i);
+ assert.match(files["index.html"],/BOOK AN APPOINTMENT/i);
+});
 
 test("website builder always has five distinct concepts when the art director returns too few",()=>{
  const brief="Build a clothing store with shopping cart and WhatsApp orders";
@@ -15,7 +30,6 @@ test("fallback concepts follow the requested business industry",()=>{
  const concepts=buildFallbackConcepts(getWebsiteBlueprint(brief),brief);
  assert.ok(concepts.every(x=>x.designBrief.includes("room categories")||x.designBrief.includes("availability search")||x.features.some(f=>/room|availability|booking/i.test(f))));
 });
-
 test("barber fallback concepts are all real barber-shop directions",()=>{
  const brief="Build a professional barber salon website with haircut gallery and appointment booking";
  const concepts=buildFallbackConcepts(getWebsiteBlueprint(brief),brief);
