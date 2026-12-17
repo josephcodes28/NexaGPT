@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {detectGameGenre,makeGameFallbackConcepts,detectAppType,makeAppFallbackConcepts,buildQualityContract} from "../lib/build-spec.js";
-import {buildFallbackWebsiteFiles,validateFullStackWebsiteFiles,validateWebsiteFrontend} from "../engines/website.js";
+import {buildFallbackWebsiteFiles,validateFullStackWebsiteFiles,validateWebsiteFrontend,validateWebsiteIndustry} from "../engines/website.js";
 import {getWebsiteBlueprint} from "../engines/website-blueprints.js";
 import {validateGameFiles} from "../engines/game.js";
 import {validateAppFrontend} from "../engines/app.js";
@@ -157,6 +157,24 @@ test("website fallback galleries use distinct images for school and portfolio pr
   const gallery=[...files["index.html"].matchAll(/<button class="shot"[^>]*>\s*<img src="([^"]+)"/g)].map(match=>match[1]);
   assert.equal(gallery.length,4,request+" should include four gallery images");
   assert.equal(new Set(gallery).size,gallery.length,request+" should not repeat gallery images");
+ }
+});
+
+test("website industry validator accepts a barber website and rejects restaurant content",()=>{
+ const barberBrief="Build a barber shop website";
+ const barberFiles=buildFallbackWebsiteFiles(getWebsiteBlueprint(barberBrief),barberBrief,{title:"Barber"});
+ assert.equal(validateWebsiteIndustry(barberFiles,getWebsiteBlueprint(barberBrief)).valid,true);
+ const restaurantBrief="Build a restaurant website";
+ const restaurantFiles=buildFallbackWebsiteFiles(getWebsiteBlueprint(restaurantBrief),restaurantBrief,{title:"Restaurant"});
+ assert.equal(validateWebsiteIndustry(restaurantFiles,getWebsiteBlueprint(barberBrief)).valid,false);
+});
+
+test("website industry validator accepts school, hotel and online shop fallbacks",()=>{
+ for(const request of ["Build a school website","Build a hotel website","Build an ecommerce online shop"]){
+  const blueprint=getWebsiteBlueprint(request);
+  const files=buildFallbackWebsiteFiles(blueprint,request,{title:"Industry test"});
+  const result=validateWebsiteIndustry(files,blueprint);
+  assert.equal(result.valid,true,request+": "+result.issues.join("; "));
  }
 });
 
