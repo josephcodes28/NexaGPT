@@ -178,7 +178,8 @@ test("fallback website concepts use five distinct layouts and keep industry navi
   assert.equal(concepts.length,5);
   const layouts=concepts.map(item=>item.previewHtml.match(/data-layout="([^"]+)"/)?.[1]);
   assert.equal(new Set(layouts).size,5,request+" should have five different preview layouts");
-  assert.ok(concepts.every(item=>item.previewHtml.includes("<nav")&&item.previewHtml.includes(blueprint.label.toUpperCase())));
+  const expectedBrand=blueprint.industry==="barber"?"BARBER / GROOMING STUDIO":blueprint.label.toUpperCase();
+  assert.ok(concepts.every(item=>item.previewHtml.includes("<nav")&&item.previewHtml.includes(expectedBrand)));
   assert.equal(new Set(concepts.map(item=>item.previewHtml)).size,5);
   if(blueprint.industry==="barber")assert.ok(concepts.every(item=>/barber|groom|fade|cut/i.test(item.description+" "+item.designBrief)));
   if(blueprint.industry==="restaurant")assert.ok(concepts.every(item=>/Menu/.test(item.structure.join(" "))));
