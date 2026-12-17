@@ -34,7 +34,7 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
 export function validateWebsiteIndustry(files={},blueprint={}) {
  const industry=String(blueprint.industry||"generic").toLowerCase();
  const groups={
-  barber:[/barber|salon|stylist|groom/i,/appointment|booking|book/i,/service/i,/gallery|haircut|fade|portfolio/i],
+  barber:[/barber|salon|stylist|groom/i,/appointment|booking|book/i,/haircut|fade|beard|grooming/i,/gallery|portfolio/i],
   restaurant:[/restaurant|dining|kitchen|cafe|café|food/i,/menu|dish/i,/order|pickup|delivery/i,/gallery|dining|dish/i],
   hotel:[/hotel|resort|guest/i,/room|suite/i,/booking|reservation|check.?in|check.?out/i,/gallery|stay/i],
   ecommerce:[/shop|store|product|collection/i,/cart|checkout|order/i,/variant|size|colour|color/i,/gallery|product/i],
