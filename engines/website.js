@@ -349,7 +349,9 @@ Requirements: honour the selected style and industry; implement the blueprint fe
  }
  const frontendCheck=validateWebsiteFrontend(files);
  if(!frontendCheck.valid)throw new Error("The generated website frontend did not pass completeness checks: "+frontendCheck.issues.join("; ")+". No incomplete project was saved.");
- const industryCheck=validateWebsiteIndustry(files,blueprint);\n if(!industryCheck.valid)throw new Error("The generated website did not match the requested business type: "+industryCheck.issues.join("; ")+". No mismatched project was saved.");\n if(websiteType==="fullstack"){
+ const industryCheck=validateWebsiteIndustry(files,blueprint);
+ if(!industryCheck.valid)throw new Error("The generated website did not match the requested business type: "+industryCheck.issues.join("; ")+". No mismatched project was saved.");
+ if(websiteType==="fullstack"){
   const validation=validateFullStackWebsiteFiles(files);
   if(!validation.valid)throw new Error("The generated full-stack website did not pass owner-dashboard and backend safety checks: "+validation.issues.join("; ")+". No incomplete project was saved.");
  }
