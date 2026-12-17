@@ -134,7 +134,26 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
-  function mount(container, artifact) {
+  function previewArtifactProblem(artifact = {}) {
+    const files = artifact.files || {};
+    const html = files["index.html"] || files.html || artifact.indexHtml || artifact.indexHtmlContent || "";
+    if (!String(html).trim()) {
+      return "This project preview cannot open because the generated index.html file is missing or empty. No blank preview will be shown. Go back and ask NexaGPT to regenerate the project.";
+    }
+    return "";
+  }
+
+  function mount(container, artifact = {}) {
+    const problem = previewArtifactProblem(artifact);
+    if (problem) {
+      const notice = document.createElement("div");
+      notice.className = "artifact-error";
+      notice.setAttribute("role", "alert");
+      notice.style.cssText = "margin:16px 0;padding:18px;border:1px solid #b45309;border-radius:12px;background:#fff7ed;color:#7c2d12;font:14px/1.6 system-ui,sans-serif;white-space:normal";
+      notice.textContent = problem;
+      container.appendChild(notice);
+      return;
+    }
     const isGame = artifact.type === "game";
     const wrap = document.createElement("section");
     wrap.className = isGame ? "artifact game-artifact" : "artifact";
@@ -177,5 +196,5 @@
     });
   }
 
-  window.NexaProjectRenderer = { mount, mountConcepts };
+  window.NexaProjectRenderer = { mount, mountConcepts, previewArtifactProblem };
 })();

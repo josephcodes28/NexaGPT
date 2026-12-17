@@ -243,3 +243,16 @@ test("website frontend validator rejects gallery images without alt text",()=>{
  const broken={...files,"index.html":files["index.html"].replace('alt="Restaurant dishes and dining room"','')};
  assert.ok(validateWebsiteFrontend(broken).issues.some(issue=>issue.includes("alt text")));
 });
+
+
+test("project renderer reports missing HTML instead of mounting a blank white preview",()=>{
+ const fs = require("node:fs");
+ const vm = require("node:vm");
+ const source = fs.readFileSync(new URL("../project-renderer.js", import.meta.url), "utf8");
+ const context = { window: {} };
+ vm.runInNewContext(source, context);
+ const renderer = context.window.NexaProjectRenderer;
+ assert.match(renderer.previewArtifactProblem({files:{}}), /index.html file is missing or empty/i);
+ assert.equal(renderer.previewArtifactProblem({files:{"index.html":"<!doctype html><html><body><h1>Ready</h1></body></html>"}}), "");
+ assert.equal(renderer.previewArtifactProblem({indexHtml:"<html><body>Legacy project</body></html>"}), "");
+});
