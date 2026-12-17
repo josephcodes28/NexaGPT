@@ -152,7 +152,7 @@ test("website frontend validator rejects forms with no submit handler or real ac
 });
 
 test("website fallback galleries use distinct images for school and portfolio projects",()=>{
- for(const request of ["Build a school website","Build a creative portfolio website"]){
+ for(const request of ["Build a school website","Build a creative portfolio website","Build a local service business website"]){
   const files=buildFallbackWebsiteFiles(getWebsiteBlueprint(request),request,{title:"Test project"});
   const gallery=[...files["index.html"].matchAll(/<button class="shot"[^>]*>\s*<img src="([^"]+)"/g)].map(match=>match[1]);
   assert.equal(gallery.length,4,request+" should include four gallery images");
