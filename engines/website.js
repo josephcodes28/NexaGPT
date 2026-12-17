@@ -98,21 +98,24 @@ export function validateWebsiteFrontend(files={}) {
  const forms=body.match(/<form\b[^>]*>/gi)||[];
  const buttons=body.match(/<button\b[^>]*>/gi)||[];
  const hasSubmitHandler=/\baddEventListener\s*\(\s*(['"])submit\1\s*,|\.onsubmit\s*=|\bonsubmit\s*=/i.test(js);
- const hasDelegatedButtonHandler=/addEventListener\s*\(\s*(['"])click\1\s*,[\s\S]{0,500}?(?:target|srcElement)\s*\.\s*closest\s*\(/i.test(js);
+ const hasClickHandler=/addEventListener\s*\(\s*(['"])click\1\s*,/i.test(js);
  const selectorIsBound=(selector)=>{
   const escaped=selector.replace(/[.*+?^$()|[\]\\]/g,"\\$&");
   const lookup=selector.startsWith("#")
    ? "(?:getElementById\\s*\\(\\s*['\"]"+escaped.slice(1)+"['\"]\\s*\\)|querySelector(?:All)?\\s*\\(\\s*['\"]"+escaped+"['\"]\\s*\\))"
    : "querySelector(?:All)?\\s*\\(\\s*['\"]"+escaped+"['\"]\\s*\\)";
-  return new RegExp(lookup+"[\\s\\S]{0,350}?(?:addEventListener|\\.onclick\\s*=)","i").test(js);
+  const direct=new RegExp(lookup+"[\\s\\S]{0,350}?(?:addEventListener|\\.onclick\\s*=)","i").test(js);
+  const delegated=hasClickHandler&&new RegExp("['\"]"+escaped+"['\"]").test(js)&&/(?:closest|matches|querySelector)/i.test(js);
+  return direct||delegated;
  };
  buttons.forEach((button,index)=>{
   const id=button.match(/\bid\s*=\s*(['"])([^'"]+)\1/i)?.[2];
   const classes=(button.match(/\bclass\s*=\s*(['"])([^'"]+)\1/i)?.[2]||"").split(/\s+/).filter(Boolean);
+  const action=button.match(/\bdata-action\s*=\s*(['"])([^'"]+)\1/i)?.[2];
   const inline=/\bonclick\s*=/i.test(button);
-  const submit=/\btype\s*=\s*(['"])submit\1/i.test(button)&&hasSubmitHandler;
-  const bound=Boolean(id&&selectorIsBound("#"+id))||classes.some(name=>selectorIsBound("."+name));
-  if(!inline&&!submit&&!bound&&!hasDelegatedButtonHandler)issues.push("Button "+(index+1)+" has no interaction handlers or matching selector binding");
+  const submit=/\btype\s*=\s*(['"])submit\1/i.test(button)&&forms.length>0&&hasSubmitHandler;
+  const bound=Boolean(id&&selectorIsBound("#"+id))||classes.some(name=>selectorIsBound("."+name))||Boolean(action&&selectorIsBound('[data-action="'+action+'"]'));
+  if(!inline&&!submit&&!bound)issues.push("Button "+(index+1)+" has no individual interaction handler or matching action binding");
  });
  if(forms.some(form=>!/\baction\s*=\s*(['"])[^'"]+\1/i.test(form))&&!hasSubmitHandler){
   issues.push("A form has no submit handler or real form action");
