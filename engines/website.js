@@ -105,7 +105,7 @@ export function validateWebsiteFrontend(files={}) {
    ? "(?:getElementById\\s*\\(\\s*['\"]"+escaped.slice(1)+"['\"]\\s*\\)|querySelector(?:All)?\\s*\\(\\s*['\"]"+escaped+"['\"]\\s*\\))"
    : "querySelector(?:All)?\\s*\\(\\s*['\"]"+escaped+"['\"]\\s*\\)";
   const direct=new RegExp(lookup+"[\\s\\S]{0,350}?(?:addEventListener|\\.onclick\\s*=)","i").test(js);
-  const delegated=hasClickHandler&&new RegExp("['\"]"+escaped+"['\"]").test(js)&&/(?:closest|matches|querySelector)/i.test(js);
+  const delegated=hasClickHandler&&js.includes(selector)&&/(?:closest|matches|querySelector)/i.test(js);
   return direct||delegated;
  };
  buttons.forEach((button,index)=>{
