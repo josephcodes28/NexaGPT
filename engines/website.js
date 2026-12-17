@@ -73,7 +73,16 @@ export function validateWebsiteFrontend(files={}) {
    issues.push("Navigation points to a missing section: #"+target);break;
   }
  }
- return {valid:issues.length===0,issues};
+ const forms=body.match(/<form\b[^>]*>/gi)||[];
+  const hasEventHandlers=/\baddEventListener\s*\(|\bon(?:click|submit|change|input)\s*=/i.test(js);
+  const hasSubmitHandler=/\baddEventListener\s*\(\s*(['"])submit\1\s*,|\.onsubmit\s*=|\bonsubmit\s*=/i.test(js);
+  if(/<button\b/i.test(body)&&!hasEventHandlers&&!forms.some(form=>/\baction\s*=\s*(['"])[^'"]+\1/i.test(form))){
+   issues.push("Buttons are present but no interaction handlers or native form action were found");
+  }
+  if(forms.some(form=>!/\baction\s*=\s*(['"])[^'"]+\1/i.test(form))&&!hasSubmitHandler){
+   issues.push("A form has no submit handler or real form action");
+  }
+  return {valid:issues.length===0,issues};
 }
 
 function normalizeConcept(concept,index){return {...concept,id:concept?.id||`concept-${index+1}`,kind:"website",title:clean(concept?.title,100)||`Design direction ${index+1}`,description:clean(concept?.description,700),designBrief:clean(concept?.designBrief||concept?.description,1600),structure:Array.isArray(concept?.structure)?concept.structure.slice(0,16):[],features:Array.isArray(concept?.features)?concept.features.slice(0,16):[],previewHtml:clean(concept?.previewHtml,9000)};}
