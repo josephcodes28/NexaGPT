@@ -204,6 +204,28 @@ test("website industry validator accepts school, hotel and online shop fallbacks
  }
 });
 
+test("all supported industry fallback websites pass frontend and industry checks",()=>{
+ const requests=[
+  "Build a barber shop website",
+  "Build a restaurant website",
+  "Build a hotel website",
+  "Build an ecommerce online shop",
+  "Build a clinic website",
+  "Build a real estate website",
+  "Build a school website",
+  "Build a gym fitness website",
+  "Build a creative portfolio website"
+ ];
+ for(const request of requests){
+  const blueprint=getWebsiteBlueprint(request);
+  const files=buildFallbackWebsiteFiles(blueprint,request,{title:"Industry fallback"});
+  const frontend=validateWebsiteFrontend(files);
+  assert.equal(frontend.valid,true,request+" frontend: "+frontend.issues.join("; "));
+  const industry=validateWebsiteIndustry(files,blueprint);
+  assert.equal(industry.valid,true,request+" industry: "+industry.issues.join("; "));
+ }
+});
+
 test("website frontend validator accepts a complete industry fallback",()=>{
  const files=buildFallbackWebsiteFiles(getWebsiteBlueprint("Build a barber shop website"),"Build a barber shop website",{title:"Barber"});
  const result=validateWebsiteFrontend(files);
