@@ -22,6 +22,14 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
  if(!/OWNER_API_KEY/.test(readme)||!/DATABASE_URL/.test(readme))issues.push("README does not document required owner/database environment variables");
  if(!/\$[1-9][0-9]*/.test(server)&&!/\?/.test(server))issues.push("Backend does not appear to use parameterized SQL");
  if(requireFrontend){
+  const js=String(files["script.js"]||"");
+  const apiCalls=[...js.matchAll(/(?:fetch|axios\.(?:get|post|put|patch|delete))\s*\(\s*(['"\`])((?:https?:\/\/[^/]+)?\/api\/[^'" \`?#]*)/gi)];
+  const endpoints=[...new Set(apiCalls.map(match=>match[2].replace(/^https?:\/\/[^/]+/i,"")))];
+  for(const endpoint of endpoints){
+   if(!server.includes(endpoint))issues.push("Frontend calls "+endpoint+" but the backend does not declare that API path");
+  }
+ }
+ if(requireFrontend){
   const html=String(files["index.html"]||"");
   const js=String(files["script.js"]||"");
   if(!/admin|owner|dashboard/i.test(html))issues.push("Frontend has no visible owner dashboard entry");

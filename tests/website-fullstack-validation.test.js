@@ -7,7 +7,7 @@ function validProject() {
   "index.html":'<main><a href="#admin">Owner dashboard</a><section id="admin">Owner <input type="file" id="gallery-upload"><button>Schedule reminder</button></section><p>Messages may be stored.</p></main>',
   "style.css":"body{font-family:sans-serif}",
   "script.js":'const token=sessionStorage.getItem("ownerToken");fetch("/api/admin/orders",{headers:{Authorization:"Bearer "+token}});fetch("/api/support/chat",{method:"POST"});fetch("/api/admin/media/upload-url",{headers:{Authorization:"Bearer "+token}});fetch("/api/admin/reminders",{headers:{Authorization:"Bearer "+token}});',
-  "server.js":'import crypto from "node:crypto";const secret=process.env.OWNER_API_KEY;const auth=req.headers.authorization||"";const token=auth.replace(/^Bearer /i,"");const a=Buffer.from(token),b=Buffer.from(secret);if(a.length!==b.length||!crypto.timingSafeEqual(a,b))throw new Error("Unauthorized");const db=process.env.DATABASE_URL;const model=process.env.GEMINI_MODEL;const key=process.env.GEMINI_API_KEY;const supportRoute="/api/support/chat";const bucket=process.env.S3_BUCKET;const signed= new PutObjectCommand({});getSignedUrl(client,signed);const cron=process.env.CRON_SECRET;const reminderQueue="reminder_jobs";db.query("SELECT * FROM orders WHERE id = $1",[orderId]);',
+  "server.js":'import crypto from "node:crypto";const secret=process.env.OWNER_API_KEY;const auth=req.headers.authorization||"";const token=auth.replace(/^Bearer /i,"");const a=Buffer.from(token),b=Buffer.from(secret);if(a.length!==b.length||!crypto.timingSafeEqual(a,b))throw new Error("Unauthorized");const db=process.env.DATABASE_URL;const model=process.env.GEMINI_MODEL;const key=process.env.GEMINI_API_KEY;const supportRoute="/api/support/chat";const ordersRoute="/api/admin/orders";const uploadRoute="/api/admin/media/upload-url";const remindersRoute="/api/admin/reminders";const bucket=process.env.S3_BUCKET;const signed= new PutObjectCommand({});getSignedUrl(client,signed);const cron=process.env.CRON_SECRET;const reminderQueue="reminder_jobs";db.query("SELECT * FROM orders WHERE id = $1",[orderId]);',
   "schema.sql":"CREATE TABLE orders(id SERIAL PRIMARY KEY); CREATE TABLE support_conversations(id SERIAL PRIMARY KEY); CREATE TABLE media_assets(id SERIAL PRIMARY KEY); CREATE TABLE reminder_jobs(id SERIAL PRIMARY KEY);",
   "package.json":'{"scripts":{"start":"node server.js"},"dependencies":{"pg":"^8.0.0","@aws-sdk/client-s3":"^3.0.0","@aws-sdk/s3-request-presigner":"^3.0.0"}}',
   "README.md":"Set DATABASE_URL, OWNER_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, S3_BUCKET, AWS_REGION and CRON_SECRET, then npm install and npm start."
@@ -18,6 +18,14 @@ test("accepts a full-stack website with secure owner API and customer support",(
  const result=validateFullStackWebsiteFiles(validProject());
  assert.equal(result.valid,true);
  assert.deepEqual(result.issues,[]);
+});
+
+test("rejects frontend API calls that have no matching backend route",()=>{
+ const files=validProject();
+ files["server.js"]=files["server.js"].replace('const ordersRoute="/api/admin/orders";','');
+ const result=validateFullStackWebsiteFiles(files);
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("/api/admin/orders")));
 });
 
 test("rejects a backend without timing-safe owner authentication",()=>{
