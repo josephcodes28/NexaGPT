@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {detectGameGenre,makeGameFallbackConcepts,detectAppType,makeAppFallbackConcepts,buildQualityContract} from "../lib/build-spec.js";
-import {buildFallbackWebsiteFiles,validateFullStackWebsiteFiles,validateWebsiteFrontend,validateWebsiteIndustry} from "../engines/website.js";
+import {buildFallbackConcepts,buildFallbackWebsiteFiles,validateFullStackWebsiteFiles,validateWebsiteFrontend,validateWebsiteIndustry} from "../engines/website.js";
 import {getWebsiteBlueprint} from "../engines/website-blueprints.js";
 import {validateGameFiles} from "../engines/game.js";
 import {validateAppFrontend} from "../engines/app.js";
@@ -168,6 +168,20 @@ test("website fallback galleries use distinct images for school and portfolio pr
   const gallery=[...files["index.html"].matchAll(/<button class="shot"[^>]*>\s*<img src="([^"]+)"/g)].map(match=>match[1]);
   assert.equal(gallery.length,4,request+" should include four gallery images");
   assert.equal(new Set(gallery).size,gallery.length,request+" should not repeat gallery images");
+ }
+});
+
+test("fallback website concepts use five distinct layouts and keep industry navigation",()=>{
+ for(const request of ["Build a barber shop website","Build a restaurant website"]){
+  const blueprint=getWebsiteBlueprint(request);
+  const concepts=buildFallbackConcepts(blueprint,request);
+  assert.equal(concepts.length,5);
+  const layouts=concepts.map(item=>item.previewHtml.match(/data-layout="([^"]+)"/)?.[1]);
+  assert.equal(new Set(layouts).size,5,request+" should have five different preview layouts");
+  assert.ok(concepts.every(item=>item.previewHtml.includes("<nav")&&item.previewHtml.includes(blueprint.label.toUpperCase())));
+  assert.equal(new Set(concepts.map(item=>item.previewHtml)).size,5);
+  if(blueprint.industry==="barber")assert.ok(concepts.every(item=>/barber|groom|fade|cut/i.test(item.description+" "+item.designBrief)));
+  if(blueprint.industry==="restaurant")assert.ok(concepts.every(item=>/Menu/.test(item.structure.join(" "))));
  }
 });
 
