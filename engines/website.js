@@ -115,7 +115,7 @@ export function validateWebsiteFrontend(files={}) {
   const inline=/\bonclick\s*=/i.test(button);
   const submit=/\btype\s*=\s*(['"])submit\1/i.test(button)&&forms.length>0&&hasSubmitHandler;
   const bound=Boolean(id&&selectorIsBound("#"+id))||classes.some(name=>selectorIsBound("."+name))||Boolean(action&&selectorIsBound('[data-action="'+action+'"]'));
-  if(!inline&&!submit&&!bound)issues.push("Button "+(index+1)+" has no individual interaction handler or matching action binding");
+  if(!inline&&!submit&&!bound)issues.push("Button "+(index+1)+" has no interaction handlers or matching action binding");
  });
  if(forms.some(form=>!/\baction\s*=\s*(['"])[^'"]+\1/i.test(form))&&!hasSubmitHandler){
   issues.push("A form has no submit handler or real form action");
