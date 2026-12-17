@@ -48,6 +48,6 @@ test("frontend validator does not let one delegated click handler excuse unrelat
 test("frontend validator accepts a button wired through its matching delegated data-action",()=>{
  const html='<!doctype html><html><body><button data-action="book">Book appointment</button><p>Complete customer website with visible service information.</p></body></html>';
  const js='document.addEventListener("click",event=>{const action=event.target.closest(\'[data-action="book"]\');if(action)bookAppointment();});';
- const result=validateWebsiteFrontend({"index.html":html,"style.css":"body{font-family:Arial,sans-serif;padding:20px;display:block;background:#fff;color:#111}","script.js":js});
+ const result=validateWebsiteFrontend({"index.html":html,"style.css":"body{font-family:Arial,sans-serif;padding:20px;display:block;background:#fff;color:#111;max-width:100%;box-sizing:border-box;min-height:100vh;margin:0;line-height:1.5}","script.js":js});
  assert.equal(result.valid,true,result.issues.join("; "));
 });
