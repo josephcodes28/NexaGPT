@@ -31,6 +31,28 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
  }
  return {valid:issues.length===0,issues};
 }
+export function validateWebsiteIndustry(files={},blueprint={}) {
+ const industry=String(blueprint.industry||"generic").toLowerCase();
+ const groups={
+  barber:[/barber|salon|stylist|groom/i,/appointment|booking|book/i,/service/i,/gallery|haircut|fade|portfolio/i],
+  restaurant:[/restaurant|dining|kitchen|cafe|café|food/i,/menu|dish/i,/order|pickup|delivery/i,/gallery|dining|dish/i],
+  hotel:[/hotel|resort|guest/i,/room|suite/i,/booking|reservation|check.?in|check.?out/i,/gallery|stay/i],
+  ecommerce:[/shop|store|product|collection/i,/cart|checkout|order/i,/variant|size|colour|color/i,/gallery|product/i],
+  clinic:[/clinic|medical|health|care/i,/appointment|booking/i,/service|consultation/i,/contact|patient|team/i],
+  realestate:[/real estate|property|properties|home/i,/sale|rent|listing/i,/viewing|enquiry|contact/i,/gallery|photo/i],
+  school:[/school|campus|learning|education/i,/admission|programme|program/i,/student|class|facility/i,/gallery|campus/i],
+  fitness:[/gym|fitness|training|workout/i,/class|session/i,/trainer|coach/i,/membership|booking|contact/i],
+  portfolio:[/portfolio|creative|studio|work/i,/project|case study/i,/gallery|selected/i,/contact|service/i]
+ };
+ const required=groups[industry];
+ if(!required)return {valid:true,issues:[]};
+ const content=String(files["index.html"]||"")+" "+String(files["script.js"]||"");
+ const matched=required.filter(pattern=>pattern.test(content)).length;
+ const minimum=2;
+ const issues=matched<minimum?[ "Website content does not sufficiently match the requested "+industry+" industry ("+matched+"/"+minimum+" required content groups found)" ]:[];
+ return {valid:issues.length===0,issues};
+}
+
 export function normalizeSavedWebsiteFiles(savedFiles={}) {
  const files={
   "index.html":savedFiles["index.html"]||savedFiles.html||"",
@@ -327,7 +349,7 @@ Requirements: honour the selected style and industry; implement the blueprint fe
  }
  const frontendCheck=validateWebsiteFrontend(files);
  if(!frontendCheck.valid)throw new Error("The generated website frontend did not pass completeness checks: "+frontendCheck.issues.join("; ")+". No incomplete project was saved.");
- if(websiteType==="fullstack"){
+ const industryCheck=validateWebsiteIndustry(files,blueprint);\n if(!industryCheck.valid)throw new Error("The generated website did not match the requested business type: "+industryCheck.issues.join("; ")+". No mismatched project was saved.");\n if(websiteType==="fullstack"){
   const validation=validateFullStackWebsiteFiles(files);
   if(!validation.valid)throw new Error("The generated full-stack website did not pass owner-dashboard and backend safety checks: "+validation.issues.join("; ")+". No incomplete project was saved.");
  }
