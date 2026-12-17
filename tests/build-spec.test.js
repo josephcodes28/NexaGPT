@@ -140,6 +140,17 @@ test("website frontend validator rejects buttons with no interaction handler",()
  assert.ok(result.issues.some(issue=>issue.includes("no interaction handlers")));
 });
 
+test("website frontend validator catches an unbound button even when another button has a handler",()=>{
+ const files={
+  "index.html":"<!doctype html><html><body><main><h1>Business</h1><button id='working'>Open menu</button><button id='dead'>Book now</button></main></body></html>",
+  "style.css":"body{font-family:Arial;background:#fff;color:#111}main{max-width:900px;margin:auto;padding:24px}button{padding:12px}",
+  "script.js":"document.getElementById('working').addEventListener('click',()=>{});"
+ };
+ const result=validateWebsiteFrontend(files);
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("Button 2 has no interaction handlers")));
+});
+
 test("website frontend validator rejects forms with no submit handler or real action",()=>{
  const files={
   "index.html":"<!doctype html><html><body><main><h1>Contact</h1><form><input name='email' type='email'><button type='submit'>Send</button></form></main></body></html>",
