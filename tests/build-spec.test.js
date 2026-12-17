@@ -129,6 +129,28 @@ test("app validator accepts a complete visible app shell",()=>{
  assert.equal(result.valid,true,result.issues.join("; "));
 });
 
+test("website frontend validator rejects buttons with no interaction handler",()=>{
+ const files={
+  "index.html":"<!doctype html><html><body><main><h1>Business</h1><button type='button'>Book now</button></main></body></html>",
+  "style.css":"body{font-family:Arial;background:#fff;color:#111}main{max-width:900px;margin:auto;padding:24px}button{padding:12px}",
+  "script.js":"const message='This script does not connect any button or form behavior.';"
+ };
+ const result=validateWebsiteFrontend(files);
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("no interaction handlers")));
+});
+
+test("website frontend validator rejects forms with no submit handler or real action",()=>{
+ const files={
+  "index.html":"<!doctype html><html><body><main><h1>Contact</h1><form><input name='email' type='email'><button type='submit'>Send</button></form></main></body></html>",
+  "style.css":"body{font-family:Arial;background:#fff;color:#111}main{max-width:900px;margin:auto;padding:24px}button{padding:12px}",
+  "script.js":"const message='This script does not connect any form behavior.';"
+ };
+ const result=validateWebsiteFrontend(files);
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("no submit handler")));
+});
+
 test("website fallback galleries use distinct images for school and portfolio projects",()=>{
  for(const request of ["Build a school website","Build a creative portfolio website"]){
   const files=buildFallbackWebsiteFiles(getWebsiteBlueprint(request),request,{title:"Test project"});
