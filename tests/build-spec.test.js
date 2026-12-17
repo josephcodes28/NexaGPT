@@ -132,7 +132,7 @@ test("app validator accepts a complete visible app shell",()=>{
 test("website fallback galleries use distinct images for school and portfolio projects",()=>{
  for(const request of ["Build a school website","Build a creative portfolio website"]){
   const files=buildFallbackWebsiteFiles(getWebsiteBlueprint(request),request,{title:"Test project"});
-  const gallery=[...files["index.html"].matchAll(/<button class="shot"[^>]*>\\s*<img src="([^"]+)"/g)].map(match=>match[1]);
+  const gallery=[...files["index.html"].matchAll(/<button class="shot"[^>]*>\s*<img src="([^"]+)"/g)].map(match=>match[1]);
   assert.equal(gallery.length,4,request+" should include four gallery images");
   assert.equal(new Set(gallery).size,gallery.length,request+" should not repeat gallery images");
  }
