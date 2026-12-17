@@ -1,4 +1,6 @@
 import test from "node:test";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 import {detectGameGenre,makeGameFallbackConcepts,detectAppType,makeAppFallbackConcepts,buildQualityContract} from "../lib/build-spec.js";
 import {buildFallbackConcepts,buildFallbackWebsiteFiles,validateFullStackWebsiteFiles,validateWebsiteFrontend,validateWebsiteIndustry} from "../engines/website.js";
@@ -246,9 +248,7 @@ test("website frontend validator rejects gallery images without alt text",()=>{
 
 
 test("project renderer reports missing HTML instead of mounting a blank white preview",()=>{
- const fs = require("node:fs");
- const vm = require("node:vm");
- const source = fs.readFileSync(new URL("../project-renderer.js", import.meta.url), "utf8");
+ const source = readFileSync(new URL("../project-renderer.js", import.meta.url), "utf8");
  const context = { window: {} };
  vm.runInNewContext(source, context);
  const renderer = context.window.NexaProjectRenderer;
