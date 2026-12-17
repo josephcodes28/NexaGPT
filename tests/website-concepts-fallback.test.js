@@ -41,9 +41,9 @@ test("barber fallback concepts are all real barber-shop directions",()=>{
 test("frontend validator does not let one delegated click handler excuse unrelated dead buttons",()=>{
  const html='<!doctype html><html><body><button data-action="book">Book appointment</button><button>Dead control</button><p>Complete customer website with visible service information.</p></body></html>';
  const js='document.addEventListener("click",event=>{const action=event.target.closest(\'[data-action="book"]\');if(action)bookAppointment();});';
- const result=validateWebsiteFrontend({"index.html":html,"style.css":"body{font-family:Arial,sans-serif;padding:20px;display:block;background:#fff;color:#111}","script.js":js});
+ const result=validateWebsiteFrontend({"index.html":html,"style.css":"body{font-family:Arial,sans-serif;padding:20px;display:block;background:#fff;color:#111;max-width:100%;box-sizing:border-box}","script.js":js});
  assert.equal(result.valid,false);
- assert.ok(result.issues.some(issue=>/Button 2.*individual interaction/i.test(issue)));
+ assert.ok(result.issues.some(issue=>/Button 2.*no interaction handlers/i.test(issue)));
 });
 test("frontend validator accepts a button wired through its matching delegated data-action",()=>{
  const html='<!doctype html><html><body><button data-action="book">Book appointment</button><p>Complete customer website with visible service information.</p></body></html>';
