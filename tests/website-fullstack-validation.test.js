@@ -87,6 +87,14 @@ test("rejects a frontend without a session-only owner token and bearer header",(
 
 });
 
+test("rejects backend SQL that references a table missing from schema.sql",()=>{
+ const files=validProject();
+ files["schema.sql"]=files["schema.sql"].replace("CREATE TABLE orders(id SERIAL PRIMARY KEY);","");
+ const result=validateFullStackWebsiteFiles(files);
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("table 'orders'")&&issue.includes("schema.sql")));
+});
+
 test("does not require optional Gemini support for every backend",()=>{
  const files=validProject();
  files["server.js"]=files["server.js"].replace("GEMINI_API_KEY","");

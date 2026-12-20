@@ -21,6 +21,18 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
  if(!/authorization|bearer/i.test(server))issues.push("Backend does not check a bearer authorization header");
  if(!/OWNER_API_KEY/.test(readme)||!/DATABASE_URL/.test(readme))issues.push("README does not document required owner/database environment variables");
  if(!/\$[1-9][0-9]*/.test(server)&&!/\?/.test(server))issues.push("Backend does not appear to use parameterized SQL");
+ const declaredTables=new Set([...schema.matchAll(/\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:"?[\w$]+"?)\.)?"?([\w$]+)"?/gi)].map(match=>match[1].toLowerCase()));
+ const sqlServer=server.replace(/\/\*[\s\S]*?\*\//g," ").replace(/(^|[^:])\/\/[^\n]*/g,"$1 ");
+ const sqlQueries=[...sqlServer.matchAll(/\b(?:db|pool|client)\.query\s*\(\s*(['"])([\s\S]*?)\1/gi)].map(match=>match[2]);
+ const referencedTables=new Set();
+ for(const query of sqlQueries){
+  for(const match of query.matchAll(/\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:(?:"?[\w$]+"?)\.)?"?([\w$]+)"?/gi)){
+   referencedTables.add(match[1].toLowerCase());
+  }
+ }
+ for(const table of referencedTables){
+  if(!declaredTables.has(table))issues.push("Backend SQL references table '"+table+"' but schema.sql does not create it");
+ }
  if(requireFrontend){
   const js=String(files["script.js"]||"");
   const apiCalls=[...js.matchAll(/(?:fetch|axios\.(get|post|put|patch|delete))\s*\(\s*(['"\`])((?:https?:\/\/[^/]+)?\/api\/[^'" \`?#]*)/gi)];
