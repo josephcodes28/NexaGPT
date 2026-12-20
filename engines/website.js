@@ -25,8 +25,14 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
   const js=String(files["script.js"]||"");
   const apiCalls=[...js.matchAll(/(?:fetch|axios\.(?:get|post|put|patch|delete))\s*\(\s*(['"\`])((?:https?:\/\/[^/]+)?\/api\/[^'" \`?#]*)/gi)];
   const endpoints=[...new Set(apiCalls.map(match=>match[2].replace(/^https?:\/\/[^/]+/i,"")))];
+  const uncommentedServer=server.replace(/\/\*[\s\S]*?\*\//g," ").replace(/(^|[^:])\/\/[^\n]*/g,"$1 ");
+  const hasRouteHandler=(endpoint)=>{
+   const escaped=endpoint.replace(/\//g,"\\/");
+   const routePattern=new RegExp("(?:pathname|path)\\s*={2,3}\\s*['\"]"+escaped+"['\"]|(?:app|router)\\.(?:get|post|put|patch|delete|all)\\(\\s*['\"]"+escaped+"['\"]","i");
+   return routePattern.test(uncommentedServer);
+  };
   for(const endpoint of endpoints){
-   if(!server.includes(endpoint))issues.push("Frontend calls "+endpoint+" but the backend does not declare that API path");
+   if(!hasRouteHandler(endpoint))issues.push("Frontend calls "+endpoint+" but the backend has no matching route handler");
   }
  }
  if(requireFrontend){
