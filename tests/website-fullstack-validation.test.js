@@ -112,7 +112,7 @@ test("allows backend-only output to omit frontend and unrelated optional integra
 test("requires the industry-specific customer workflow in frontend, backend and schema",()=>{
  const files=validProject();
  files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
- files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]);if(conflict)return res.status(409).json({error:"Slot unavailable"});db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
  files["script.js"] += 'fetch("/api/bookings",{method:"POST",body:JSON.stringify({date:"2026-12-22"})});';
  const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
  assert.equal(result.valid,true,result.issues.join("; "));
