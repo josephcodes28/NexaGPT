@@ -162,7 +162,7 @@ test("rejects booking workflows that do not check for an occupied slot",()=>{
  files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
  const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
  assert.equal(result.valid,false);
- assert.ok(result.issues.some(issue=>issue.includes("check existing bookings records")));
+ assert.ok(result.issues.some(issue=>issue.includes("both the requested date and time")));
 });
 test("rejects booking workflows that do not return HTTP 409 for an occupied slot",()=>{
  const files=validProject();
