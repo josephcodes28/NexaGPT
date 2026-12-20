@@ -173,3 +173,24 @@ test("rejects booking workflows that do not return HTTP 409 for an occupied slot
  assert.equal(result.valid,false);
  assert.ok(result.issues.some(issue=>issue.includes("HTTP 409")));
 });
+
+
+test("rejects booking workflows whose conflict lookup ignores the requested date or time",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1",[date]);if(conflict)return res.status(409).json({error:"Slot unavailable"});db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("both the requested date and time")));
+});
+
+test("does not accept an unrelated HTTP 409 elsewhere in the backend as booking conflict handling",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]);db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);} const unrelated=409;';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("HTTP 409")));
+});
