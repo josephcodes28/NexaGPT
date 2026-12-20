@@ -23,18 +23,28 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
  if(!/\$[1-9][0-9]*/.test(server)&&!/\?/.test(server))issues.push("Backend does not appear to use parameterized SQL");
  if(requireFrontend){
   const js=String(files["script.js"]||"");
-  const apiCalls=[...js.matchAll(/(?:fetch|axios\.(?:get|post|put|patch|delete))\s*\(\s*(['"\`])((?:https?:\/\/[^/]+)?\/api\/[^'" \`?#]*)/gi)];
-  const endpoints=[...new Set(apiCalls.map(match=>match[2].replace(/^https?:\/\/[^/]+/i,"")))];
+  const apiCalls=[...js.matchAll(/(?:fetch|axios\.(get|post|put|patch|delete))\s*\(\s*(['"\`])((?:https?:\/\/[^/]+)?\/api\/[^'" \`?#]*)/gi)];
+  const apiRequests=apiCalls.map(match=>{
+   const endpoint=match[3].replace(/^https?:\/\/[^/]+/i,"");
+   const end=js.indexOf(";",match.index);
+   const callSource=js.slice(match.index,end<0?match.index+900:end+1);
+   const explicitMethod=callSource.match(/\bmethod\s*:\s*(['"])(GET|POST|PUT|PATCH|DELETE)\1/i)?.[2]?.toUpperCase();
+   return {endpoint,method:match[1]?.toUpperCase()||explicitMethod||"GET"};
+  });
   const uncommentedServer=server.replace(/\/\*[\s\S]*?\*\//g," ").replace(/(^|[^:])\/\/[^\n]*/g,"$1 ");
-  const hasRouteHandler=(endpoint)=>{
+  const hasRouteHandler=(endpoint,method)=>{
    const escaped=endpoint.replace(/\//g,"\\/");
-   const routePattern=new RegExp("(?:pathname|path)\\s*={2,3}\\s*['\"]"+escaped+"['\"]|(?:app|router)\\.(?:get|post|put|patch|delete|all)\\(\\s*['\"]"+escaped+"['\"]","i");
-   return routePattern.test(uncommentedServer);
+   const expressMethod=method.toLowerCase();
+   const expressRoute=new RegExp("(?:app|router)\\."+expressMethod+"\\(\\s*['\"]"+escaped+"['\"]","i");
+   const expressAll=new RegExp("(?:app|router)\\.all\\(\\s*['\"]"+escaped+"['\"]","i");
+   const pathCheck="(?:pathname|path)\\s*={2,3}\\s*['\"]"+escaped+"['\"]";
+   const methodCheck="(?:req|request)\\.method\\s*={2,3}\\s*['\"]"+method+"['\"]";
+   const nodeRoute=new RegExp("if\\s*\\([^)]*(?:"+pathCheck+"[\\s\\S]{0,160}?"+methodCheck+"|"+methodCheck+"[\\s\\S]{0,160}?"+pathCheck+")[^)]*\\)","i");
+   return expressRoute.test(uncommentedServer)||expressAll.test(uncommentedServer)||nodeRoute.test(uncommentedServer);
   };
-  for(const endpoint of endpoints){
-   if(!hasRouteHandler(endpoint))issues.push("Frontend calls "+endpoint+" but the backend has no matching route handler");
+  for(const request of apiRequests){
+   if(!hasRouteHandler(request.endpoint,request.method))issues.push("Frontend calls "+request.method+" "+request.endpoint+" but the backend has no matching route handler for that method");
   }
- }
  if(requireFrontend){
   const html=String(files["index.html"]||"");
   const js=String(files["script.js"]||"");
