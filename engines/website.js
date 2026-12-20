@@ -3,7 +3,20 @@ import { getWebsiteBlueprint } from "./website-blueprints.js";
 const WEBSITE_QUALITY_RULES = "NON-NEGOTIABLE PRODUCT QUALITY RULES:\n- Deliver a complete, polished, coherent product for the exact requested industry. Never output a scratch layout, unrelated template, empty sections, generic filler, or mismatched business concepts.\n- Every visible button, link, menu item, tab, filter, gallery control, form and interactive element MUST have a working, purpose-appropriate action. No dead buttons, href=\"#\", decorative controls pretending to work, or coming-soon placeholders.\n- Implement real client-side behavior for frontend prototypes: validate forms, update cart/order summaries, open gallery images in a lightbox, navigate correctly, and show honest success/error states. If an action needs a backend or external provider that is not implemented/configured, label it clearly as demo/setup-required and never fake success.\n- A gallery must contain relevant actual visual assets, not empty boxes or repeated grey placeholders. Include complete usable image URLs or self-contained local SVG artwork, meaningful alt text, responsive sizing, image opening/lightbox and next/previous controls. Do not invent business-specific photos or claim generated photographs are real.\n- Include every required visual asset in the project output. No broken image paths, empty src attributes or unexplained missing assets.\n- Keep one consistent design system: typography, spacing, colors, grids, buttons, cards, imagery and responsive behavior must agree across sections.\n- Before returning, check the complete customer journey on a phone: navigation, primary CTA, forms, booking/order/cart, gallery, contact, back/close actions and error states.\n- Never claim a booking, order, payment, upload, email, WhatsApp message or database save succeeded unless the implemented service confirms it.";
 function fallbackDomain(message) { const match=String(message||"").match(/\b(barber|salon|fashion|restaurant|hotel|church|real estate|portfolio|school|education|healthcare|travel|e-?commerce|construction|architecture|gym|clinic|law firm|automotive)\b/i);return match?match[0]:"the business or project described"; }
 function requestedStyle(message) { const text=String(message||"").toLowerCase();if(/\b(3d|three[- ]dimensional|immersive| WebGL|three\.js)\b/i.test(text))return "3D / immersive";if(/\b(photo|photography|picture|image|gallery|portfolio gallery)\b/i.test(text))return "photo-led / gallery";if(/\b(minimal|clean|minimalist)\b/i.test(text))return "minimal / clean";if(/\b(luxury|premium|elegant)\b/i.test(text))return "luxury / premium";return "choose the most suitable visual style; include varied colour palettes across the five concepts";}
-export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={}) {
+const WEBSITE_WORKFLOW_CONTRACTS = {
+ restaurant:{path:"/api/orders",table:"orders",label:"customer order"},
+ hotel:{path:"/api/bookings",table:"bookings",label:"room reservation"},
+ barber:{path:"/api/bookings",table:"bookings",label:"appointment"},
+ ecommerce:{path:"/api/orders",table:"orders",label:"customer order"},
+ clinic:{path:"/api/appointments",table:"appointments",label:"clinic appointment"},
+ realestate:{path:"/api/enquiries",table:"enquiries",label:"property enquiry"},
+ school:{path:"/api/admissions",table:"admissions",label:"admission enquiry"},
+ events:{path:"/api/registrations",table:"registrations",label:"event registration"},
+ fitness:{path:"/api/bookings",table:"bookings",label:"class booking"},
+ portfolio:{path:"/api/enquiries",table:"enquiries",label:"project enquiry"},
+ generic:{path:"/api/leads",table:"leads",label:"customer enquiry"}
+};
+export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,blueprint=null}={}) {
  const issues=[];
  const frontend=["index.html","style.css","script.js"];
  if(requireFrontend)for(const name of frontend)if(typeof files[name]!=="string"||!files[name].trim())issues.push("Missing complete "+name);
@@ -59,6 +72,13 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
   }
   if(!hasRouteHandler("/api/support/chat","POST"))issues.push("Backend is missing the required POST /api/support/chat customer-support route");
   if(!apiRequests.some(request=>request.endpoint.startsWith("/api/admin/")))issues.push("Frontend does not connect the owner dashboard to an admin API route");
+  const workflow=WEBSITE_WORKFLOW_CONTRACTS[blueprint?.industry];
+  if(workflow){
+   const frontendWorkflow=apiRequests.some(request=>request.endpoint===workflow.path&&request.method==="POST");
+   if(!frontendWorkflow)issues.push("Frontend is missing the required POST "+workflow.path+" customer workflow for "+workflow.label);
+   if(!hasRouteHandler(workflow.path,"POST"))issues.push("Backend is missing the required POST "+workflow.path+" handler for "+workflow.label);
+   if(!declaredTables.has(workflow.table))issues.push("Database schema is missing the required "+workflow.table+" table for "+workflow.label);
+  }
  }
  if(requireFrontend){
   const html=String(files["index.html"]||"");
@@ -390,13 +410,15 @@ Requirements: honour the selected style and industry; implement the blueprint fe
   for(let index=0;index<stages.length;index++){
    const [name,tokenBudget]=stages[index];
    const prior=Object.entries(files).map(([fileName,value])=>"FILE "+fileName+":\n"+value).join("\n\n");
+   const workflowContract=WEBSITE_WORKFLOW_CONTRACTS[blueprint.industry]||WEBSITE_WORKFLOW_CONTRACTS.generic;
+   const workflowInstruction="BUSINESS WORKFLOW CONTRACT: implement a real customer submission with POST "+workflowContract.path+" and persist it in the "+workflowContract.table+" PostgreSQL table. The frontend form must call that exact endpoint and display server-confirmed success or a useful error. The backend must validate the submitted fields and save the record using parameterized SQL. Keep the endpoint, table and field names consistent in every file.";
    const stagePrompt=[
     prompt,
      "STAGED OUTPUT OVERRIDE: Generate ONLY "+name+". Return exactly one valid JSON object: {\"content\":\"complete file contents\"}. Do not return other files or markdown fences.",
     "File "+(index+1)+" of "+stages.length+". Preserve the exact API routes, SQL table/column names, environment variable names and request/response formats from previous files.",
      "Selected design: "+selected.title+"\n"+selected.designBrief+"\nOriginal request: "+brief,
      prior?"PREVIOUS FILES — MATCH THESE CONTRACTS EXACTLY:\n"+prior:"Establish a compact PostgreSQL schema and matching API routes for this "+blueprint.label+" business.",
-    name==="index.html"?"Include complete customer-facing sections, responsive navigation, an owner dashboard entry/sign-in panel, and accessible customer support UI. Link style.css and script.js.":""
+    ["schema.sql","server.js","index.html","script.js"].includes(name)?workflowInstruction:"",\n    name==="index.html"?"Include complete customer-facing sections, responsive navigation, an owner dashboard entry/sign-in panel, and accessible customer support UI. Link style.css and script.js.":""
     ].filter(Boolean).join("\n\n");
    const raw=await callGemini(stagePrompt,{json:true,maxOutputTokens:tokenBudget});
    const result=parseJson(raw,null);
@@ -420,7 +442,7 @@ Requirements: honour the selected style and industry; implement the blueprint fe
  const industryCheck=validateWebsiteIndustry(files,blueprint);
  if(!industryCheck.valid)throw new Error("The generated website did not match the requested business type: "+industryCheck.issues.join("; ")+". No mismatched project was saved.");
  if(websiteType==="fullstack"){
-  const validation=validateFullStackWebsiteFiles(files);
+  const validation=validateFullStackWebsiteFiles(files,{blueprint});
   if(!validation.valid)throw new Error("The generated full-stack website did not pass owner-dashboard and backend safety checks: "+validation.issues.join("; ")+". No incomplete project was saved.");
  }
  const setup=Array.isArray(data.ownerSetupNeeded)?data.ownerSetupNeeded.slice(0,16):[];

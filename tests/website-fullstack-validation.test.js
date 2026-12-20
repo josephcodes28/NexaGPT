@@ -108,3 +108,39 @@ test("allows backend-only output to omit frontend and unrelated optional integra
  const result=validateFullStackWebsiteFiles(files,{requireFrontend:false});
  assert.equal(result.valid,true);
 });
+
+test("requires the industry-specific customer workflow in frontend, backend and schema",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST",body:JSON.stringify({date:"2026-12-22"})});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,true,result.issues.join("; "));
+});
+
+test("rejects an industry website with no frontend booking submission",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){}';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("Frontend is missing the required POST /api/bookings")));
+});
+
+test("rejects an industry website with no backend booking handler",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("Backend is missing the required POST /api/bookings")));
+});
+
+test("rejects an industry website with no matching workflow database table",()=>{
+ const files=validProject();
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("missing the required bookings table")));
+});
