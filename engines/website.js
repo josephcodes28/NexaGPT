@@ -38,9 +38,13 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
  const sqlServer=server.replace(/\/\*[\s\S]*?\*\//g," ").replace(/(^|[^:])\/\/[^\n]*/g,"$1 ");
  const sqlQueries=[...sqlServer.matchAll(/\b(?:db|pool|client)\.query\s*\(\s*(['"])([\s\S]*?)\1/gi)].map(match=>match[2]);
  const referencedTables=new Set();
+ const insertedTables=new Set();
  for(const query of sqlQueries){
   for(const match of query.matchAll(/\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:(?:"?[\w$]+"?)\.)?"?([\w$]+)"?/gi)){
    referencedTables.add(match[1].toLowerCase());
+  }
+  for(const match of query.matchAll(/\bINSERT\s+INTO\s+(?:(?:"?[\w$]+"?)\.)?"?([\w$]+)"?/gi)){
+   insertedTables.add(match[1].toLowerCase());
   }
  }
  for(const table of referencedTables){
@@ -78,6 +82,7 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
    if(!frontendWorkflow)issues.push("Frontend is missing the required POST "+workflow.path+" customer workflow for "+workflow.label);
    if(!hasRouteHandler(workflow.path,"POST"))issues.push("Backend is missing the required POST "+workflow.path+" handler for "+workflow.label);
    if(!declaredTables.has(workflow.table))issues.push("Database schema is missing the required "+workflow.table+" table for "+workflow.label);
+   if(!insertedTables.has(workflow.table))issues.push("Backend customer workflow does not persist submissions with INSERT INTO "+workflow.table+" using a database query");
   }
  }
  if(requireFrontend){

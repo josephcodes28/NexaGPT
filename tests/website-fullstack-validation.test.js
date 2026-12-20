@@ -136,6 +136,16 @@ test("rejects an industry website with no backend booking handler",()=>{
  assert.ok(result.issues.some(issue=>issue.includes("Backend is missing the required POST /api/bookings")));
 });
 
+test("rejects an industry workflow route that never inserts a customer record",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("does not persist submissions with INSERT INTO bookings")));
+});
+
 test("rejects an industry website with no matching workflow database table",()=>{
  const files=validProject();
  files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){}';
