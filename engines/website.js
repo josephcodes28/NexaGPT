@@ -45,6 +45,8 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
   for(const request of apiRequests){
    if(!hasRouteHandler(request.endpoint,request.method))issues.push("Frontend calls "+request.method+" "+request.endpoint+" but the backend has no matching route handler for that method");
   }
+  if(!hasRouteHandler("/api/support/chat","POST"))issues.push("Backend is missing the required POST /api/support/chat customer-support route");
+  if(!apiRequests.some(request=>request.endpoint.startsWith("/api/admin/")))issues.push("Frontend does not connect the owner dashboard to an admin API route");
  }
  if(requireFrontend){
   const html=String(files["index.html"]||"");

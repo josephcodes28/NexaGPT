@@ -36,6 +36,24 @@ test("rejects a backend route that uses the wrong HTTP method",()=>{
  assert.ok(result.issues.some(issue=>issue.includes("GET /api/admin/orders")));
 });
 
+test("requires a real customer-support POST route even if the frontend forgets to call it",()=>{
+ const files=validProject();
+ files["server.js"]=files["server.js"].replace('if(url.pathname==="/api/support/chat"&&req.method==="POST"){}','');
+ const result=validateFullStackWebsiteFiles(files);
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("POST /api/support/chat")));
+});
+
+test("requires the frontend to connect the owner dashboard to an admin API",()=>{
+ const files=validProject();
+ files["script.js"]=files["script.js"].replace('fetch("/api/admin/orders",{headers:{Authorization:"Bearer "+token}});','');
+ files["script.js"]=files["script.js"].replace('fetch("/api/admin/media/upload-url",{method:"POST",headers:{Authorization:"Bearer "+token}});','');
+ files["script.js"]=files["script.js"].replace('fetch("/api/admin/reminders",{method:"POST",headers:{Authorization:"Bearer "+token}});','');
+ const result=validateFullStackWebsiteFiles(files);
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("owner dashboard to an admin API")));
+});
+
 test("rejects a backend that only mentions a route but never handles it",()=>{
  const files=validProject();
  files["server.js"]=files["server.js"].replace('if(url.pathname==="/api/admin/orders"&&req.method==="GET"){}','');
