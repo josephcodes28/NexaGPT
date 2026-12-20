@@ -5,14 +5,14 @@ function fallbackDomain(message) { const match=String(message||"").match(/\b(bar
 function requestedStyle(message) { const text=String(message||"").toLowerCase();if(/\b(3d|three[- ]dimensional|immersive| WebGL|three\.js)\b/i.test(text))return "3D / immersive";if(/\b(photo|photography|picture|image|gallery|portfolio gallery)\b/i.test(text))return "photo-led / gallery";if(/\b(minimal|clean|minimalist)\b/i.test(text))return "minimal / clean";if(/\b(luxury|premium|elegant)\b/i.test(text))return "luxury / premium";return "choose the most suitable visual style; include varied colour palettes across the five concepts";}
 const WEBSITE_WORKFLOW_CONTRACTS = {
  restaurant:{path:"/api/orders",table:"orders",label:"customer order"},
- hotel:{path:"/api/bookings",table:"bookings",label:"room reservation"},
- barber:{path:"/api/bookings",table:"bookings",label:"appointment"},
+ hotel:{path:"/api/bookings",table:"bookings",label:"room reservation",preventConflicts:true},
+ barber:{path:"/api/bookings",table:"bookings",label:"appointment",preventConflicts:true},
  ecommerce:{path:"/api/orders",table:"orders",label:"customer order"},
- clinic:{path:"/api/appointments",table:"appointments",label:"clinic appointment"},
+ clinic:{path:"/api/appointments",table:"appointments",label:"clinic appointment",preventConflicts:true},
  realestate:{path:"/api/enquiries",table:"enquiries",label:"property enquiry"},
  school:{path:"/api/admissions",table:"admissions",label:"admission enquiry"},
  events:{path:"/api/registrations",table:"registrations",label:"event registration"},
- fitness:{path:"/api/bookings",table:"bookings",label:"class booking"},
+ fitness:{path:"/api/bookings",table:"bookings",label:"class booking",preventConflicts:true},
  portfolio:{path:"/api/enquiries",table:"enquiries",label:"project enquiry"},
  generic:{path:"/api/leads",table:"leads",label:"customer enquiry"}
 };
@@ -39,6 +39,7 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
  const sqlQueries=[...sqlServer.matchAll(/\b(?:db|pool|client)\.query\s*\(\s*(['"])([\s\S]*?)\1/gi)].map(match=>match[2]);
  const referencedTables=new Set();
  const insertedTables=new Set();
+ const selectedTables=new Set();
  for(const query of sqlQueries){
   for(const match of query.matchAll(/\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:(?:"?[\w$]+"?)\.)?"?([\w$]+)"?/gi)){
    referencedTables.add(match[1].toLowerCase());
@@ -46,6 +47,9 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
   for(const match of query.matchAll(/\bINSERT\s+INTO\s+(?:(?:"?[\w$]+"?)\.)?"?([\w$]+)"?/gi)){
    insertedTables.add(match[1].toLowerCase());
   }
+ }
+ for(const query of sqlQueries){
+  if(/^SELECT\b/i.test(query.trim()))for(const match of query.matchAll(/\bFROM\s+(?:(?:"?[\w$]+"?)\.)?"?([\w$]+)"?/gi))selectedTables.add(match[1].toLowerCase());
  }
  for(const table of referencedTables){
   if(!declaredTables.has(table))issues.push("Backend SQL references table '"+table+"' but schema.sql does not create it");
@@ -83,6 +87,10 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
    if(!hasRouteHandler(workflow.path,"POST"))issues.push("Backend is missing the required POST "+workflow.path+" handler for "+workflow.label);
    if(!declaredTables.has(workflow.table))issues.push("Database schema is missing the required "+workflow.table+" table for "+workflow.label);
    if(!insertedTables.has(workflow.table))issues.push("Backend customer workflow does not persist submissions with INSERT INTO "+workflow.table+" using a database query");
+   if(workflow.preventConflicts){
+    if(!selectedTables.has(workflow.table))issues.push("Backend booking workflow does not check existing "+workflow.table+" records before accepting a time slot");
+    if(!/\b409\b/.test(server))issues.push("Backend booking workflow does not return HTTP 409 when a requested time slot is already taken");
+   }
   }
  }
  if(requireFrontend){
@@ -416,7 +424,7 @@ Requirements: honour the selected style and industry; implement the blueprint fe
    const [name,tokenBudget]=stages[index];
    const prior=Object.entries(files).map(([fileName,value])=>"FILE "+fileName+":\n"+value).join("\n\n");
    const workflowContract=WEBSITE_WORKFLOW_CONTRACTS[blueprint.industry]||WEBSITE_WORKFLOW_CONTRACTS.generic;
-   const workflowInstruction="BUSINESS WORKFLOW CONTRACT: implement a real customer submission with POST "+workflowContract.path+" and persist it in the "+workflowContract.table+" PostgreSQL table. The frontend form must call that exact endpoint and display server-confirmed success or a useful error. The backend must validate the submitted fields and save the record using parameterized SQL. Keep the endpoint, table and field names consistent in every file.";
+   const workflowInstruction="BUSINESS WORKFLOW CONTRACT: implement a real customer submission with POST "+workflowContract.path+" and persist it in the "+workflowContract.table+" PostgreSQL table. The frontend form must call that exact endpoint and display server-confirmed success or a useful error. The backend must validate the submitted fields and save the record using parameterized SQL. Keep the endpoint, table and field names consistent in every file. For appointments, room reservations and class bookings, query existing records for the same date, time and relevant staff/resource; if occupied, return HTTP 409 and do not insert. Never confirm a slot before the database insert succeeds.";
    const stagePrompt=[
     prompt,
      "STAGED OUTPUT OVERRIDE: Generate ONLY "+name+". Return exactly one valid JSON object: {\"content\":\"complete file contents\"}. Do not return other files or markdown fences.",

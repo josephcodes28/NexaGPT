@@ -154,3 +154,22 @@ test("rejects an industry website with no matching workflow database table",()=>
  assert.equal(result.valid,false);
  assert.ok(result.issues.some(issue=>issue.includes("missing the required bookings table")));
 });
+
+test("rejects booking workflows that do not check for an occupied slot",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("check existing bookings records")));
+});
+test("rejects booking workflows that do not return HTTP 409 for an occupied slot",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]);db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("HTTP 409")));
+});
