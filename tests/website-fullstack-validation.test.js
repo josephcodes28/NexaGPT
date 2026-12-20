@@ -6,7 +6,7 @@ function validProject() {
  return {
   "index.html":'<main><a href="#admin">Owner dashboard</a><section id="admin">Owner <input type="file" id="gallery-upload"><button>Schedule reminder</button></section><p>Messages may be stored.</p></main>',
   "style.css":"body{font-family:sans-serif}",
-  "script.js":'const token=sessionStorage.getItem("ownerToken");fetch("/api/admin/orders",{headers:{Authorization:"Bearer "+token}});fetch("/api/support/chat",{method:"POST"});fetch("/api/admin/media/upload-url",{headers:{Authorization:"Bearer "+token}});fetch("/api/admin/reminders",{headers:{Authorization:"Bearer "+token}});',
+  "script.js":'const token=sessionStorage.getItem("ownerToken");fetch("/api/admin/orders",{headers:{Authorization:"Bearer "+token}});fetch("/api/support/chat",{method:"POST"});fetch("/api/admin/media/upload-url",{method:"POST",headers:{Authorization:"Bearer "+token}});fetch("/api/admin/reminders",{method:"POST",headers:{Authorization:"Bearer "+token}});',
   "server.js":'import crypto from "node:crypto";const secret=process.env.OWNER_API_KEY;const auth=req.headers.authorization||"";const token=auth.replace(/^Bearer /i,"");const a=Buffer.from(token),b=Buffer.from(secret);if(a.length!==b.length||!crypto.timingSafeEqual(a,b))throw new Error("Unauthorized");const db=process.env.DATABASE_URL;const model=process.env.GEMINI_MODEL;const key=process.env.GEMINI_API_KEY;const supportRoute="/api/support/chat";const ordersRoute="/api/admin/orders";const uploadRoute="/api/admin/media/upload-url";const remindersRoute="/api/admin/reminders";if(url.pathname==="/api/support/chat"&&req.method==="POST"){}if(url.pathname==="/api/admin/orders"&&req.method==="GET"){}if(url.pathname==="/api/admin/media/upload-url"&&req.method==="POST"){}if(url.pathname==="/api/admin/reminders"&&req.method==="POST"){}const bucket=process.env.S3_BUCKET;const signed= new PutObjectCommand({});getSignedUrl(client,signed);const cron=process.env.CRON_SECRET;const reminderQueue="reminder_jobs";db.query("SELECT * FROM orders WHERE id = $1",[orderId]);',
   "schema.sql":"CREATE TABLE orders(id SERIAL PRIMARY KEY); CREATE TABLE support_conversations(id SERIAL PRIMARY KEY); CREATE TABLE media_assets(id SERIAL PRIMARY KEY); CREATE TABLE reminder_jobs(id SERIAL PRIMARY KEY);",
   "package.json":'{"scripts":{"start":"node server.js"},"dependencies":{"pg":"^8.0.0","@aws-sdk/client-s3":"^3.0.0","@aws-sdk/s3-request-presigner":"^3.0.0"}}',
@@ -26,6 +26,14 @@ test("rejects frontend API calls that have no matching backend route",()=>{
  const result=validateFullStackWebsiteFiles(files);
  assert.equal(result.valid,false);
  assert.ok(result.issues.some(issue=>issue.includes("/api/admin/orders")));
+});
+
+test("rejects a backend route that uses the wrong HTTP method",()=>{
+ const files=validProject();
+ files["server.js"]=files["server.js"].replace('req.method==="GET"','req.method==="POST"');
+ const result=validateFullStackWebsiteFiles(files);
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("GET /api/admin/orders")));
 });
 
 test("rejects a backend that only mentions a route but never handles it",()=>{
