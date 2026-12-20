@@ -98,7 +98,7 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
     if(!slotLookup)issues.push("Backend booking workflow must query the existing "+workflow.table+" table using both the requested date and time/resource before accepting a slot");
     const routeStart=server.indexOf(workflow.path);
     const routeSource=routeStart>=0?server.slice(routeStart,routeStart+1800):"";
-    if(!/\b409\b/.test(routeSource))issues.push("Backend booking route must return HTTP 409 when the requested date/time/resource is already occupied");
+    if(!/(?:conflict|occupied|unavailable|already\\s+(?:booked|reserved))[\\s\\S]{0,180}\\b409\\b|\\b409\\b[\\s\\S]{0,180}(?:conflict|occupied|unavailable|already\\s+(?:booked|reserved))/i.test(routeSource))issues.push("Backend booking route must return HTTP 409 when the requested date/time/resource is already occupied");
    }
   }
  }
