@@ -418,7 +418,8 @@ Requirements: honour the selected style and industry; implement the blueprint fe
     "File "+(index+1)+" of "+stages.length+". Preserve the exact API routes, SQL table/column names, environment variable names and request/response formats from previous files.",
      "Selected design: "+selected.title+"\n"+selected.designBrief+"\nOriginal request: "+brief,
      prior?"PREVIOUS FILES — MATCH THESE CONTRACTS EXACTLY:\n"+prior:"Establish a compact PostgreSQL schema and matching API routes for this "+blueprint.label+" business.",
-    ["schema.sql","server.js","index.html","script.js"].includes(name)?workflowInstruction:"",\n    name==="index.html"?"Include complete customer-facing sections, responsive navigation, an owner dashboard entry/sign-in panel, and accessible customer support UI. Link style.css and script.js.":""
+    ["schema.sql","server.js","index.html","script.js"].includes(name)?workflowInstruction:"",
+    name==="index.html"?"Include complete customer-facing sections, responsive navigation, an owner dashboard entry/sign-in panel, and accessible customer support UI. Link style.css and script.js.":""
     ].filter(Boolean).join("\n\n");
    const raw=await callGemini(stagePrompt,{json:true,maxOutputTokens:tokenBudget});
    const result=parseJson(raw,null);
