@@ -45,6 +45,7 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true}={
   for(const request of apiRequests){
    if(!hasRouteHandler(request.endpoint,request.method))issues.push("Frontend calls "+request.method+" "+request.endpoint+" but the backend has no matching route handler for that method");
   }
+ }
  if(requireFrontend){
   const html=String(files["index.html"]||"");
   const js=String(files["script.js"]||"");
