@@ -146,6 +146,25 @@ test("accepts a composite unique index scoped to the booking table",()=>{
  assert.equal(result.valid,true,result.issues.join("; "));
 });
 
+test("rejects a booking route when the INSERT exists only outside that route",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
+ files["server.js"] += ' db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]); if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]);if(conflict)return res.status(409).json({error:"Slot unavailable"});if(error?.code==="23505")return res.status(409).json({error:"Slot unavailable"});}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST",body:JSON.stringify({date:"2026-12-22"})});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("inside the matching POST handler")));
+});
+
+test("accepts booking conflict handling with ON CONFLICT in the booking route",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]);if(conflict)return res.status(409).json({error:"Slot unavailable"});db.query("INSERT INTO bookings(id) VALUES ($1) ON CONFLICT (date,time) DO NOTHING",[bookingId]);}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST",body:JSON.stringify({date:"2026-12-22"})});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,true,result.issues.join("; "));
+});
+
 test("rejects an industry website with no frontend booking submission",()=>{
  const files=validProject();
  files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
