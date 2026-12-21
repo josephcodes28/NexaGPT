@@ -156,6 +156,16 @@ test("rejects a booking route when the INSERT exists only outside that route",()
  assert.ok(result.issues.some(issue=>issue.includes("inside the matching POST handler")));
 });
 
+test("rejects customer workflow inserts that interpolate values instead of using SQL parameters",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]);if(conflict)return res.status(409).json({error:"Slot unavailable"});if(error?.code==="23505")return res.status(409).json({error:"Slot unavailable"});db.query("INSERT INTO bookings(date,time) VALUES (\'2026-12-22\',\'10:00\')");}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST",body:JSON.stringify({date:"2026-12-22"})});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("parameterized INSERT INTO bookings")));
+});
+
 test("accepts booking conflict handling with ON CONFLICT in the booking route",()=>{
  const files=validProject();
  files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
