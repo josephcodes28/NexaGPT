@@ -190,7 +190,7 @@ test("rejects an industry workflow route that never inserts a customer record",(
  files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
  const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
  assert.equal(result.valid,false);
- assert.ok(result.issues.some(issue=>issue.includes("does not persist submissions with INSERT INTO bookings")));
+ assert.ok(result.issues.some(issue=>issue.includes("inside the matching POST handler")));
 });
 
 test("rejects an industry website with no matching workflow database table",()=>{
