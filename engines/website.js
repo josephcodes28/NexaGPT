@@ -131,7 +131,7 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
    const routeStart=server.indexOf(workflow.path);
    const routeSource=routeStart>=0?server.slice(routeStart,routeStart+5000):"";
    const routeSqlQueries=[...routeSource.matchAll(/\b(?:db|pool|client)\.query\s*\(\s*([\'"\x60])([\s\S]*?)\1/gi)].map(match=>match[2]);
-   const routePersistsWorkflow=routeSqlQueries.some(query=>new RegExp("\\bINSERT\\s+INTO\\s+"+workflow.table+"\\b","i").test(query)&&(/\\$[1-9][0-9]*|\\?/.test(query)));
+   const routePersistsWorkflow=routeSqlQueries.some(query=>new RegExp("\\bINSERT\\s+INTO\\s+"+workflow.table+"\\b","i").test(query)&&(/\$[1-9][0-9]*|\?/.test(query)));
    if(!routePersistsWorkflow)issues.push("Customer "+workflow.label+" route must persist its submission with a parameterized INSERT INTO "+workflow.table+" database query inside the matching POST handler");
    if(workflow.preventConflicts){
     const slotLookup=sqlQueries.some(query=>{
