@@ -46,11 +46,11 @@ function hasCompositeBookingUniqueConstraint(schema, table) {
    if(close<0)continue;
    const groupText=source.slice(open+1,close);
    if(group.kind==="index"){
-    const columns=groupText.split(",").map(part=>part.trim().replace(/^["']|["']$/g,"").split(/\\s+/)[0]);
+    const columns=groupText.split(",").map(part=>part.trim().replace(/^["']|["']$/g,"").split(/\s+/)[0]);
     if(hasDate(columns)&&hasTime(columns))return true;
    }else{
-    for(const unique of groupText.matchAll(/\\bUNIQUE\\s*\\(([^)]*)\\)/gi)){
-     const columns=unique[1].split(",").map(part=>part.trim().replace(/^["']|["']$/g,"").split(/\\s+/)[0]);
+    for(const unique of groupText.matchAll(/\bUNIQUE\s*\(([^)]*)\)/gi)){
+     const columns=unique[1].split(",").map(part=>part.trim().replace(/^["']|["']$/g,"").split(/\s+/)[0]);
      if(hasDate(columns)&&hasTime(columns))return true;
     }
    }
