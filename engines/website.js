@@ -16,6 +16,48 @@ const WEBSITE_WORKFLOW_CONTRACTS = {
  portfolio:{path:"/api/enquiries",table:"enquiries",label:"project enquiry"},
  generic:{path:"/api/leads",table:"leads",label:"customer enquiry"}
 };
+function hasCompositeBookingUniqueConstraint(schema, table) {
+ const source=String(schema||"").replace(/\/\*[\s\S]*?\*\//g," ").replace(/(^|[^:])--[^\n]*/g,"$1 ");
+ const escape=value=>String(value).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+ const tableName=escape(table);
+ const requiredGroups=[
+  {pattern:new RegExp("\\bCREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?(?:(?:[\\w$]+)\\.)?[\\"']?"+tableName+"[\\"']?\\s*\\(","ig"),source:"table"},
+  {pattern:new RegExp("\\bCREATE\\s+UNIQUE\\s+INDEX\\b[\\s\\S]{0,500}?\\bON\\s+(?:(?:[\\w$]+)\\.)?[\\"']?"+tableName+"[\\"']?\\s*\\(","ig"),source:"index"}
+ ];
+ const hasDate=columns=>columns.some(name=>/^(?:date|check_in|checkin|start_date)$/i.test(name));
+ const hasTime=columns=>columns.some(name=>/^(?:time|start_time|slot|appointment_at|check_out|checkout)$/i.test(name));
+ for(const group of requiredGroups){
+  let match;
+  while((match=group.pattern.exec(source))){
+   const open=group.pattern.lastIndex-1;
+   let depth=0, quote=null, close=-1;
+   for(let i=open;i<source.length;i++){
+    const char=source[i];
+    if(quote){
+     if(char===quote){
+      if(source[i+1]===quote){i++;continue;}
+      quote=null;
+     } else if(char==="\\"&&quote!=="'"){i++;}
+     continue;
+    }
+    if(char==="'"||char==='"'||char==="\x60"){quote=char;continue;}
+    if(char==="(")depth++;
+    else if(char===")"&&--depth===0){close=i;break;}
+   }
+   if(close<0)continue;
+   const columns=source.slice(open+1,close).split(",").map(part=>part.trim().replace(/^(?:CONSTRAINT\\s+[\\w$]+\\s+)?/i,"").replace(/^[\\"']|[\\"']$/g,"").split(/\\s+/)[0].replace(/^[\\"']|[\\"']$/g,""));
+   if(group.source==="index"&&hasDate(columns)&&hasTime(columns))return true;
+   if(group.source==="table"){
+    const body=source.slice(open+1,close);
+    for(const unique of body.matchAll(/\\bUNIQUE\\s*\\(([^)]*)\\)/gi)){
+     const uniqueColumns=unique[1].split(",").map(value=>value.trim().replace(/^[\\"']|[\\"']$/g,"").split(/\\s+/)[0]);
+     if(hasDate(uniqueColumns)&&hasTime(uniqueColumns))return true;
+    }
+   }
+  }
+ }
+ return false;
+}
 export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,blueprint=null}={}) {
  const issues=[];
  const frontend=["index.html","style.css","script.js"];
@@ -99,7 +141,7 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
     const routeStart=server.indexOf(workflow.path);
     const routeSource=routeStart>=0?server.slice(routeStart,routeStart+1800):"";
     if(!/(?:status\s*\(\s*409\s*\)|writeHead\s*\(\s*409\s*\)|statusCode\s*=\s*409|status\s*:\s*409)/i.test(routeSource))issues.push("Backend booking route must return HTTP 409 when the requested date/time/resource is already occupied");
-    const hasAtomicSlotConstraint=new RegExp("CREATE\\s+TABLE[\\s\\S]{0,1800}"+workflow.table+"[\\s\\S]{0,1800}UNIQUE\\s*\\([^)]*(?:date|check_in|start_date)[^)]*(?:time|start_time|slot|appointment_at)[^)]*\\)","i").test(schema)||new RegExp("CREATE\\s+UNIQUE\\s+INDEX[\\s\\S]{0,500}\\bON\\s+"+workflow.table+"\\b[\\s\\S]{0,300}\\((?:[^)]*(?:date|check_in|start_date)[^)]*(?:time|start_time|slot|appointment_at)[^)]*)\\)","i").test(schema);
+    const hasAtomicSlotConstraint=hasCompositeBookingUniqueConstraint(schema,workflow.table);
     if(!hasAtomicSlotConstraint)issues.push("Database schema must enforce a UNIQUE date-and-time booking constraint so simultaneous requests cannot reserve the same slot");
     if(!/(?:23505|ON\\s+CONFLICT)/i.test(routeSource))issues.push("Booking route must handle database unique-slot conflicts and return HTTP 409 without confirming a duplicate booking");
    }

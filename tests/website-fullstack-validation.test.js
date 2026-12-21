@@ -118,6 +118,34 @@ test("requires the industry-specific customer workflow in frontend, backend and 
  assert.equal(result.valid,true,result.issues.join("; "));
 });
 
+test("accepts a composite booking unique constraint when date and time columns are reversed",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(time,date));";
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]);if(conflict)return res.status(409).json({error:"Slot unavailable"});if(error?.code==="23505")return res.status(409).json({error:"Slot unavailable"});db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST",body:JSON.stringify({date:"2026-12-22"})});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,true,result.issues.join("; "));
+});
+
+test("rejects a booking table when only a different table has the composite unique constraint",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL); CREATE TABLE archived_bookings(date DATE, time TIME, UNIQUE(date,time));";
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]);if(conflict)return res.status(409).json({error:"Slot unavailable"});if(error?.code==="23505")return res.status(409).json({error:"Slot unavailable"});db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST",body:JSON.stringify({date:"2026-12-22"})});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("UNIQUE date-and-time booking constraint")));
+});
+
+test("accepts a composite unique index scoped to the booking table",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL); CREATE UNIQUE INDEX bookings_slot_unique ON bookings (time,date);";
+ files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]);if(conflict)return res.status(409).json({error:"Slot unavailable"});if(error?.code==="23505")return res.status(409).json({error:"Slot unavailable"});db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST",body:JSON.stringify({date:"2026-12-22"})});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,true,result.issues.join("; "));
+});
+
 test("rejects an industry website with no frontend booking submission",()=>{
  const files=validProject();
  files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
