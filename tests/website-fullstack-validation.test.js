@@ -22,7 +22,7 @@ test("accepts a full-stack website with secure owner API and customer support",(
 
 test("rejects frontend API calls that have no matching backend route",()=>{
  const files=validProject();
- files["server.js"]=files["server.js"].replace('if(url.pathname==="/api/admin/orders"&&req.method==="GET"){}','');
+ files["server.js"]=files["server.js"].replace('if(url.pathname==="/api/admin/orders"&&req.method==="GET"){if(!isOwnerAuthorized(req))throw new Error("Unauthorized");db.query("SELECT * FROM orders");}','');
  const result=validateFullStackWebsiteFiles(files);
  assert.equal(result.valid,false);
  assert.ok(result.issues.some(issue=>issue.includes("/api/admin/orders")));
@@ -73,7 +73,7 @@ test("rejects an owner GET route that does not retrieve its records inside the h
 
 test("rejects a backend that only mentions a route but never handles it",()=>{
  const files=validProject();
- files["server.js"]=files["server.js"].replace('if(url.pathname==="/api/admin/orders"&&req.method==="GET"){}','');
+ files["server.js"]=files["server.js"].replace('if(url.pathname==="/api/admin/orders"&&req.method==="GET"){if(!isOwnerAuthorized(req))throw new Error("Unauthorized");db.query("SELECT * FROM orders");}','');
  const result=validateFullStackWebsiteFiles(files);
  assert.equal(result.valid,false);
  assert.ok(result.issues.some(issue=>issue.includes("no matching route handler")));
