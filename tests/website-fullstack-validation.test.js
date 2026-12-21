@@ -111,7 +111,7 @@ test("allows backend-only output to omit frontend and unrelated optional integra
 
 test("requires the industry-specific customer workflow in frontend, backend and schema",()=>{
  const files=validProject();
- files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
  files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]);if(conflict)return res.status(409).json({error:"Slot unavailable"});db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
  files["script.js"] += 'fetch("/api/bookings",{method:"POST",body:JSON.stringify({date:"2026-12-22"})});';
  const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
@@ -120,7 +120,7 @@ test("requires the industry-specific customer workflow in frontend, backend and 
 
 test("rejects an industry website with no frontend booking submission",()=>{
  const files=validProject();
- files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
  files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){}';
  const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
  assert.equal(result.valid,false);
@@ -129,7 +129,7 @@ test("rejects an industry website with no frontend booking submission",()=>{
 
 test("rejects an industry website with no backend booking handler",()=>{
  const files=validProject();
- files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
  files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
  const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
  assert.equal(result.valid,false);
@@ -138,7 +138,7 @@ test("rejects an industry website with no backend booking handler",()=>{
 
 test("rejects an industry workflow route that never inserts a customer record",()=>{
  const files=validProject();
- files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
  files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){}';
  files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
  const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
@@ -157,7 +157,7 @@ test("rejects an industry website with no matching workflow database table",()=>
 
 test("rejects booking workflows that do not check for an occupied slot",()=>{
  const files=validProject();
- files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
  files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
  files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
  const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
@@ -166,7 +166,7 @@ test("rejects booking workflows that do not check for an occupied slot",()=>{
 });
 test("rejects booking workflows that do not return HTTP 409 for an occupied slot",()=>{
  const files=validProject();
- files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
  files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]);db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
  files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
  const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
@@ -177,7 +177,7 @@ test("rejects booking workflows that do not return HTTP 409 for an occupied slot
 
 test("rejects booking workflows whose conflict lookup ignores the requested date or time",()=>{
  const files=validProject();
- files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
  files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1",[date]);if(conflict)return res.status(409).json({error:"Slot unavailable"});db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
  files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
  const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
@@ -187,7 +187,7 @@ test("rejects booking workflows whose conflict lookup ignores the requested date
 
 test("does not accept an unrelated HTTP 409 elsewhere in the backend as booking conflict handling",()=>{
  const files=validProject();
- files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY);";
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
  files["server.js"] += ' if(url.pathname==="/api/bookings"&&req.method==="POST"){db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]);db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);} const unrelated=409;';
  files["script.js"] += 'fetch("/api/bookings",{method:"POST"});';
  const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});

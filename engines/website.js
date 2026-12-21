@@ -99,6 +99,9 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
     const routeStart=server.indexOf(workflow.path);
     const routeSource=routeStart>=0?server.slice(routeStart,routeStart+1800):"";
     if(!/(?:status\s*\(\s*409\s*\)|writeHead\s*\(\s*409\s*\)|statusCode\s*=\s*409|status\s*:\s*409)/i.test(routeSource))issues.push("Backend booking route must return HTTP 409 when the requested date/time/resource is already occupied");
+    const hasAtomicSlotConstraint=new RegExp("CREATE\\s+TABLE[\\s\\S]{0,1800}"+workflow.table+"[\\s\\S]{0,1800}UNIQUE\\s*\\([^)]*(?:date|check_in|start_date)[^)]*(?:time|start_time|slot|appointment_at)[^)]*\\)","i").test(schema)||new RegExp("CREATE\\s+UNIQUE\\s+INDEX[\\s\\S]{0,500}\\bON\\s+"+workflow.table+"\\b[\\s\\S]{0,300}\\((?:[^)]*(?:date|check_in|start_date)[^)]*(?:time|start_time|slot|appointment_at)[^)]*)\\)","i").test(schema);
+    if(!hasAtomicSlotConstraint)issues.push("Database schema must enforce a UNIQUE date-and-time booking constraint so simultaneous requests cannot reserve the same slot");
+    if(!/(?:23505|ON\\s+CONFLICT)/i.test(routeSource))issues.push("Booking route must handle database unique-slot conflicts and return HTTP 409 without confirming a duplicate booking");
    }
   }
  }
@@ -433,7 +436,7 @@ Requirements: honour the selected style and industry; implement the blueprint fe
    const [name,tokenBudget]=stages[index];
    const prior=Object.entries(files).map(([fileName,value])=>"FILE "+fileName+":\n"+value).join("\n\n");
    const workflowContract=WEBSITE_WORKFLOW_CONTRACTS[blueprint.industry]||WEBSITE_WORKFLOW_CONTRACTS.generic;
-   const workflowInstruction="BUSINESS WORKFLOW CONTRACT: implement a real customer submission with POST "+workflowContract.path+" and persist it in the "+workflowContract.table+" PostgreSQL table. The frontend form must call that exact endpoint and display server-confirmed success or a useful error. The backend must validate the submitted fields and save the record using parameterized SQL. Keep the endpoint, table and field names consistent in every file. For appointments, room reservations and class bookings, query existing records for the same date, time and relevant staff/resource; if occupied, return HTTP 409 and do not insert. Never confirm a slot before the database insert succeeds.";
+   const workflowInstruction="BUSINESS WORKFLOW CONTRACT: implement a real customer submission with POST "+workflowContract.path+" and persist it in the "+workflowContract.table+" PostgreSQL table. The frontend form must call that exact endpoint and display server-confirmed success or a useful error. The backend must validate the submitted fields and save the record using parameterized SQL. Keep the endpoint, table and field names consistent in every file. For appointments, room reservations and class bookings, query existing records for the same date, time and relevant staff/resource; if occupied, return HTTP 409 and do not insert. ALSO enforce the same slot uniqueness atomically in PostgreSQL with a UNIQUE constraint/index over the booking date and time/resource; handle PostgreSQL unique violation code 23505 (or ON CONFLICT with a checked rowCount) as HTTP 409. A pre-check alone is NOT safe against simultaneous requests. Never confirm a slot before the database insert succeeds.";
    const stagePrompt=[
     prompt,
      "STAGED OUTPUT OVERRIDE: Generate ONLY "+name+". Return exactly one valid JSON object: {\"content\":\"complete file contents\"}. Do not return other files or markdown fences.",
