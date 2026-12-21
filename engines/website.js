@@ -122,6 +122,20 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
   }
   if(!hasRouteHandler("/api/support/chat","POST"))issues.push("Backend is missing the required POST /api/support/chat customer-support route");
   if(!apiRequests.some(request=>request.endpoint.startsWith("/api/admin/")))issues.push("Frontend does not connect the owner dashboard to an admin API route");
+  for(const request of apiRequests.filter(item=>item.endpoint.startsWith("/api/admin/"))){
+   const routeStart=server.indexOf(request.endpoint);
+   const routeText=routeStart>=0?server.slice(routeStart,routeStart+5000):"";
+   const nextRoute=routeText.slice(32).search(/\b(?:if\s*\([^)]*(?:pathname|path)|(?:app|router)\.(?:get|post|put|patch|delete)\s*\()/i);
+   const routeSource=nextRoute>=0?routeText.slice(0,nextRoute+32):routeText;
+   if(!/(?:requireOwner|authorizeOwner|ownerAuth|isOwnerAuthorized)\s*\(|timingSafeEqual/.test(routeSource)){
+    issues.push("Owner API route "+request.method+" "+request.endpoint+" does not enforce owner authentication inside its handler");
+   }
+   if(request.method==="GET"){
+    const table=request.endpoint.split("/").pop().replace(/-/g,"_").toLowerCase();
+    const readsOwnRecords=[...routeSource.matchAll(/\b(?:db|pool|client)\.query\s*\(\s*(['"])([\s\S]*?)\1/gi)].some(match=>new RegExp("\\bSELECT\\b[\\s\\S]*?\\bFROM\\s+(?:[\\w$]+\\.)?"+table+"\\b","i").test(match[2]));
+    if(!readsOwnRecords)issues.push("Owner GET route "+request.endpoint+" must retrieve its "+table+" records from the database inside the authenticated handler");
+   }
+  }
   const workflow=WEBSITE_WORKFLOW_CONTRACTS[blueprint?.industry];
   if(workflow){
    const frontendWorkflow=apiRequests.some(request=>request.endpoint===workflow.path&&request.method==="POST");

@@ -7,7 +7,7 @@ function validProject() {
   "index.html":'<main><a href="#admin">Owner dashboard</a><section id="admin">Owner <input type="file" id="gallery-upload"><button>Schedule reminder</button></section><p>Messages may be stored.</p></main>',
   "style.css":"body{font-family:sans-serif}",
   "script.js":'const token=sessionStorage.getItem("ownerToken");fetch("/api/admin/orders",{headers:{Authorization:"Bearer "+token}});fetch("/api/support/chat",{method:"POST"});fetch("/api/admin/media/upload-url",{method:"POST",headers:{Authorization:"Bearer "+token}});fetch("/api/admin/reminders",{method:"POST",headers:{Authorization:"Bearer "+token}});',
-  "server.js":'import crypto from "node:crypto";const secret=process.env.OWNER_API_KEY;const auth=req.headers.authorization||"";const token=auth.replace(/^Bearer /i,"");const a=Buffer.from(token),b=Buffer.from(secret);if(a.length!==b.length||!crypto.timingSafeEqual(a,b))throw new Error("Unauthorized");const db=process.env.DATABASE_URL;const model=process.env.GEMINI_MODEL;const key=process.env.GEMINI_API_KEY;const supportRoute="/api/support/chat";const ordersRoute="/api/admin/orders";const uploadRoute="/api/admin/media/upload-url";const remindersRoute="/api/admin/reminders";if(url.pathname==="/api/support/chat"&&req.method==="POST"){}if(url.pathname==="/api/admin/orders"&&req.method==="GET"){}if(url.pathname==="/api/admin/media/upload-url"&&req.method==="POST"){}if(url.pathname==="/api/admin/reminders"&&req.method==="POST"){}const bucket=process.env.S3_BUCKET;const signed= new PutObjectCommand({});getSignedUrl(client,signed);const cron=process.env.CRON_SECRET;const reminderQueue="reminder_jobs";db.query("SELECT * FROM orders WHERE id = $1",[orderId]);',
+  "server.js":'import crypto from "node:crypto";const secret=process.env.OWNER_API_KEY;const auth=req.headers.authorization||"";const token=auth.replace(/^Bearer /i,"");const a=Buffer.from(token),b=Buffer.from(secret);if(a.length!==b.length||!crypto.timingSafeEqual(a,b))throw new Error("Unauthorized");const db=process.env.DATABASE_URL;const model=process.env.GEMINI_MODEL;const key=process.env.GEMINI_API_KEY;const supportRoute="/api/support/chat";if(url.pathname==="/api/support/chat"&&req.method==="POST"){}if(url.pathname==="/api/admin/orders"&&req.method==="GET"){if(!isOwnerAuthorized(req))throw new Error("Unauthorized");db.query("SELECT * FROM orders");}if(url.pathname==="/api/admin/media/upload-url"&&req.method==="POST"){}if(url.pathname==="/api/admin/reminders"&&req.method==="POST"){}const bucket=process.env.S3_BUCKET;const signed= new PutObjectCommand({});getSignedUrl(client,signed);const cron=process.env.CRON_SECRET;const reminderQueue="reminder_jobs";',
   "schema.sql":"CREATE TABLE orders(id SERIAL PRIMARY KEY); CREATE TABLE support_conversations(id SERIAL PRIMARY KEY); CREATE TABLE media_assets(id SERIAL PRIMARY KEY); CREATE TABLE reminder_jobs(id SERIAL PRIMARY KEY);",
   "package.json":'{"scripts":{"start":"node server.js"},"dependencies":{"pg":"^8.0.0","@aws-sdk/client-s3":"^3.0.0","@aws-sdk/s3-request-presigner":"^3.0.0"}}',
   "README.md":"Set DATABASE_URL, OWNER_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, S3_BUCKET, AWS_REGION and CRON_SECRET, then npm install and npm start."
@@ -52,6 +52,23 @@ test("requires the frontend to connect the owner dashboard to an admin API",()=>
  const result=validateFullStackWebsiteFiles(files);
  assert.equal(result.valid,false);
  assert.ok(result.issues.some(issue=>issue.includes("owner dashboard to an admin API")));
+});
+
+test("rejects an owner API route when its handler does not enforce owner authentication",()=>{
+ const files=validProject();
+ files["server.js"]=files["server.js"].replace('if(!isOwnerAuthorized(req))throw new Error("Unauthorized");','');
+ const result=validateFullStackWebsiteFiles(files);
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("does not enforce owner authentication inside its handler")));
+});
+
+test("rejects an owner GET route that does not retrieve its records inside the handler",()=>{
+ const files=validProject();
+ files["server.js"]=files["server.js"].replace('db.query("SELECT * FROM orders");','');
+ files["server.js"] += ' db.query("SELECT * FROM orders");';
+ const result=validateFullStackWebsiteFiles(files);
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("must retrieve its orders records")));
 });
 
 test("rejects a backend that only mentions a route but never handles it",()=>{
