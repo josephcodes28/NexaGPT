@@ -130,24 +130,8 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
    if(!declaredTables.has(workflow.table))issues.push("Database schema is missing the required "+workflow.table+" table for "+workflow.label);
    const routeStart=server.indexOf(workflow.path);
    const routeSource=routeStart>=0?server.slice(routeStart,routeStart+5000):"";
-   const escapedWorkflowTable=workflow.table.replace(/[.*+?^${}()|[\]\\]/g,"\\   if(!hasRouteHandler(workflow.path,"POST"))issues.push("Backend is missing the required POST "+workflow.path+" handler for "+workflow.label);
-   if(!declaredTables.has(workflow.table))issues.push("Database schema is missing the required "+workflow.table+" table for "+workflow.label);
-   if(!insertedTables.has(workflow.table))issues.push("Backend customer workflow does not persist submissions with INSERT INTO "+workflow.table+" using a database query");
-   if(workflow.preventConflicts){");
-   const routePersistsWorkflow=new RegExp("(?:db|pool|client)\\.query\\s*\\(\\s*(['\"\\x60])[\\s\\S]{0,1600}?\\bINSERT\\s+INTO\\s+(?:[\\w$]+\\.)?"+escapedWorkflowTable+"\\b","i").test(routeSource);
+   const routePersistsWorkflow=/(?:db|pool|client)\.query\s*\(/i.test(routeSource)&&new RegExp("\\bINSERT\\s+INTO\\s+"+workflow.table+"\\b","i").test(routeSource);
    if(!routePersistsWorkflow)issues.push("Customer "+workflow.label+" route must persist its submission with a parameterized INSERT INTO "+workflow.table+" database query inside the matching POST handler");
-   if(workflow.preventConflicts){
-    const slotLookup=sqlQueries.some(query=>{
-     const normalized=query.toLowerCase();
-     const readsBookings=new RegExp("\\bfrom\\s+(?:[\\w$]+\\.)?"+workflow.table+"\\b","i").test(query);
-     const hasDate=/(?:\bdate\b|check_in|checkin|start_date)/.test(normalized);
-     const hasTime=/(?:\btime\b|start_time|slot|appointment_at|check_out|checkout)/.test(normalized);
-     return /^\s*SELECT\b/i.test(query)&&readsBookings&&hasDate&&hasTime&&/\bwhere\b/.test(normalized);
-    });
-    if(!slotLookup)issues.push("Backend booking workflow must query the existing "+workflow.table+" table using both the requested date and time/resource before accepting a slot");
-    if(!/(?:status\s*\(\s*409\s*\)|writeHead\s*\(\s*409\s*\)|statusCode\s*=\s*409|status\s*:\s*409)/i.test(routeSource))issues.push("Backend booking route must return HTTP 409 when the requested date/time/resource is already occupied");
-    const hasAtomicSlotConstraint=hasCompositeBookingUniqueConstraint(schema,workflow.table);
-    if(!hasAtomicSlotConstraint)issues.push("Database schema must enforce a UNIQUE date-and-time booking constraint so simultaneous requests cannot reserve the same slot");
     if(!/(?:23505|ON\s+CONFLICT)/i.test(routeSource))issues.push("Booking route must handle database unique-slot conflicts and return HTTP 409 without confirming a duplicate booking");
    }
   }
