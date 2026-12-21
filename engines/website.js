@@ -136,20 +136,19 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
     const slotLookup=sqlQueries.some(query=>{
      const normalized=query.toLowerCase();
      const readsBookings=new RegExp("\\bfrom\\s+(?:[\\w$]+\\.)?"+workflow.table+"\\b","i").test(query);
-     const hasDate=/(?:\\bdate\\b|check_in|checkin|start_date)/.test(normalized);
-     const hasTime=/(?:\\btime\\b|start_time|slot|appointment_at|check_out|checkout)/.test(normalized);
-     return /^\\s*SELECT\\b/i.test(query)&&readsBookings&&hasDate&&hasTime&&/\\bwhere\\b/.test(normalized);
+     const hasDate=/(?:\bdate\b|check_in|checkin|start_date)/.test(normalized);
+     const hasTime=/(?:\btime\b|start_time|slot|appointment_at|check_out|checkout)/.test(normalized);
+     return /^\s*SELECT\b/i.test(query)&&readsBookings&&hasDate&&hasTime&&/\bwhere\b/.test(normalized);
     });
     if(!slotLookup)issues.push("Backend booking workflow must query the existing "+workflow.table+" table using both the requested date and time/resource before accepting a slot");
-    if(!/(?:status\\s*\\(\\s*409\\s*\\)|writeHead\\s*\\(\\s*409\\s*\\)|statusCode\\s*=\\s*409|status\\s*:\\s*409)/i.test(routeSource))issues.push("Backend booking route must return HTTP 409 when the requested date/time/resource is already occupied");
+    if(!/(?:status\s*\(\s*409\s*\)|writeHead\s*\(\s*409\s*\)|statusCode\s*=\s*409|status\s*:\s*409)/i.test(routeSource))issues.push("Backend booking route must return HTTP 409 when the requested date/time/resource is already occupied");
     const hasAtomicSlotConstraint=hasCompositeBookingUniqueConstraint(schema,workflow.table);
     if(!hasAtomicSlotConstraint)issues.push("Database schema must enforce a UNIQUE date-and-time booking constraint so simultaneous requests cannot reserve the same slot");
-   }
     if(!/(?:23505|ON\s+CONFLICT)/i.test(routeSource))issues.push("Booking route must handle database unique-slot conflicts and return HTTP 409 without confirming a duplicate booking");
    }
   }
  }
- if(requireFrontend){
+  if(requireFrontend){
   const html=String(files["index.html"]||"");
   const js=String(files["script.js"]||"");
   if(!/admin|owner|dashboard/i.test(html))issues.push("Frontend has no visible owner dashboard entry");
