@@ -221,6 +221,16 @@ test("rejects booking workflows that do not check for an occupied slot",()=>{
  assert.equal(result.valid,false);
  assert.ok(result.issues.some(issue=>issue.includes("both the requested date and time")));
 });
+test("rejects booking workflows when the date/time lookup exists only outside the POST handler",()=>{
+ const files=validProject();
+ files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
+ files["server.js"] += ' db.query("SELECT id FROM bookings WHERE date = $1 AND time = $2",[date,time]); if(url.pathname==="/api/bookings"&&req.method==="POST"){if(conflict)return res.status(409).json({error:"Slot unavailable"});db.query("INSERT INTO bookings(id) VALUES ($1)",[bookingId]);}';
+ files["script.js"] += 'fetch("/api/bookings",{method:"POST",body:JSON.stringify({date:"2026-12-22"})});';
+ const result=validateFullStackWebsiteFiles(files,{blueprint:{industry:"barber"}});
+ assert.equal(result.valid,false);
+ assert.ok(result.issues.some(issue=>issue.includes("both the requested date and time")));
+});
+
 test("rejects booking workflows that do not return HTTP 409 for an occupied slot",()=>{
  const files=validProject();
  files["schema.sql"] += " CREATE TABLE bookings(id SERIAL PRIMARY KEY, date DATE NOT NULL, time TIME NOT NULL, UNIQUE(date,time));";
