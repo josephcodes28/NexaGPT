@@ -134,7 +134,7 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
    const routePersistsWorkflow=routeSqlQueries.some(query=>new RegExp("\\bINSERT\\s+INTO\\s+"+workflow.table+"\\b","i").test(query)&&(/\$[1-9][0-9]*|\?/.test(query)));
    if(!routePersistsWorkflow)issues.push("Customer "+workflow.label+" route must persist its submission with a parameterized INSERT INTO "+workflow.table+" database query inside the matching POST handler");
    if(workflow.preventConflicts){
-    const slotLookup=sqlQueries.some(query=>{
+    const slotLookup=routeSqlQueries.some(query=>{
      const normalized=query.toLowerCase();
      const readsBookings=new RegExp("\\bfrom\\s+(?:[\\w$]+\\.)?"+workflow.table+"\\b","i").test(query);
      const hasDate=/(?:\bdate\b|check_in|checkin|start_date)/.test(normalized);
