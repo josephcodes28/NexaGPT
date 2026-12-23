@@ -67,9 +67,9 @@ export function validateFullStackWebsiteFiles(files={}, {requireFrontend=true,bl
  const pkg=String(files["package.json"]||"");
  const readme=String(files["README.md"]||"");
  if(!/DATABASE_URL/.test(server))issues.push("Backend does not read DATABASE_URL");
- if(!/new\\s+(?:pg\\.)?(?:Pool|Client)\\s*\\(/i.test(server))issues.push("Backend does not create a real PostgreSQL Pool or Client from the pg package");
- if(!/connectionString\\s*:\\s*(?:process\\.env\\.)?DATABASE_URL|new\\s+(?:pg\\.)?(?:Pool|Client)\\s*\\(\\s*process\\.env\\.DATABASE_URL/i.test(server))issues.push("PostgreSQL client is not configured with DATABASE_URL");
- if(!/\\.listen\\s*\\(/i.test(server)||!/\\bPORT\\b/.test(server))issues.push("Backend does not start an HTTP server on the configured PORT");
+ if(!/new\s+(?:pg\.)?(?:Pool|Client)\s*\(/i.test(server))issues.push("Backend does not create a real PostgreSQL Pool or Client from the pg package");
+ if(!/connectionString\s*:\s*(?:process\.env\.)?DATABASE_URL|new\s+(?:pg\.)?(?:Pool|Client)\s*\(\s*process\.env\.DATABASE_URL/i.test(server))issues.push("PostgreSQL client is not configured with DATABASE_URL");
+ if(!/\.listen\s*\(/i.test(server)||!/\bPORT\b/.test(server))issues.push("Backend does not start an HTTP server on the configured PORT");
  if(!/CREATE TABLE/i.test(schema))issues.push("Database schema has no CREATE TABLE statement");
  if(!/"pg"\s*:/.test(pkg))issues.push("package.json does not declare pg");
  if(!/"start"\s*:/.test(pkg))issues.push("package.json has no start script");
