@@ -81,7 +81,7 @@ test("rejects a backend that only mentions a route but never handles it",()=>{
 
 test("rejects a backend that declares pg but never creates a PostgreSQL client",()=>{
  const files=validProject();
- files["server.js"]=files["server.js"].replace('import { Pool } from "pg";','');
+ files["server.js"]=files["server.js"].replace('const db=new Pool({connectionString:process.env.DATABASE_URL});','const db=process.env.DATABASE_URL;');
  const result=validateFullStackWebsiteFiles(files);
  assert.equal(result.valid,false);
  assert.ok(result.issues.some(issue=>issue.includes("real PostgreSQL Pool or Client")));
