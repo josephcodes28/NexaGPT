@@ -82,7 +82,7 @@ test("2D game fallback concepts render a visible 2D preview",()=>{
 
 test("backend validation accepts a focused API without unrelated storage and chatbot integrations",()=>{
  const files={
-  "server.js":`const database=process.env.DATABASE_URL; const owner=process.env.OWNER_API_KEY; if(a.length!==b.length) throw new Error("bad token"); crypto.timingSafeEqual(a,b); const auth=req.headers.authorization; const rows=await db.query("SELECT * FROM bookings WHERE id = $1",[id]);`,
+  "server.js":`import { Pool } from "pg"; import { createServer } from "node:http"; const db=new Pool({connectionString:process.env.DATABASE_URL}); const server=createServer(()=>{}); server.listen(process.env.PORT||3000); const owner=process.env.OWNER_API_KEY; if(a.length!==b.length) throw new Error("bad token"); crypto.timingSafeEqual(a,b); const auth=req.headers.authorization; const rows=await db.query("SELECT * FROM bookings WHERE id = $1",[id]);`,
   "schema.sql":"CREATE TABLE bookings (id serial primary key, customer text not null);",
   "package.json":'{"scripts":{"start":"node server.js"},"dependencies":{"pg":"^8.0.0"}}',
   "README.md":"Set DATABASE_URL and OWNER_API_KEY before running."
