@@ -46,7 +46,7 @@
       card("Plan my next work","Turn a chosen opportunity into a step-by-step plan.","Create work plan","Help me create a ranked work plan based on my skills, phone-only setup and zero-investment constraint.")+
       card("Approval rules","Applications, messages, publishing and payments require your approval.","Review safety rules","Explain which actions NexaGPT can prepare and which actions must wait for my explicit approval.")+'</div><div class="hub-section"><h2>Autopilot task queue</h2><p class="muted">Save tasks here and approve or cancel them. Approval is recorded only; it does not run an external action.</p><form id="autopilotTaskForm" class="hub-card"><label>Task title<input name="title" maxlength="240" required placeholder="Example: Prepare my website client proposal"></label><label>Task details<textarea name="description" maxlength="3000" rows="3" placeholder="What needs to be done?"></textarea></label><button class="primary-btn" type="submit">Save task for approval</button></form><button class="secondary-btn" type="button" data-load-autopilot>Load task queue</button><div id="autopilotTaskList" class="hub-grid" aria-live="polite"></div></div>';
     } else if(panel==="projects" || panel==="memory") {
-      body='<div class="hub-notice"><strong>Your private project memory</strong><p>Load projects saved to your signed-in NexaGPT account. Each project is private to your account.</p><button class="primary-btn" type="button" data-load-projects>Load my saved projects</button></div><div id="savedProjectList" class="hub-grid" aria-live="polite"></div>';
+      body='<div class="hub-notice"><strong>Your private project memory</strong><p>Load projects saved to your signed-in NexaGPT account. Each project is private to your account.</p><button class="primary-btn" type="button" data-load-projects>Load my saved projects</button></div><div id="savedProjectList" class="hub-grid" aria-live="polite"></div><div id="savedProjectPreview" class="hub-section" hidden aria-live="polite"></div>';
     } else if(panel==="plans") {
       body='<div class="hub-notice" id="planStatus"><strong>Loading your account plan…</strong><p>Your plan and monthly usage are checked by the server.</p></div><div class="hub-grid"><article class="hub-card plan-card"><span class="plan-label">STARTER</span><h2>Free</h2><p>Get started without paying.</p><ul><li>25 AI requests each month</li><li>Core AI assistant</li><li>Project memory</li><li>Website, app and game workflows</li><li>Verified opportunity research</li></ul><p class="muted">Usage limits are enforced by the server.</p></article><article class="hub-card plan-card premium"><span class="plan-label">ADVANCED</span><h2>Premium</h2><p>More room for serious projects.</p><ul><li>1,000 AI requests each month</li><li>Expanded project workflows</li><li>Premium account status after verified payment</li><li>Priority capacity where providers support it</li></ul><p class="muted" id="premiumPrice">Price is configured by the NexaGPT owner.</p><button class="primary-btn" id="buyPremium" type="button">Upgrade to Premium</button></article></div><div class="hub-notice"><strong>Secure payment</strong><p>Payments are processed by Paystack. NexaGPT activates Premium only after the server verifies a successful payment. Checkout stays unavailable until Paystack settings are configured.</p></div>';
     } else if(panel==="media") {
@@ -408,10 +408,48 @@
         if(!Array.isArray(data.projects)||!data.projects.length) {
           list.innerHTML='<article class="hub-card"><h3>No saved projects yet</h3><p>When NexaGPT creates a project artifact and the database is connected, its summary and progress will appear here.</p></article>';
         } else {
-          list.innerHTML=data.projects.map(project=>'<article class="hub-card"><h3>'+esc(project.name)+'</h3><p>'+esc(project.summary||project.description||"No progress summary saved yet.")+'</p><p class="muted">Status: '+esc(project.status||"active")+'</p><button class="secondary-btn" type="button" data-project-name="'+esc(project.name)+'">Continue this project</button></article>').join("");
+          list.innerHTML=data.projects.map(project=>{
+            const hasFiles=Object.keys(project.metadata?.latestArtifactFiles||{}).length>0;
+            return '<article class="hub-card"><h3>'+esc(project.name)+'</h3><p>'+esc(project.summary||project.description||"No progress summary saved yet.")+'</p><p class="muted">Status: '+esc(project.status||"active")+'</p><div class="hub-actions"><button class="secondary-btn" type="button" data-project-name="'+esc(project.name)+'">Continue this project</button>'+(hasFiles?'<button class="secondary-btn" type="button" data-view-project="'+esc(project.project_id)+'">View saved files</button>':'')+'</div></article>';
+          }).join("");
           list.querySelectorAll("[data-project-name]").forEach(button=>button.addEventListener("click",()=>{
             const name=button.getAttribute("data-project-name");
             actions.ask?.("Continue my existing project named "+name+". Read its saved project memory first, tell me where we stopped, and continue without creating a duplicate.");
+          }));
+          list.querySelectorAll("[data-view-project]").forEach(button=>button.addEventListener("click",async()=>{
+            const preview=host.querySelector("#savedProjectPreview");
+            const projectId=button.getAttribute("data-view-project");
+            button.disabled=true;
+            button.textContent="Loading saved files…";
+            preview.hidden=false;
+            preview.innerHTML='<p class="muted">Loading the saved project files…</p>';
+            try{
+              const token=await actions.getToken();
+              const response=await fetch("/api/projects?projectId="+encodeURIComponent(projectId),{headers:{Authorization:"Bearer "+token}});
+              const detail=await response.json().catch(()=>({}));
+              if(!response.ok)throw new Error(detail.error||"Could not open this saved project.");
+              const project=detail.project;
+              const metadata=project?.metadata||{};
+              const files=metadata.latestArtifactFiles;
+              if(!files||typeof files!=="object"||Array.isArray(files)||!Object.keys(files).length){
+                throw new Error("This project has no saved website, app or game files to preview yet. You can still continue it with NexaGPT.");
+              }
+              if(!window.NexaProjectRenderer?.mount)throw new Error("The project preview tool is unavailable. Refresh NexaGPT and try again.");
+              preview.innerHTML='<div class="saved-project-preview-head"><div><h2>'+esc(project.name||"Saved project")+'</h2><p class="muted">Preview of the files saved to your account.</p></div><button class="secondary-btn" type="button" data-close-project-preview>Close preview</button></div><div data-saved-project-renderer></div>';
+              preview.querySelector("[data-close-project-preview]").addEventListener("click",()=>{preview.hidden=true;preview.innerHTML="";});
+              window.NexaProjectRenderer.mount(preview.querySelector("[data-saved-project-renderer]"),{
+                type:metadata.artifactType||"website",
+                title:project.name||"Saved project",
+                summary:project.description||project.summary||"",
+                files
+              });
+            }catch(error){
+              preview.innerHTML='<article class="hub-card"><p>'+esc(error.message||"Could not open saved project files.")+'</p><button class="secondary-btn" type="button" data-close-project-preview>Close</button></article>';
+              preview.querySelector("[data-close-project-preview]")?.addEventListener("click",()=>{preview.hidden=true;preview.innerHTML="";});
+            }finally{
+              button.disabled=false;
+              button.textContent="View saved files";
+            }
           }));
         }
         loadButton.textContent="Refresh saved projects";
