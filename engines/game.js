@@ -14,28 +14,28 @@ function uniqueMatches(source, pattern, limit=24) {
 export function summarizeGameFile(name, content) {
  const source=String(content||"");
  if(name==="index.html"){
-  const title=(source.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)||[])[1]?.replace(/<[^>]+>/g," ").trim()||"";
-  const ids=uniqueMatches(source,/\\bid\\s*=\\s*["']([^"']+)["']/gi,40);
-  const classes=uniqueMatches(source,/\\bclass\\s*=\\s*["']([^"']+)["']/gi,30).flatMap(x=>x.split(/\\s+/)).filter(Boolean);
-  const scripts=uniqueMatches(source,/<script[^>]+src\\s*=\\s*["']([^"']+)["']/gi,8);
-  return ["HTML title: "+title,"DOM ids: "+ids.join(", "),"DOM classes: "+[...new Set(classes)].slice(0,40).join(", "),"External scripts: "+scripts.join(", ")].join("\\n").slice(0,1800);
+  const title=(source.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]?.replace(/<[^>]+>/g," ").trim()||"";
+  const ids=uniqueMatches(source,/\bid\s*=\s*["']([^"']+)["']/gi,40);
+  const classes=uniqueMatches(source,/\bclass\s*=\s*["']([^"']+)["']/gi,30).flatMap(x=>x.split(/\s+/)).filter(Boolean);
+  const scripts=uniqueMatches(source,/<script[^>]+src\s*=\s*["']([^"']+)["']/gi,8);
+  return ["HTML title: "+title,"DOM ids: "+ids.join(", "),"DOM classes: "+[...new Set(classes)].slice(0,40).join(", "),"External scripts: "+scripts.join(", ")].join("\n").slice(0,1800);
  }
  if(name==="style.css"){
-  const selectors=uniqueMatches(source,/(?:^|})\\s*([^@{}][^{}]*)\\{/g,36).map(x=>x.replace(/\\s+/g," ").slice(0,100));
-  const media=uniqueMatches(source,/@media\\s*([^{}]+)/g,8);
-  return ["CSS selectors: "+selectors.join(" | "),"Media queries: "+media.join(" | ")].join("\\n").slice(0,1800);
+  const selectors=uniqueMatches(source,/(?:^|})\s*([^@{}][^{}]*)\{/g,36).map(x=>x.replace(/\s+/g," ").slice(0,100));
+  const media=uniqueMatches(source,/@media\s*([^{}]+)/g,8);
+  return ["CSS selectors: "+selectors.join(" | "),"Media queries: "+media.join(" | ")].join("\n").slice(0,1800);
  }
- const ids=uniqueMatches(source,/(?:getElementById\\s*\\(|querySelector(?:All)?\\s*\\()\\s*["']#?([^"' )]+)/g,40);
- const classes=uniqueMatches(source,/querySelector(?:All)?\\s*\\(\\s*["']\\.([^"' )]+)/g,30);
- const functions=uniqueMatches(source,/(?:function\\s+|(?:const|let)\\s+)([A-Za-z_$][\\w$]*)\\s*(?:=\\s*(?:async\\s*)?\\(|\\()/g,24);
- const events=uniqueMatches(source,/addEventListener\\s*\\(\\s*["']([^"']+)["']/g,12);
- const storage=uniqueMatches(source,/(?:localStorage|sessionStorage)\\.(?:getItem|setItem)\\s*\\(\\s*["']([^"']+)["']/g,12);
- return ["JavaScript DOM selectors: "+ids.map(x=>"#"+x).concat(classes.map(x=>"."+x)).join(", "),"Functions: "+functions.join(", "),"Events: "+events.join(", "),"Storage keys: "+storage.join(", ")].join("\\n").slice(0,2200);
+ const ids=uniqueMatches(source,/(?:getElementById\s*\(|querySelector(?:All)?\s*\()\s*["']#?([^"' )]+)/g,40);
+ const classes=uniqueMatches(source,/querySelector(?:All)?\s*\(\s*["']\.([^"' )]+)/g,30);
+ const functions=uniqueMatches(source,/(?:function\s+|(?:const|let)\s+)([A-Za-z_$][\w$]*)\s*(?:=\s*(?:async\s*)?\(|\()/g,24);
+ const events=uniqueMatches(source,/addEventListener\s*\(\s*["']([^"']+)["']/g,12);
+ const storage=uniqueMatches(source,/(?:localStorage|sessionStorage)\.(?:getItem|setItem)\s*\(\s*["']([^"']+)["']/g,12);
+ return ["JavaScript DOM selectors: "+ids.map(x=>"#"+x).concat(classes.map(x=>"."+x)).join(", "),"Functions: "+functions.join(", "),"Events: "+events.join(", "),"Storage keys: "+storage.join(", ")].join("\n").slice(0,2200);
 }
 export function buildGameEditPrompt({brief,projectName,summary,files,targetFile,dimension,selectedConcept}={}) {
  const names=["index.html","style.css","script.js"];
  const current=String(files?.[targetFile]||"");
- const companions=names.filter(name=>name!==targetFile).map(name=>name+":\\n"+summarizeGameFile(name,files?.[name])).join("\\n\\n");
+ const companions=names.filter(name=>name!==targetFile).map(name=>name+":\n"+summarizeGameFile(name,files?.[name])).join("\n\n");
  return [
   "Edit the EXISTING playable game project, not a new game.",
   "Project: "+clean(projectName,160)+". Summary: "+clean(summary,1800)+".",
@@ -44,12 +44,13 @@ export function buildGameEditPrompt({brief,projectName,summary,files,targetFile,
   GAME_QUALITY_RULES,
   "Preserve existing gameplay, controls, levels, art direction and working features unless the user explicitly asks to change them. Keep the game mobile-first and usable on Android.",
   "You are editing exactly one file: "+targetFile+". Return the COMPLETE replacement contents for this file, not a patch. Do not return other files.",
-  "Companion file interface summaries (do not rewrite these files):\\n"+companions,
-  "Current complete contents of "+targetFile+":\\n"+current,
-  "Return one valid JSON object only: {\\\"content\\\":\\\"complete replacement file contents\\\"}. Escape all newlines and quotes correctly. No markdown fences or commentary. Do not shorten the file with ellipses, TODOs, placeholders or omitted sections."
- ].join("\\n\\n");
+  "Companion file interface summaries (do not rewrite these files):\n"+companions,
+  "Current complete contents of "+targetFile+":\n"+current,
+  "Return one valid JSON object only: {\"content\":\"complete replacement file contents\"}. Escape all newlines and quotes correctly. No markdown fences or commentary. Do not shorten the file with ellipses, TODOs, placeholders or omitted sections."
+ ].join("\n\n");
 }
-\nexport function validateGameFiles(files={},dimension="game"){
+
+export function validateGameFiles(files={},dimension="game"){
  const issues=[];
  const html=String(files["index.html"]||files.html||"");
  const css=String(files["style.css"]||files.css||"");
