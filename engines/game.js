@@ -1,7 +1,55 @@
 import {callGemini,parseJson,clean} from "../api/_shared.js";
 import {makeGameFallbackConcepts,detectGameGenre,buildQualityContract} from "../lib/build-spec.js";
 const GAME_QUALITY_RULES = "NON-NEGOTIABLE GAME QUALITY RULES:\n- Deliver a complete, genuinely playable game with coherent art direction, polished HUD, clear objectives, progression, feedback and responsive controls. No scratch prototype or unrelated placeholder screens.\n- EVERY visible button and control must work for its stated purpose: start, pause, resume, restart, sound, settings, level selection, back/exit and touch/keyboard controls. No dead buttons or pretend actions.\n- Include all required visual assets. Use complete sprite/texture/model assets, coherent procedural art or detailed self-contained SVG/CSS artwork where appropriate. Never leave broken image paths, empty image boxes or repeated placeholder rectangles.\n- For 3D games, create professionally designed, well-proportioned 3D characters and environments with coherent geometry, materials, lighting, camera framing and animation where appropriate. Do not pass primitive blocks or crude mannequins off as finished characters. If a high-quality model asset cannot be supplied, state the limitation honestly.\n- Make gameplay, collision, scoring, restart and level progression actually work. Keep all controls visible and usable on Android phones.\n- Check the full start-to-gameplay-to-pause/restart journey. Never fake ad rewards, purchases, online multiplayer or saved cloud progress.";
-export function validateGameFiles(files={},dimension="game"){
+
+function uniqueMatches(source, pattern, limit=24) {
+ const found=[];
+ for(const match of String(source||"").matchAll(pattern)){
+  const value=String(match[1]||"").trim();
+  if(value&&!found.includes(value))found.push(value);
+  if(found.length>=limit)break;
+ }
+ return found;
+}
+export function summarizeGameFile(name, content) {
+ const source=String(content||"");
+ if(name==="index.html"){
+  const title=(source.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)||[])[1]?.replace(/<[^>]+>/g," ").trim()||"";
+  const ids=uniqueMatches(source,/\\bid\\s*=\\s*["']([^"']+)["']/gi,40);
+  const classes=uniqueMatches(source,/\\bclass\\s*=\\s*["']([^"']+)["']/gi,30).flatMap(x=>x.split(/\\s+/)).filter(Boolean);
+  const scripts=uniqueMatches(source,/<script[^>]+src\\s*=\\s*["']([^"']+)["']/gi,8);
+  return ["HTML title: "+title,"DOM ids: "+ids.join(", "),"DOM classes: "+[...new Set(classes)].slice(0,40).join(", "),"External scripts: "+scripts.join(", ")].join("\\n").slice(0,1800);
+ }
+ if(name==="style.css"){
+  const selectors=uniqueMatches(source,/(?:^|})\\s*([^@{}][^{}]*)\\{/g,36).map(x=>x.replace(/\\s+/g," ").slice(0,100));
+  const media=uniqueMatches(source,/@media\\s*([^{}]+)/g,8);
+  return ["CSS selectors: "+selectors.join(" | "),"Media queries: "+media.join(" | ")].join("\\n").slice(0,1800);
+ }
+ const ids=uniqueMatches(source,/(?:getElementById\\s*\\(|querySelector(?:All)?\\s*\\()\\s*["']#?([^"' )]+)/g,40);
+ const classes=uniqueMatches(source,/querySelector(?:All)?\\s*\\(\\s*["']\\.([^"' )]+)/g,30);
+ const functions=uniqueMatches(source,/(?:function\\s+|(?:const|let)\\s+)([A-Za-z_$][\\w$]*)\\s*(?:=\\s*(?:async\\s*)?\\(|\\()/g,24);
+ const events=uniqueMatches(source,/addEventListener\\s*\\(\\s*["']([^"']+)["']/g,12);
+ const storage=uniqueMatches(source,/(?:localStorage|sessionStorage)\\.(?:getItem|setItem)\\s*\\(\\s*["']([^"']+)["']/g,12);
+ return ["JavaScript DOM selectors: "+ids.map(x=>"#"+x).concat(classes.map(x=>"."+x)).join(", "),"Functions: "+functions.join(", "),"Events: "+events.join(", "),"Storage keys: "+storage.join(", ")].join("\\n").slice(0,2200);
+}
+export function buildGameEditPrompt({brief,projectName,summary,files,targetFile,dimension,selectedConcept}={}) {
+ const names=["index.html","style.css","script.js"];
+ const current=String(files?.[targetFile]||"");
+ const companions=names.filter(name=>name!==targetFile).map(name=>name+":\\n"+summarizeGameFile(name,files?.[name])).join("\\n\\n");
+ return [
+  "Edit the EXISTING playable game project, not a new game.",
+  "Project: "+clean(projectName,160)+". Summary: "+clean(summary,1800)+".",
+  "User change: "+clean(brief,5000),
+  "Game dimension: "+clean(dimension,20)+". Selected concept: "+clean(selectedConcept,120)+".",
+  GAME_QUALITY_RULES,
+  "Preserve existing gameplay, controls, levels, art direction and working features unless the user explicitly asks to change them. Keep the game mobile-first and usable on Android.",
+  "You are editing exactly one file: "+targetFile+". Return the COMPLETE replacement contents for this file, not a patch. Do not return other files.",
+  "Companion file interface summaries (do not rewrite these files):\\n"+companions,
+  "Current complete contents of "+targetFile+":\\n"+current,
+  "Return one valid JSON object only: {\\\"content\\\":\\\"complete replacement file contents\\\"}. Escape all newlines and quotes correctly. No markdown fences or commentary. Do not shorten the file with ellipses, TODOs, placeholders or omitted sections."
+ ].join("\\n\\n");
+}
+\nexport function validateGameFiles(files={},dimension="game"){
  const issues=[];
  const html=String(files["index.html"]||files.html||"");
  const css=String(files["style.css"]||files.css||"");
@@ -20,25 +68,40 @@ export async function handleGame(ctx){
  const savedProject=ctx.projectContext?.project||null;
  const savedFiles=savedProject?.metadata?.latestArtifactFiles;
  if(!ctx.selection && savedProject?.metadata?.artifactType==="game" && savedFiles?.html && savedFiles?.css && savedFiles?.js && ["edit","continue"].includes(ctx.task?.operation)){
-  const p=`Edit the EXISTING playable game project, not a new game. Project: ${clean(savedProject.name,160)}. Summary: ${clean(savedProject.summary,4000)}. User change: ${brief}
-${GAME_QUALITY_RULES}
-Preserve the original game's dimension, controls, mechanics and existing levels unless the user asks to change them. For large level counts, preserve a scalable deterministic level generator and saved progression rather than hardcoding thousands of repetitive levels.
-Current complete files:
-index.html:
-${savedFiles.html}
-style.css:
-${savedFiles.css}
-script.js:
-${savedFiles.js}
-Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","styleCss":"complete CSS","scriptJs":"complete JavaScript","controls":["..."]}. Preserve all working gameplay, implement the requested change, keep all files complete and mobile-first. Do not claim Play Store publishing or hosting has occurred.`;
   const d={};
-  for(let i=0;i<3;i++){
-   const [name,key]=[["index.html","indexHtml"],["style.css","styleCss"],["script.js","scriptJs"]][i];
-   const staged=p+"\n\nSTAGED EDIT FILE: Return JSON only with a property named content containing the COMPLETE replacement contents of "+name+". Also include projectName, summary and controls on the first response. Preserve the existing game mechanics and all working controls. Do not return other files or markdown fences.";
-   const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800}),null);
-   if(typeof result?.content!=="string"||!result.content.trim())throw new Error("The existing game was not changed because the staged edit could not complete "+name+".");
+  const files={
+   "index.html":savedFiles.html,
+   "style.css":savedFiles.css,
+   "script.js":savedFiles.js
+  };
+  const gameFiles=[["index.html","indexHtml"],["style.css","styleCss"],["script.js","scriptJs"]];
+  for(let i=0;i<gameFiles.length;i++){
+   const [name,key]=gameFiles[i];
+   const staged=buildGameEditPrompt({
+    brief,
+    projectName:savedProject.name,
+    summary:savedProject.summary,
+    files,
+    targetFile:name,
+    dimension:requestedDimension,
+    selectedConcept:savedProject.metadata?.selectedConcept
+   });
+   let raw="";
+   try{
+    raw=await callGemini(staged,{json:true,maxOutputTokens:8192});
+   }catch(error){
+    throw new Error("The existing game was not changed because AI could not edit "+name+": "+clean(error?.message||"provider unavailable",320));
+   }
+   const result=parseJson(raw,null);
+   if(typeof result?.content!=="string"||!result.content.trim()){
+    throw new Error("The existing game was not changed because the AI response for "+name+" was empty, invalid or incomplete JSON. The previous game remains unchanged.");
+   }
    d[key]=result.content;
-   if(i===0){d.projectName=clean(result.projectName,120);d.summary=clean(result.summary,1200);d.controls=Array.isArray(result.controls)?result.controls:[];}
+   if(i===0){
+    d.projectName=clean(result.projectName,120)||clean(savedProject.name,120);
+    d.summary=clean(result.summary,1200)||clean(savedProject.summary,1200);
+    d.controls=Array.isArray(result.controls)?result.controls:[];
+   }
   }
   const validation=validateGameFiles({"index.html":d.indexHtml,"style.css":d.styleCss,"script.js":d.scriptJs},requestedDimension);
   if(!validation.valid)throw new Error("The edited game failed completeness checks: "+validation.issues.join("; ")+". The previous project remains unchanged.");

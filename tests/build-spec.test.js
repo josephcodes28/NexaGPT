@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {detectGameGenre,makeGameFallbackConcepts,detectAppType,makeAppFallbackConcepts,buildQualityContract} from "../lib/build-spec.js";
 import {buildFallbackConcepts,buildFallbackWebsiteFiles,validateFullStackWebsiteFiles,validateWebsiteFrontend,validateWebsiteIndustry} from "../engines/website.js";
 import {getWebsiteBlueprint} from "../engines/website-blueprints.js";
-import {validateGameFiles} from "../engines/game.js";
+import {validateGameFiles,buildGameEditPrompt,summarizeGameFile} from "../engines/game.js";
 import {validateAppFrontend} from "../engines/app.js";
 
 test("football requests produce five football game concepts",()=>{
@@ -102,7 +102,23 @@ test("full-stack validation still requires frontend files and owner dashboard pr
  assert.ok(result.issues.some(x=>x==="Frontend has no visible owner dashboard entry"));
 });
 
-test("game validator rejects blank and incomplete generated projects",()=>{
+
+test("game edit prompts send one complete target file plus compact companion interfaces",()=>{
+ const files={
+  "index.html":'<!doctype html><html><head><title>Racer</title></head><body><main id="game"><button id="start" class="hud primary">Start</button></main></body></html>',
+  "style.css":'body{margin:0}.hud{position:absolute}.primary{background:#d5a957}',
+  "script.js":'const start=document.getElementById("start");start.addEventListener("click",()=>beginRace());function beginRace(){localStorage.setItem("race-save","1")}'
+ };
+ const prompt=buildGameEditPrompt({brief:"Add a pause menu",projectName:"Racer",summary:"A mobile racing game",files,targetFile:"index.html",dimension:"2d",selectedConcept:"Apex Circuit"});
+ assert.ok(prompt.includes(files["index.html"]));
+ assert.ok(!prompt.includes(files["style.css"]));
+ assert.ok(!prompt.includes(files["script.js"]));
+ assert.match(prompt,/CSS selectors: body, \.hud, \.primary/);
+ assert.match(prompt,/JavaScript DOM selectors: #start/);
+ assert.match(prompt,/Storage keys: race-save/);
+ assert.match(summarizeGameFile("index.html",files["index.html"]),/DOM ids: game, start/);
+});
+\ntest("game validator rejects blank and incomplete generated projects",()=>{
  const result=validateGameFiles({"index.html":"<html><body></body></html>","style.css":"","script.js":""},"2d");
  assert.equal(result.valid,false);
  assert.ok(result.issues.includes("HTML body is empty"));
