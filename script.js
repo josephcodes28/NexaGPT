@@ -568,11 +568,11 @@
     scrim.classList.remove("show");
   }
 
-  function setBusinessMode(enabled) {
+  function setBusinessMode(enabled, assistant = false) {
     const main = $(".main-area");
     if (main) {
       main.classList.toggle("business-mode", !!enabled);
-      main.classList.toggle("assistant-mode", !enabled);
+      main.classList.toggle("assistant-mode", !!assistant);
     }
     const label = $("#modelLabel");
     if (label) label.textContent = enabled ? "BusinessOS" : "NexaGPT Assistant";
@@ -585,7 +585,7 @@
       activeId
     });
     history.pushState({ nexa: true, view, panel }, "");
-    setBusinessMode(view !== "assistant" && panel === "business");
+    setBusinessMode(view !== "assistant" && panel === "business", view === "assistant");
     document.querySelectorAll("[data-panel]").forEach(button => {
       button.classList.toggle("active", button.dataset.panel === panel);
     });
@@ -629,7 +629,7 @@
       });
       $("#chatView").hidden = previous.view !== "assistant";
       $("#workspaceView").hidden = previous.view !== "workspace";
-      setBusinessMode(previous.view === "workspace" && previous.panel === "business");
+      setBusinessMode(previous.view === "workspace" && previous.panel === "business", previous.view === "assistant");
       if (previous.view === "workspace") {
         if (window.NexaWorkspace?.render) {
           window.NexaWorkspace.render(previous.panel, $("#workspaceContent"), {
@@ -780,7 +780,7 @@
     });
   });
 
-  setBusinessMode(false);
+  setBusinessMode(false, true);
   render();
   refreshAuthState();
 
