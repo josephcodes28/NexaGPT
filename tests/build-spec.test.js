@@ -113,7 +113,7 @@ test("game edit prompts send one complete target file plus compact companion int
  assert.ok(prompt.includes(files["index.html"]));
  assert.ok(!prompt.includes(files["style.css"]));
  assert.ok(!prompt.includes(files["script.js"]));
- assert.match(prompt,/CSS selectors: body, \.hud, \.primary/);
+ assert.match(prompt,/CSS selectors: body \\| \.hud \\| \.primary/);
  assert.match(prompt,/JavaScript DOM selectors: #start/);
  assert.match(prompt,/Storage keys: race-save/);
  assert.match(summarizeGameFile("index.html",files["index.html"]),/DOM ids: game, start/);
