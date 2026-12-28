@@ -570,7 +570,10 @@
 
   function setBusinessMode(enabled) {
     const main = $(".main-area");
-    if (main) main.classList.toggle("business-mode", !!enabled);
+    if (main) {
+      main.classList.toggle("business-mode", !!enabled);
+      main.classList.toggle("assistant-mode", !enabled);
+    }
     const label = $("#modelLabel");
     if (label) label.textContent = enabled ? "BusinessOS" : "NexaGPT Assistant";
   }
@@ -777,6 +780,7 @@
     });
   });
 
+  setBusinessMode(false);
   render();
   refreshAuthState();
 

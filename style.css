@@ -875,3 +875,27 @@ body > .voice-stage .voice-cancel:active{transform:scale(.94)}
  .settings-row-copy small{font-size:10px}
  .settings-card{padding:17px}
 }
+
+
+/* Main assistant chat: full workspace mode, matching BusinessOS layout. */
+.main-area.assistant-mode{min-width:0}
+.main-area.assistant-mode .topbar{justify-content:space-between}
+.main-area.assistant-mode .topbar-left{flex:1;min-width:0}
+.main-area.assistant-mode .mobile-brand{display:none}
+.main-area.assistant-mode .model-pill{margin:0 auto;background:transparent;border:0;box-shadow:none;font-size:16px;font-weight:700;color:var(--text);padding:8px 12px}
+.main-area.assistant-mode .model-pill .chevron{display:none}
+.main-area.assistant-mode .topbar-right .connection,.main-area.assistant-mode #themeToggle{display:none}
+.main-area.assistant-mode .chat-view{overflow:hidden;min-height:0}
+.main-area.assistant-mode .chat-scroll{min-height:0;overscroll-behavior:contain}
+.main-area.assistant-mode .chat-content{width:100%;max-width:1000px;min-height:100%;padding:clamp(20px,4vh,42px) clamp(14px,3vw,28px) 18px}
+.main-area.assistant-mode .composer-wrap{width:min(100%,1000px);padding:12px clamp(14px,3vw,28px) max(14px,env(safe-area-inset-bottom))}
+.main-area.assistant-mode .composer{border-radius:22px}
+.main-area.assistant-mode .welcome{min-height:calc(100dvh - 245px)}
+@media(max-width:760px){
+ .main-area.assistant-mode .topbar{height:58px;flex-basis:58px;padding:0 12px}
+ .main-area.assistant-mode .topbar-left{gap:8px}
+ .main-area.assistant-mode .model-pill{font-size:15px}
+ .main-area.assistant-mode .chat-content{padding:20px 13px 12px}
+ .main-area.assistant-mode .composer-wrap{padding:8px 10px max(10px,env(safe-area-inset-bottom))}
+ .main-area.assistant-mode .welcome{min-height:calc(100dvh - 225px)}
+}
