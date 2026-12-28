@@ -118,7 +118,8 @@ test("game edit prompts send one complete target file plus compact companion int
  assert.match(prompt,/Storage keys: race-save/);
  assert.match(summarizeGameFile("index.html",files["index.html"]),/DOM ids: game, start/);
 });
-\ntest("game validator rejects blank and incomplete generated projects",()=>{
+
+test("game validator rejects blank and incomplete generated projects",()=>{
  const result=validateGameFiles({"index.html":"<html><body></body></html>","style.css":"","script.js":""},"2d");
  assert.equal(result.valid,false);
  assert.ok(result.issues.includes("HTML body is empty"));
