@@ -899,3 +899,70 @@ body > .voice-stage .voice-cancel:active{transform:scale(.94)}
  .main-area.assistant-mode .composer-wrap{padding:8px 10px max(10px,env(safe-area-inset-bottom))}
  .main-area.assistant-mode .welcome{min-height:calc(100dvh - 225px)}
 }
+
+
+/* Mobile app polish: readable conversations and dependable nested scrolling. */
+.sidebar-scroll,
+.chat-scroll,
+.workspace-view,
+.workspace-inner {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.sidebar-scroll {
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+.workspace-view {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
+}
+.workspace-inner {
+  min-height: 100%;
+}
+.main-area.assistant-mode .message-body {
+  font-size: 16px;
+  line-height: 1.8;
+}
+.main-area.assistant-mode .message-text {
+  font-size: 16px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.main-area.assistant-mode .message-role {
+  font-size: 12px;
+}
+.main-area.assistant-mode .chat-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
+}
+@media (max-width: 760px) {
+  .main-area.assistant-mode .message {
+    gap: 10px;
+    margin-bottom: 25px;
+  }
+  .main-area.assistant-mode .message-body,
+  .main-area.assistant-mode .message-text {
+    font-size: 16px;
+    line-height: 1.8;
+  }
+  .main-area.assistant-mode .message-role {
+    font-size: 12px;
+    margin-bottom: 7px;
+  }
+  .main-area.assistant-mode .chat-content {
+    padding-left: 15px;
+    padding-right: 15px;
+    padding-bottom: 28px;
+  }
+  .sidebar {
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .sidebar-scroll {
+    padding-bottom: 12px;
+  }
+}

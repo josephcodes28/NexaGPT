@@ -732,17 +732,19 @@
   $("#closeSidebar").onclick = closeSidebar;
   scrim.onclick = closeSidebar;
 
-  // Edge-swipe inward from either screen edge opens the dashboard.
+  // App-style edge navigation: swipe in from either edge to open,
+  // and swipe left from inside the open drawer to close it.
   let touchStart = null;
   document.addEventListener("touchstart", event => {
     if (!event.touches || event.touches.length !== 1) return;
     const touch = event.touches[0];
-    const edge = 24;
-    if (touch.clientX <= edge || touch.clientX >= window.innerWidth - edge) {
-      touchStart = { x: touch.clientX, y: touch.clientY, time: Date.now() };
-    } else {
-      touchStart = null;
-    }
+    const sidebarOpen = sidebar.classList.contains("open");
+    const drawerWidth = Math.min(sidebar.getBoundingClientRect().width || 300, window.innerWidth * 0.86);
+    const inDrawer = sidebarOpen && touch.clientX <= drawerWidth + 8;
+    const atEdge = touch.clientX <= 24 || touch.clientX >= window.innerWidth - 24;
+    touchStart = (inDrawer || (!sidebarOpen && atEdge))
+      ? { x: touch.clientX, y: touch.clientY, time: Date.now(), inDrawer }
+      : null;
   }, { passive: true });
 
   document.addEventListener("touchend", event => {
@@ -751,9 +753,10 @@
     const dx = touch.clientX - touchStart.x;
     const dy = Math.abs(touch.clientY - touchStart.y);
     const elapsed = Date.now() - touchStart.time;
-    if (dy < 85 && elapsed < 700 && Math.abs(dx) > 65) {
-      if (touchStart.x <= 24 && dx > 0) openSidebar();
-      if (touchStart.x >= window.innerWidth - 24 && dx < 0) openSidebar();
+    if (dy < 85 && elapsed < 800 && Math.abs(dx) > 65) {
+      if (touchStart.inDrawer && dx < -65) closeSidebar();
+      else if (!touchStart.inDrawer && touchStart.x <= 24 && dx > 65) openSidebar();
+      else if (!touchStart.inDrawer && touchStart.x >= window.innerWidth - 24 && dx < -65) openSidebar();
     }
     touchStart = null;
   }, { passive: true });
