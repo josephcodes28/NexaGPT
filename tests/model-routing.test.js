@@ -26,6 +26,25 @@ test("task-specific model settings override shared model defaults",()=>{
  }finally{for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });
 
+
+test("task profiles stay distinct when shared model overrides are configured",()=>{
+ const keys=["GEMINI_MODEL","GROQ_MODEL","GEMINI_INTENT_MODEL","GROQ_INTENT_MODEL","GEMINI_CHAT_MODEL","GROQ_CHAT_MODEL","GEMINI_CODING_MODEL","GROQ_CODING_MODEL","GEMINI_REASONING_MODEL","GROQ_REASONING_MODEL","GEMINI_RESEARCH_MODEL","GROQ_RESEARCH_MODEL","GEMINI_BUSINESS_MODEL","GROQ_BUSINESS_MODEL"];
+ const old=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+ try{
+  for(const key of keys)delete process.env[key];
+  process.env.GEMINI_MODEL="shared-gemini-test";
+  process.env.GROQ_MODEL="shared-groq-test";
+  assert.equal(getModelProfile("general").geminiModel,"shared-gemini-test");
+  assert.equal(getModelProfile("general").groqModel,"shared-groq-test");
+  assert.equal(getModelProfile("coding").geminiModel,"gemini-3.8-flash");
+  assert.equal(getModelProfile("chat").geminiModel,"gemini-3.5-flash-lite");
+  assert.equal(getModelProfile("research").geminiModel,"gemini-3.8-flash");
+  assert.equal(getModelProfile("business").groqModel,"openai/gpt-oss-20b");
+ }finally{
+  for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}
+ }
+});
+
 test("provider status exposes availability but never provider credentials",()=>{
  const old={GEMINI_API_KEY:process.env.GEMINI_API_KEY,GROQ_API_KEY:process.env.GROQ_API_KEY};
  try{
