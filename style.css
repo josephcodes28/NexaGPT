@@ -966,3 +966,16 @@ body > .voice-stage .voice-cancel:active{transform:scale(.94)}
     padding-bottom: 12px;
   }
 }
+
+
+/* Preserve native vertical scrolling while enabling horizontal drawer gestures. */
+.app-shell,
+.sidebar,
+.sidebar-scroll,
+.sidebar-scrim {
+  touch-action: pan-y;
+}
+.sidebar {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}

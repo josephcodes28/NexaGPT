@@ -287,3 +287,18 @@ test("assistant messages use readable mobile type and nested panels can scroll",
  assert.match(source,/\.workspace-view\s*\{[^}]*overflow-y:\s*auto/s);
  assert.match(source,/\.sidebar-scroll\s*\{[^}]*touch-action:\s*pan-y/s);
 });
+
+
+test("mobile drawer gestures use touch pointer events and preserve vertical scrolling",()=>{
+ const source=readFileSync(new URL("../script.js",import.meta.url),"utf8");
+ assert.match(source,/addEventListener\("pointerdown"/);
+ assert.match(source,/addEventListener\("pointerup"/);
+ assert.match(source,/addEventListener\("pointercancel"/);
+ assert.match(source,/swipeStart\.edge === "left" && dx > 0/);
+ assert.match(source,/swipeStart\.edge === "right" && dx < 0/);
+ assert.match(source,/swipeStart\.inDrawer && dx < 0/);
+});
+test("app shell and drawer preserve native vertical touch scrolling",()=>{
+ const source=readFileSync(new URL("../style.css",import.meta.url),"utf8");
+ assert.match(source,/\.app-shell,\s*\.sidebar,\s*\.sidebar-scroll,\s*\.sidebar-scrim\s*\{[^}]*touch-action:\s*pan-y/s);
+});

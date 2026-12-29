@@ -732,34 +732,38 @@
   $("#closeSidebar").onclick = closeSidebar;
   scrim.onclick = closeSidebar;
 
-  // App-style edge navigation: swipe in from either edge to open,
-  // and swipe left from inside the open drawer to close it.
-  let touchStart = null;
-  document.addEventListener("touchstart", event => {
-    if (!event.touches || event.touches.length !== 1) return;
-    const touch = event.touches[0];
+  // App-style navigation uses Pointer Events for consistent Android touch input.
+  let swipeStart = null;
+  const edgeSwipeWidth = 38;
+  document.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "touch" || !event.isPrimary) return;
     const sidebarOpen = sidebar.classList.contains("open");
     const drawerWidth = Math.min(sidebar.getBoundingClientRect().width || 300, window.innerWidth * 0.86);
-    const inDrawer = sidebarOpen && touch.clientX <= drawerWidth + 8;
-    const atEdge = touch.clientX <= 24 || touch.clientX >= window.innerWidth - 24;
-    touchStart = (inDrawer || (!sidebarOpen && atEdge))
-      ? { x: touch.clientX, y: touch.clientY, time: Date.now(), inDrawer }
+    const inDrawer = sidebarOpen && event.clientX <= drawerWidth + 12;
+    const atLeftEdge = event.clientX <= edgeSwipeWidth;
+    const atRightEdge = event.clientX >= window.innerWidth - edgeSwipeWidth;
+    swipeStart = inDrawer || (!sidebarOpen && (atLeftEdge || atRightEdge))
+      ? { x: event.clientX, y: event.clientY, time: Date.now(), inDrawer, edge: atLeftEdge ? "left" : atRightEdge ? "right" : "drawer" }
       : null;
-  }, { passive: true });
+  }, true);
 
-  document.addEventListener("touchend", event => {
-    if (!touchStart || !event.changedTouches?.length) return;
-    const touch = event.changedTouches[0];
-    const dx = touch.clientX - touchStart.x;
-    const dy = Math.abs(touch.clientY - touchStart.y);
-    const elapsed = Date.now() - touchStart.time;
-    if (dy < 85 && elapsed < 800 && Math.abs(dx) > 65) {
-      if (touchStart.inDrawer && dx < -65) closeSidebar();
-      else if (!touchStart.inDrawer && touchStart.x <= 24 && dx > 65) openSidebar();
-      else if (!touchStart.inDrawer && touchStart.x >= window.innerWidth - 24 && dx < -65) openSidebar();
+  document.addEventListener("pointerup", event => {
+    if (!swipeStart || event.pointerType !== "touch") return;
+    const dx = event.clientX - swipeStart.x;
+    const dy = Math.abs(event.clientY - swipeStart.y);
+    const elapsed = Date.now() - swipeStart.time;
+    const horizontalSwipe = Math.abs(dx) >= 55 && Math.abs(dx) > dy * 1.2;
+    if (elapsed <= 1400 && horizontalSwipe) {
+      if (swipeStart.inDrawer && dx < 0) closeSidebar();
+      else if (!swipeStart.inDrawer && swipeStart.edge === "left" && dx > 0) openSidebar();
+      else if (!swipeStart.inDrawer && swipeStart.edge === "right" && dx < 0) openSidebar();
     }
-    touchStart = null;
-  }, { passive: true });
+    swipeStart = null;
+  }, true);
+
+  document.addEventListener("pointercancel", () => {
+    swipeStart = null;
+  }, true);
 
   window.addEventListener("popstate", () => {
     if (sidebar.classList.contains("open")) {
