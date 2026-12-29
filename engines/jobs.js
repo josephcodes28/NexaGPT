@@ -9,6 +9,6 @@ export async function handleJobs(ctx) {
     "Distinguish live vacancies from general careers pages. Never invent employers, vacancies, pay, dates or links. Do not apply or contact anyone.",
     "End with a checklist for verifying legitimacy and avoiding recruitment scams."
   ].join("\n");
-  const result = await callGeminiWithSearch(prompt, { maxOutputTokens: 6000 });
+  const result = await callGeminiWithSearch(prompt, { maxOutputTokens: 6000, task: "research" });
   return { status: result.liveSearchUnavailable ? "research_fallback_no_live_sources" : "live_job_research_complete", reply: result.text, sources: result.sources.slice(0, 15), liveSearchUnavailable: Boolean(result.liveSearchUnavailable), jobs: [], notice: result.liveSearchUnavailable ? "Live Google Search was unavailable. No live vacancies or application links were verified; treat any general guidance as unverified." : "Research leads only: confirm each vacancy is still open on the employer website before applying." };
 }

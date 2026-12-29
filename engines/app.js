@@ -41,7 +41,7 @@ Return JSON {"projectName":"...","summary":"...","indexHtml":"complete HTML","st
   for(let i=0;i<editFiles.length;i++){
    const [name,key]=editFiles[i];
    const staged=p+"\n\nSTAGED EDIT FILE: Return JSON only with a property named content containing the COMPLETE replacement contents of "+name+". Also include projectName, summary and features on the first response. Preserve all existing app workflows, database tables, API routes, security protections and working controls. Keep backend contracts consistent across files. Do not return other files or markdown fences.";
-   const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800}),null);
+   const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800,task:"coding"}),null);
    if(typeof result?.content!=="string"||!result.content.trim())throw new Error("The existing app was not changed because the staged edit could not complete "+name+".");
    d[key]=result.content;
    if(i===0){d.projectName=clean(result.projectName,120);d.summary=clean(result.summary,1200);d.features=Array.isArray(result.features)?result.features:[];}
@@ -71,7 +71,7 @@ Act as a senior product designer. App category: ${appType.name}. Required workfl
 ${buildQualityContract("app")}
 ${APP_QUALITY_RULES}
 Understand the app category and its real workflows before designing. If this is banking/fintech, design a secure fintech product with account overview, transaction history, beneficiary management and transfer review only as clearly labelled prototype screens; never claim to connect to a bank, move money, verify balances or perform real transfers. Include a security architecture and required regulated banking/payment partner integrations in the designBrief. For any app needing live data, identify the backend/API, database, authentication, authorization, audit logging and deployment components required; do not pretend local demo data is live. Return JSON {"concepts":[{"id":"app-1","title":"...","description":"...","designBrief":"...","screens":["..."],"features":["..."]}]} exactly five genuinely different app product/design directions tailored to the request.`;
-  let d=null;try{d=parseJson(await callGemini(p,{json:true}),null);}catch(error){console.warn("App concept generation unavailable; using category-specific concepts:",error?.message||error);}
+  let d=null;try{d=parseJson(await callGemini(p,{json:true,task:"coding"}),null);}catch(error){console.warn("App concept generation unavailable; using category-specific concepts:",error?.message||error);}
   const generated=Array.isArray(d?.concepts)?d.concepts.slice(0,5):[];
   const fallback=makeAppFallbackConcepts(brief);
   const validGenerated=generated.length===5 && generated.every(x=>x && typeof x.title==="string" && x.title.trim() && typeof x.designBrief==="string" && x.designBrief.trim());
@@ -88,7 +88,7 @@ Return JSON with projectName, summary, indexHtml, styleCss, scriptJs, optional s
  for(let i=0;i<appFiles.length;i++){
   const name=appFiles[i],key=({"index.html":"indexHtml","style.css":"styleCss","script.js":"scriptJs","server.js":"serverJs","schema.sql":"schemaSql","package.json":"packageJson","README.md":"readmeMd"})[name];
   const staged=p+"\n\nSTAGED FILE: Return JSON only with a property named content containing the COMPLETE contents of "+name+". Also include projectName, summary and features on the first file response. Do not return any other files. Keep this file consistent with the selected app and its API/database contract. No markdown fences.";
-  const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800}),null);
+  const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800,task:"coding"}),null);
   if(typeof result?.content!=="string"||!result.content.trim())throw new Error("The app builder could not complete "+name+". No incomplete app was saved.");
   d[key]=result.content;
   if(i===0){d.projectName=clean(result.projectName,120);d.summary=clean(result.summary,1200);d.features=Array.isArray(result.features)?result.features:[];d.controls=Array.isArray(result.controls)?result.controls:[];}

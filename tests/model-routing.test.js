@@ -10,6 +10,10 @@ test("model router recognizes the main NexaGPT task categories",()=>{
  assert.equal(inferModelTask("Review my BusinessOS sales and profit and loss."),"business");
  assert.equal(inferModelTask("Solve this algebra equation and teach me."),"reasoning");
  assert.equal(inferModelTask("Hello, how are you?"),"chat");
+ assert.equal(getModelProfile("coding").geminiModel,"gemini-3.8-flash");
+ assert.equal(getModelProfile("chat").geminiModel,"gemini-3.5-flash-lite");
+ assert.equal(getModelProfile("coding").groqModel,"openai/gpt-oss-120b");
+ assert.equal(getModelProfile("business").groqModel,"openai/gpt-oss-20b");
 });
 
 test("task-specific model settings override shared model defaults",()=>{

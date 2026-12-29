@@ -45,7 +45,7 @@ Current business request:
 ${clean(ctx.message, 12000)}`;
 
   return {
-    reply: await callGemini(prompt, { maxOutputTokens: 5000 }),
+    reply: await callGemini(prompt, { maxOutputTokens: 5000, task: "business" }),
     capability: { name: "BusinessOS", integrated: true, profileLoaded: Boolean(profile), financeRecordsLoaded: Boolean(finance.available), externalIntegrations: false }
   };
 }

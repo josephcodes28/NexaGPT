@@ -12,6 +12,6 @@ export async function handleIdeas(ctx) {
     "Recommend three experiments and a 7-day validation plan using retention, saves, shares and comments.",
     "Never invent views, statistics, earnings or guaranteed virality. Distinguish evidence from inference. Include useful source URLs."
   ].join("\n");
-  const result = await callGeminiWithSearch(prompt, { maxOutputTokens: 6500 });
+  const result = await callGeminiWithSearch(prompt, { maxOutputTokens: 6500, task: "research" });
   return { status: result.liveSearchUnavailable ? "research_fallback_no_live_sources" : "live_niche_research_complete", reply: result.text, sources: result.sources.slice(0, 15), liveSearchUnavailable: Boolean(result.liveSearchUnavailable), notice: result.liveSearchUnavailable ? "Live Google Search was unavailable. This is general guidance from the backup AI, not verified live trend research." : "", images: [] };
 }

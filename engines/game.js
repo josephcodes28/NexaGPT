@@ -89,7 +89,7 @@ export async function handleGame(ctx){
    });
    let raw="";
    try{
-    raw=await callGemini(staged,{json:true,maxOutputTokens:8192});
+    raw=await callGemini(staged,{json:true,maxOutputTokens:8192,task:"coding"});
    }catch(error){
     throw new Error("The existing game was not changed because AI could not edit "+name+": "+clean(error?.message||"provider unavailable",320));
    }
@@ -117,7 +117,7 @@ ${buildQualityContract("game")}
 ${GAME_QUALITY_RULES}
 ${dimensionRule}
 All five concepts MUST use the requested dimension. For 2D, every concept must use flat 2D gameplay, sprites/shapes and a 2D camera; never describe 3D worlds or 3D cameras. For 3D, every concept must use a spatial 3D world, perspective camera, depth and 3D models; never offer a 2D game. Do not mix dimensions. Each concept must explicitly state dimension. Treat "2D" and "3D" as technical gameplay requirements, not visual themes. Return JSON {"concepts":[{"id":"game-1","title":"...","description":"...","designBrief":"...","dimension":"2D or 3D","mechanics":["..."],"controls":["..."],"previewHtml":"..."}]} with exactly five genuinely different concepts for the requested genre. If the user wants to earn from the game or mentions monetization, include a realistic monetization design in each concept: optional rewarded ads, non-intrusive interstitials where appropriate, cosmetic purchases or premium unlocks; protect gameplay fairness and disclose purchases. Explain that ad-network/payment SDKs, store approval, real traffic and provider accounts are required, and revenue is not guaranteed. Do not insert fake ad views, fake purchases or claim earnings. Each previewHtml MUST be a self-contained, attractive miniature visual game scene (HTML fragment with inline CSS only, no scripts, no external images or URLs) showing the actual game viewpoint, player, environment, obstacles/enemies/collectibles and HUD. Make each of the five previews visually distinct and faithful to the requested dimension: 2D previews use flat side/top-down artwork; 3D previews use a perspective spatial scene illustration with clear depth. The preview must look like a small screenshot of the proposed game, not a text card.`;
-  let d=null;try{d=parseJson(await callGemini(p,{json:true}),null);}catch(error){console.warn("Game concept generation unavailable; using genre-specific concepts:",error?.message||error);}
+  let d=null;try{d=parseJson(await callGemini(p,{json:true,task:"coding"}),null);}catch(error){console.warn("Game concept generation unavailable; using genre-specific concepts:",error?.message||error);}
   const generated=Array.isArray(d?.concepts)?d.concepts.slice(0,5):[];
   const dimensionLabel=requestedDimension==="2d"?"2D":requestedDimension==="3d"?"3D":"";
   const validGenerated=generated.length===5 && generated.every(x=>x && typeof x.title==="string" && x.title.trim() && typeof x.designBrief==="string" && x.designBrief.trim() && (!dimensionLabel || String(x.dimension||"").toUpperCase()===dimensionLabel));
@@ -134,7 +134,7 @@ Return JSON: {"projectName":"...","summary":"...","indexHtml":"...","styleCss":"
  for(let i=0;i<gameFiles.length;i++){
   const [name,key]=gameFiles[i];
   const staged=p+"\n\nSTAGED FILE: Return JSON only with a property named content containing the COMPLETE contents of "+name+". Also include projectName, summary and controls on the first file response. Do not return any other files. Keep this file consistent with the selected game, rendering engine, controls and gameplay state. No markdown fences.";
-  const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800}),null);
+  const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800,task:"coding"}),null);
   if(typeof result?.content!=="string"||!result.content.trim())throw new Error("The game builder could not complete "+name+". No incomplete game was saved.");
   d[key]=result.content;
   if(i===0){d.projectName=clean(result.projectName,120);d.summary=clean(result.summary,1200);d.features=Array.isArray(result.features)?result.features:[];d.controls=Array.isArray(result.controls)?result.controls:[];}

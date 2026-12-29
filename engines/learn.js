@@ -558,7 +558,7 @@ Since ${verifiedMath.leftCheck} = ${verifiedMath.rightCheck}, the equation is tr
   const prompt = GUIDE + "\n\nRecent conversation:\n" + (history || "(No earlier conversation.)")
     + "\n\nLearner's question:\n" + question
     + "\n\nSolve this exact question. Start with the direct final answer, then show all important working and teach the steps. Do not replace the solution with general advice.";
-  const reply = await callGemini(prompt, { maxOutputTokens: 6500 });
+  const reply = await callGemini(prompt, { maxOutputTokens: 6500, task: "reasoning" });
   return {
     status: "lesson_complete",
     reply,

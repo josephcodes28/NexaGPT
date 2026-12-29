@@ -393,7 +393,7 @@ OUTPUT FILES must be complete, mutually consistent and runnable after documented
   for(let index=0;index<required.length;index++){
    const name=required[index];
    const filePrompt=prompt+"\n\nSTAGED FILE GENERATION: Return JSON only with one property named content, containing the COMPLETE contents of "+name+". Do not return other files. Keep imports, routes, database tables and API contracts consistent with the project requirements. The output must be a valid JSON object and must not use markdown fences. This is file "+(index+1)+" of "+required.length+".";
-   const raw=await callGemini(filePrompt,{json:true,maxOutputTokens:2800});
+   const raw=await callGemini(filePrompt,{json:true,maxOutputTokens:2800,task:"coding"});
    const result=parseJson(raw,null);
    if(!result||typeof result.content!=="string"||!result.content.trim()){
     throw new Error("The staged full-stack builder could not produce a complete "+name+" file. No incomplete project was saved; retry after the AI provider is available.");
@@ -423,7 +423,7 @@ OUTPUT FILES must be complete, mutually consistent and runnable after documented
   for(let index=0;index<required.length;index++){
    const name=required[index];
    const staged=editPrompt+"\n\nSTAGED EDIT FILE: Return JSON only with one property named content containing the COMPLETE replacement contents of "+name+". Include projectName, summary, features and ownerSetupNeeded in the first response. Do not return other files or markdown fences. Preserve all existing API routes, database tables, security and working controls. This is file "+(index+1)+" of "+required.length+".";
-   const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800}),null);
+   const result=parseJson(await callGemini(staged,{json:true,maxOutputTokens:2800,task:"coding"}),null);
    if(!result||typeof result.content!=="string"||!result.content.trim()||result.content.length>120000)throw new Error("I couldn't safely update the existing project because the AI did not return a complete "+name+" file. The saved project remains unchanged.");
    updatedFiles[name]=result.content;
    if(index===0)data={projectName:clean(result.projectName,120),summary:clean(result.summary,1200),features:Array.isArray(result.features)?result.features:[],ownerSetupNeeded:Array.isArray(result.ownerSetupNeeded)?result.ownerSetupNeeded:[]};
@@ -445,7 +445,7 @@ Return JSON only: {"domain":"specific business/domain","audience":"target audien
 Provide EXACTLY five genuinely different concepts. Make their layouts, visual identities, colour palettes, typography, imagery and customer journeys noticeably different. Do not merely recolour one template. Use suitable combinations of light, dark, vivid, muted, warm, cool, neutral or bold palettes as appropriate. If the user asks for 3D, all five concepts should clearly use an immersive 3D direction; if they ask for normal photos/gallery, use a polished photo-led design and do not force 3D. If no style is specified, include a sensible range of visual approaches, with at least one photo-led concept and one distinctive immersive/3D-inspired concept where appropriate for the business.
 EVERY concept must include a real, visible, business-specific navigation/menu in its design preview and planned structure. Include Home, About, and Contact where suitable, then industry-specific links. Adapt menus to the actual business, not generic templates. For previewHtml, provide a small visual mockup fragment with inline CSS, no JavaScript, no external assets, no external URLs and no forms. Show the navigation visually. Keep it under 1300 characters. Do not invent real company facts, contact details, addresses, prices or testimonials.`;
   let data=null;
-  try{const raw=await callGemini(prompt,{json:true,maxOutputTokens:16000});data=parseJson(raw,null);}catch(error){if(!/empty response|json|parse|incomplete|truncated/i.test(String(error?.message||error)))throw error;}
+  try{const raw=await callGemini(prompt,{json:true,maxOutputTokens:16000,task:"coding"});data=parseJson(raw,null);}catch(error){if(!/empty response|json|parse|incomplete|truncated/i.test(String(error?.message||error)))throw error;}
   const fallbackConcepts=buildFallbackConcepts(blueprint,brief);
   let generated=Array.isArray(data?.concepts)?data.concepts.slice(0,5).map(normalizeConcept):[];
   const industryTerms={
@@ -507,14 +507,14 @@ Requirements: honour the selected style and industry; implement the blueprint fe
     ["schema.sql","server.js","index.html","script.js"].includes(name)?workflowInstruction:"",
     name==="index.html"?"Include complete customer-facing sections, responsive navigation, an owner dashboard entry/sign-in panel, and accessible customer support UI. Link style.css and script.js.":""
     ].filter(Boolean).join("\n\n");
-   const raw=await callGemini(stagePrompt,{json:true,maxOutputTokens:tokenBudget});
+   const raw=await callGemini(stagePrompt,{json:true,maxOutputTokens:tokenBudget,task:"coding"});
    const result=parseJson(raw,null);
    if(!result||typeof result.content!=="string"||!result.content.trim()||result.content.length>120000)
     throw new Error("The staged website builder could not produce a complete "+name+" file. No project was saved; retry when the AI provider is available.");
    files[name]=result.content;
   }
  }else{
-  const raw=await callGemini(prompt,{json:true,maxOutputTokens:12000});
+  const raw=await callGemini(prompt,{json:true,maxOutputTokens:12000,task:"coding"});
   const generated=parseJson(raw,null);
   files["index.html"]=clean(generated?.indexHtml,120000);
   files["style.css"]=clean(generated?.styleCss,120000);

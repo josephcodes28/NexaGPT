@@ -115,7 +115,7 @@
           aiStatus.textContent=providers.map(provider=>provider.name+": "+(provider.configured?"Connected":"Not configured")).join(" · ");
           aiStatus.className="settings-status "+(providers.some(provider=>provider.configured)?"good":"neutral");
           if(aiRoutes&&Array.isArray(data.tasks)){
-            aiRoutes.innerHTML=data.tasks.map(task=>'<span>'+esc(task.label)+'</span><strong>'+esc(task.providerOrder.map(id=>id==="google"?"Gemini":"Groq").join(" → "))+'</strong>').join("");
+            aiRoutes.innerHTML=data.tasks.map(task=>'<span>'+esc(task.label)+'</span><strong>'+esc(task.providerOrder.map(id=>id==="google"?"Gemini":"Groq").join(" → "))+'</strong><small>Gemini: '+esc(task.models?.google||"Not selected")+' · Groq: '+esc(task.models?.groq||"Not selected")+'</small>').join("");
           }
         }).catch(()=>{aiStatus.textContent="Provider status is temporarily unavailable.";aiStatus.className="settings-status neutral";});
       }

@@ -62,5 +62,5 @@ ${clean(ctx.message, 12000)}
 
 Respond to the current user. If a required capability or connected tool is unavailable, explain the limitation honestly and provide the best useful next step.`;
 
-  return { reply: await callGemini(prompt, { maxOutputTokens: 6000 }) };
+  return { reply: await callGemini(prompt, { maxOutputTokens: 6000, task: "chat" }) };
 }
