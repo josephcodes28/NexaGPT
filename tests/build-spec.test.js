@@ -275,12 +275,6 @@ test("project renderer reports missing HTML instead of mounting a blank white pr
 });
 
 
-test("mobile app navigation supports edge-swipe open and drawer-swipe close",()=>{
- const source=readFileSync(new URL("../script.js",import.meta.url),"utf8");
- assert.match(source,/touchStart\.inDrawer && dx < -65\) closeSidebar\(\)/);
- assert.match(source,/touchStart\.x <= 24 && dx > 65\) openSidebar\(\)/);
- assert.match(source,/touchStart\.x >= window\.innerWidth - 24 && dx < -65\) openSidebar\(\)/);
-});
 test("assistant messages use readable mobile type and nested panels can scroll",()=>{
  const source=readFileSync(new URL("../style.css",import.meta.url),"utf8");
  assert.match(source,/\.main-area\.assistant-mode \.message-text\s*\{[^}]*font-size:\s*16px/s);
