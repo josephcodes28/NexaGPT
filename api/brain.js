@@ -137,6 +137,7 @@ export default async function handler(req, res) {
       history,
       attachments,
       settings: body.settings && typeof body.settings === "object" ? body.settings : {},
+      plan: usage.plan,
       user,
       projects: projectList.map(project => ({
         projectId: project.project_id,
