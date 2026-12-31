@@ -1,5 +1,5 @@
 import { dispatch } from "../lib/dispatcher.js";
-import { clean, normalizeHistory, send } from "../lib/shared.js";
+import { clean, normalizeHistory, send, withModelTrace } from "../lib/shared.js";
 import { requireUser } from "../lib/auth.js";
 import { listProjects, loadProjectContext, saveProject, addProjectMemory } from "../lib/memory-store.js";
 import { consumeAiRequest } from "../lib/usage-store.js";
@@ -131,7 +131,7 @@ export default async function handler(req, res) {
       console.warn("NexaGPT BusinessOS profile retrieval unavailable:", error?.message || error);
     }
 
-    const result = await dispatch({
+    const { value: result, trace: modelTrace } = await withModelTrace(() => dispatch({
       message,
       selection,
       history,
@@ -149,7 +149,7 @@ export default async function handler(req, res) {
         memories: projectContext.memories
       } : null,
       businessContext
-    });
+    }));
 
     let savedProject = null;
     const artifact = result?.artifact;
@@ -204,6 +204,8 @@ export default async function handler(req, res) {
     return send(res, 200, {
       success: true,
       ...result,
+      aiModel: modelTrace.selected,
+      aiModelAttempts: modelTrace.attempts,
       project: savedProject ? {
         projectId: savedProject.project_id,
         name: savedProject.name,
