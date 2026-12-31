@@ -294,6 +294,7 @@
 
       const extra = element.querySelector(".message-extra");
       if (message.concepts?.length) renderConcepts(extra, message.concepts, message.originalPrompt || "");
+      if (message.projectPlan) renderProjectPlan(extra, message);
       if (message.artifact) renderArtifact(extra, message.artifact);
       if (message.images) renderResearchImages(extra, message.images);
       if (message.aiModel?.provider && message.aiModel?.model) {
@@ -512,12 +513,92 @@
     return data;
   }
 
+  function renderProjectPlan(host, message) {
+    const plan = message.projectPlan || {};
+    const card = document.createElement("section");
+    card.className = "project-plan-card";
+    const heading = document.createElement("h3");
+    heading.textContent = "Project proposal · " + (plan.type || "project").toUpperCase();
+    const title = document.createElement("h2");
+    title.textContent = plan.title || "Your project";
+    const description = document.createElement("p");
+    description.textContent = plan.brief || "Review the proposed direction and build scope.";
+    card.append(heading, title, description);
+
+    const details = [
+      ["Design direction", plan.design],
+      ["Main features", Array.isArray(plan.features) ? plan.features.join(" · ") : ""],
+      ["Technical approach", plan.architecture],
+      ["What will be delivered", plan.deliverables]
+    ];
+    details.forEach(([label, value]) => {
+      if (!value) return;
+      const section = document.createElement("div");
+      section.className = "project-plan-detail";
+      const strong = document.createElement("strong");
+      strong.textContent = label;
+      const paragraph = document.createElement("p");
+      paragraph.textContent = value;
+      section.append(strong, paragraph);
+      card.appendChild(section);
+    });
+
+    if (Array.isArray(plan.stages) && plan.stages.length) {
+      const stageHeading = document.createElement("strong");
+      stageHeading.textContent = "Build stages";
+      const list = document.createElement("ol");
+      plan.stages.forEach(stage => {
+        const item = document.createElement("li");
+        item.textContent = stage;
+        list.appendChild(item);
+      });
+      card.append(stageHeading, list);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "project-plan-actions";
+    if (message.premiumRequired) {
+      const locked = document.createElement("p");
+      locked.className = "project-plan-locked";
+      locked.textContent = "Automatic building requires Premium. Your project proposal is ready; no project files have been generated.";
+      actions.appendChild(locked);
+    } else {
+      const approve = document.createElement("button");
+      approve.type = "button";
+      approve.className = "primary-btn";
+      approve.textContent = "Approve and build";
+      approve.addEventListener("click", () => approveProjectPlan(message));
+      const revise = document.createElement("button");
+      revise.type = "button";
+      revise.className = "secondary-btn";
+      revise.textContent = "Request changes";
+      revise.addEventListener("click", () => {
+        input.value = "Please revise the project proposal for " + (plan.title || "this project") + ". I want these changes: ";
+        input.focus();
+      });
+      actions.append(approve, revise);
+    }
+    card.appendChild(actions);
+    host.appendChild(card);
+  }
+
+  async function approveProjectPlan(message) {
+    if (busy || !message.selection) return;
+    add("user", "I approve this project proposal. Please build it now.");
+    await request({
+      message: message.originalPrompt || "Build the approved project.",
+      selection: { ...message.selection, approvalStage: "approved" },
+      history: active().messages.slice(0, -1).map(item => ({ role: item.role, content: item.content })),
+      projectId: null
+    });
+  }
+
   async function sendSelection(original, concept) {
     if (busy) return;
-    add("user", `I choose concept: ${concept.title}`);
+    add("user", "I want to review this concept: " + concept.title);
     await request({
       message: original,
-      selection: concept,
+      selection: { ...concept, approvalStage: "review" },
       history: active().messages.slice(0, -1).map(item => ({ role: item.role, content: item.content })),
       projectId: null
     });
@@ -562,6 +643,9 @@
       }
       add("assistant", data.reply || "The task finished.", {
         concepts: data.concepts || null,
+        projectPlan: data.projectPlan || null,
+        premiumRequired: Boolean(data.premiumRequired),
+        selection: payload.selection || null,
         originalPrompt: payload.message,
         artifact: data.artifact || null,
         sources: data.sources || null,

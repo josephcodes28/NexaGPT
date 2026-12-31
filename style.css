@@ -986,3 +986,62 @@ body > .voice-stage .voice-cancel:active{transform:scale(.94)}
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
+
+/* Reviewed project proposal and explicit Premium approval flow. */
+.project-plan-card {
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.project-plan-card h3 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.project-plan-card h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+.project-plan-card > p,
+.project-plan-detail p {
+  margin: 6px 0 12px;
+  color: var(--muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.project-plan-detail {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.project-plan-detail strong,
+.project-plan-card > strong {
+  display: block;
+  margin-bottom: 5px;
+}
+.project-plan-card ol {
+  margin: 8px 0 14px;
+  padding-left: 22px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.project-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.project-plan-locked {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+@media (max-width: 600px) {
+  .project-plan-card { padding: 14px; }
+  .project-plan-card h2 { font-size: 18px; }
+  .project-plan-actions > button { flex: 1 1 100%; min-height: 44px; }
+}
