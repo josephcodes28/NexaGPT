@@ -80,6 +80,7 @@
     $("#authSwitch").hidden = false;
     $("#authSwitchText").hidden = false;
     $("#authError").textContent = "";
+    $("#authSocial").hidden = false;
   }
 
   function showVerificationStep(email) {
@@ -90,6 +91,7 @@
     $("#authPassword").closest("label").hidden = true;
     $("#authEmail").readOnly = true;
     $("#authOtpWrap").hidden = false;
+    $("#authSocial").hidden = true;
     $("#authOtp").required = true;
     $("#authOtp").value = "";
     $("#authSubmit").textContent = "Verify email";
@@ -123,6 +125,23 @@
   $("#authSwitch").addEventListener("click", () => showAuth(authMode === "signup" ? "signin" : "signup"));
   $("#authClose").addEventListener("click", hideAuth);
   $("#authBackdrop").addEventListener("click", event => { if (event.target.id === "authBackdrop") hideAuth(); });
+  $("#googleAuthButton").addEventListener("click", async () => {
+    const button = $("#googleAuthButton");
+    $("#authError").textContent = "";
+    button.disabled = true;
+    button.querySelector("span:last-child").textContent = "Connecting to Google…";
+    try {
+      const result = await authClient().signIn.social({
+        provider: "google",
+        callbackURL: window.location.origin
+      });
+      if (result?.error) throw new Error(result.error.message || "Google sign-in could not be started.");
+    } catch (error) {
+      $("#authError").textContent = error?.message || "Google sign-in is unavailable. Please try email sign-in.";
+      button.disabled = false;
+      button.querySelector("span:last-child").textContent = "Continue with Google";
+    }
+  });
   $("#accountButton").addEventListener("click", async () => {
     await refreshAuthState();
     if (!currentUser) return showAuth("signin");
