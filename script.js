@@ -277,6 +277,12 @@
       if (message.concepts?.length) renderConcepts(extra, message.concepts, message.originalPrompt || "");
       if (message.artifact) renderArtifact(extra, message.artifact);
       if (message.images) renderResearchImages(extra, message.images);
+      if (message.aiModel?.provider && message.aiModel?.model) {
+        const modelNote = document.createElement("p");
+        modelNote.className = "research-notice";
+        modelNote.textContent = "Answered by " + message.aiModel.provider + " · " + message.aiModel.model;
+        extra.appendChild(modelNote);
+      }
       if (message.notice) {
         const notice = document.createElement("p");
         notice.className = "research-notice";
@@ -541,7 +547,8 @@
         artifact: data.artifact || null,
         sources: data.sources || null,
         images: data.images || null,
-        notice: data.notice || null
+        notice: data.notice || null,
+        aiModel: data.aiModel || null
       });
       if (voiceMode) speakReply(data.reply || "The task finished.");
     } catch (error) {
