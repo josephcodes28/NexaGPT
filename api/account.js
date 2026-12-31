@@ -13,7 +13,10 @@ export default async function handler(req, res) {
     const premiumPriceKobo = Number(process.env.PREMIUM_PRICE_KOBO);
     return send(res, 200, { success: true, account, premiumPriceNgn: Number.isSafeInteger(premiumPriceKobo) && premiumPriceKobo > 0 ? premiumPriceKobo / 100 : null });
   } catch (error) {
-    console.error("NexaGPT account API:", error);
+    // Missing/expired sessions are expected for protected endpoints; keep them out of error monitoring.
+    if (!Number.isInteger(error?.status) || error.status >= 500) {
+      console.error("NexaGPT account API:", error);
+    }
     return send(res, error.status || 500, { success: false, error: error.message || "Could not load account plan." });
   }
 }
